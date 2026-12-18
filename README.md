@@ -1,6 +1,6 @@
 # Orca Engineering Workflow
 
-[Deutsch](paket/LIESMICH.md) · [Download 0.10.2](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.10.2) · [Engineering principles](paket/GRUNDSAETZE.md)
+[Deutsch](paket/LIESMICH.md) · [Download 0.11.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.11.0) · [Engineering principles](paket/GRUNDSAETZE.md)
 
 Turn a software idea into a first testable change, or pick up a project someone else started. Tell the lead what you want to keep and what should change. For example,
 
@@ -18,7 +18,13 @@ Use Orca Desktop 1.4.312 or later with Git. The catalog is public. You can try t
 
 For real work, open a local project, choose **Set up project** or **Continue**, and optionally enter your intent. Choose an authorized agent and select **Start session**. Claude Code and Codex default to **Chat**. Select **Terminal** if preferred. To continue in an existing session, use [Show prompt to copy](paket/plugin/README.md#chat-or-terminal) without launching another agent.
 
-For a local installation, unpack `orca-vorgehen-0.10.2.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](paket/plugin/README.md) explains access, task selection and updates.
+For a local installation, unpack `orca-vorgehen-0.11.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](paket/plugin/README.md) explains access, task selection and updates.
+
+## Already working on a project?
+
+After updating the plugin, open **Project Overview → Check project version**. Between assignments, review the preview and choose **Switch now** once. Keep working with the same lead in the same chat. You can restore the previous version from this menu. Local Python and Orca are required. If the previous package is missing, the preview discloses a one-time download from GitHub for rollback.
+
+**Waiting for your decision** lists questions reported by the lead and the planned follow-up. Reply in the existing conversation. The independent review belongs to a separate reviewer. The open panel checks the approved local snapshot every 30 seconds while idle. It cannot infer past questions from chat history.
 
 ## Bring your existing project rules
 
