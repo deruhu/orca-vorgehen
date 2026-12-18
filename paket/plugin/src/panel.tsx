@@ -30,15 +30,22 @@ let folge = 0
 let frist: ReturnType<typeof setTimeout> | undefined
 const dauer = 15 * 60 * 1000
 
-type Schritt = { status: 'probe' | 'pruefen' | 'startet' | 'beispiel' } | Pruefung | Start
+type Schritt = { status: 'probe' | 'pruefen' | 'startet' | 'beispiel' } | Pruefung | Start |
+  { status: 'kopie'; text: string | null; ort: string }
 const schritt = atom<Schritt | null>(null)
 const agent = atom('-')
 const absicht = atom('')
+const modus = atom('chat')
+type Bereit = Extract<Pruefung, { status: 'bereit' }>
+const entwurf = atom<{ s: Bereit; text: string; sprache: Sprache } | null>(null)
+const chatMoeglich = () => ['codex', 'claude'].includes(read(agent))
 let startFokus: string | undefined
 
 function zurueck() {
   set(wahl, '-')
   set(agent, '-')
+  set(entwurf, null)
+  set(modus, 'chat')
   set(absicht, '')
   set(schritt, null)
   startFokus = undefined
@@ -71,26 +78,53 @@ async function vorbereiten(weg: Weg) {
   } catch { if (nr === folge) set(schritt, { status: 'ort' }) }
 }
 
+async function zeigen() {
+  const nr = folge
+  const aktuell = read(schritt)
+  const quelle = aktuell?.status === 'bereit'
+    ? { s: aktuell, text: read(absicht), sprache: sprache() } : read(entwurf)
+  if (!quelle || absichtsfehler(quelle.text)) return
+  const { s, text, sprache: code } = quelle
+  set(schritt, { status: 'pruefen' })
+  set(entwurf, null)
+  set(absicht, '')
+  try {
+    const r = await plugin.request('start.kopie', {
+      karte: s.karte, sprache: code, ...(text.trim() ? { absicht: text } : {})
+    })
+    if (nr !== folge) return
+    if ((await host.call('workspace.readContext'))?.workspaceId !== s.fokus) throw Error()
+    if (nr !== folge) return
+    set(schritt, { status: 'kopie', text: r.text, ort: s.ort })
+    if (!r.text) set(absicht, text)
+  } catch { if (nr === folge) set(schritt, { status: 'ort' }) }
+}
+
 async function starten() {
   const s = read(schritt)
   const auswahl = read(agent)
   const text = read(absicht)
   if (s?.status !== 'bereit' || auswahl === '-' || absichtsfehler(text)) return
   const nr = folge
+  const code = sprache()
   set(schritt, { status: 'startet' })
   set(absicht, '')
   let antwort: Start
   try {
     antwort = await plugin.request('start.leitung', {
-      karte: s.karte, agent: auswahl, sprache: sprache(), ...(text.trim() ? { absicht: text } : {})
+      karte: s.karte, agent: auswahl, sprache: code, ...(text.trim() ? { absicht: text } : {}),
+      ...(chatMoeglich() && read(modus) === 'chat' ? { modus: 'chat' as const } : {})
     }, { timeoutMs: 30000 })
   } catch { antwort = { status: 'unklar' } }
   if (nr !== folge) return
-  if (['unklar', 'geaendert', 'unlesbar'].includes(antwort.status) && text.trim()) {
+  if (['unklar', 'geaendert', 'unlesbar', 'gestartet', 'keinChat', 'keinZiel', 'chat'].includes(antwort.status)) {
     // Bei unklarer Rückmeldung nur im selben Projekt zum Kopieren anbieten.
     try {
       const fokus = (await host.call('workspace.readContext'))?.workspaceId
-      if (nr === folge && fokus === s.fokus) set(absicht, text)
+      if (nr === folge && fokus === s.fokus) {
+        if (['unklar', 'geaendert', 'unlesbar'].includes(antwort.status)) set(absicht, text)
+        if (!['geaendert', 'unlesbar'].includes(antwort.status)) set(entwurf, { s, text, sprache: code })
+      }
     } catch { /* Ohne bestätigten Fokus bleibt das Feld leer. */ }
   }
   if (nr === folge) set(schritt, antwort)
@@ -126,6 +160,16 @@ function vorpruefung(bild: Regelbild | null) {
 
 function dialog(s: Schritt) {
   const t = texte()
+  if (s.status === 'kopie') return (
+    <Stack gap="md">
+      <Heading>{t.uebergabeTitel}</Heading>
+      <Text>{s.ort}</Text>
+      <Text>{s.text ? t.einfuegen : t.abgelaufenText}</Text>
+      {s.text ? <Textarea label={t.auftragText} rows={8} value={s.text} /> :
+        !!read(absicht) && <Textarea label={t.kopieren} value={read(absicht)} />}
+      <Button onPress={() => laden()}>{t.beenden}</Button>
+    </Stack>
+  )
   if (s.status === 'probe' || s.status === 'pruefen' || s.status === 'startet') {
     return <Spinner label={s.status === 'startet' ? t.startet : t.pruefen} />
   }
@@ -178,10 +222,14 @@ function dialog(s: Schritt) {
         <Text muted size="sm">{t.rollen}</Text>
         <Select label={t.leitung} value={read(agent)} onChange={v => set(agent, v)}
           options={[{ value: '-', label: t.agent }, ...leitungen.map(([value, label]) => ({ value, label }))]} />
+        {chatMoeglich() && <Select label={t.ansicht} value={read(modus)} onChange={v => set(modus, v)}
+          options={[{ value: 'chat', label: 'Chat' }, { value: 'terminal', label: 'Terminal' }]} />}
+        {chatMoeglich() && read(modus) === 'chat' && <Text size="sm">{t.cliHinweis}</Text>}
         <Text size="sm">{t.zugriff}</Text>
         <Button icon="bot" variant="solid" tone="accent" disabled={!name || !!fehler} onPress={starten}>
           {name ? t.mitAgent(name) : t.start}
         </Button>
+        <Button variant="outline" disabled={!!fehler} onPress={zeigen}>{t.manuell}</Button>
         <Button variant="ghost" onPress={zurueck}>{t.abbrechen}</Button>
       </Stack>
     )
@@ -190,7 +238,8 @@ function dialog(s: Schritt) {
   const text = t[`${s.status}Info`]
   return (
     <Stack gap="md">
-      <Callout title={titel} tone={s.status === 'gestartet' ? 'success' : 'warning'}><Text>{text}</Text></Callout>
+      <Callout title={titel} tone={s.status === 'chat' ? 'success' : 'warning'}><Text>{text}</Text></Callout>
+      {read(entwurf) && <Button variant="outline" onPress={zeigen}>{t.manuell}</Button>}
       {['unklar', 'geaendert', 'unlesbar'].includes(s.status) && !!read(absicht) && (
         <Textarea label={t.kopieren} rows={3} value={read(absicht)} />
       )}

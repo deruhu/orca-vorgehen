@@ -1,4 +1,5 @@
 import { pruefeRegeln } from './regeln'
+import { chatVorbereiten } from './chat'
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -30,7 +31,7 @@ export async function paketprobe() {
     const liste = (await datei('SHA256SUMS')).toString('utf8').split(/\r?\n/)
     for (const name of kern) {
       const bytes = await datei(name)
-      if (name === 'VERSION' && bytes.toString().trim() !== '0.10.0') return false
+      if (name === 'VERSION' && bytes.toString().trim() !== '0.10.1') return false
       if (!liste.includes(createHash('sha256').update(bytes).digest('hex') + '  ' + name)) return false
     }
     return !unlesbar.test(fileURLToPath(basis))
@@ -47,7 +48,7 @@ export function auftrag(weg: Weg, sprache: Sprache, absicht?: string, hash?: str
   if (sprache === 'en') return englishPrompt(pfad, weg, regel, absicht)
   const einstieg = 'Lies die lokale SKILL.md aus diesem Paket über die Dateiwerkzeuge. Pfad als JSON-Zeichenfolge ' +
     pfad + '. Arbeite im aktuell geöffneten lokalen Projekt. Verwende für neue Projekte nur dieses Paket. Bei bestehender Zuordnung nutze die geprüfte zugeordnete Fassung bis zur gesonderten Zustimmung zum Wechsel. ' +
-    regel + 'Bei unklarer Zuordnung oder fehlendem Zugriff anhalten. Keine neue Wissensablage, Zeitpläne oder Plugins aktivieren. ' +
+    regel + 'Bei doppeltem Eingang denselben Lauf fortführen. Keine zweite Einrichtung. Bei unklarer Zuordnung oder fehlendem Zugriff anhalten. Keine neue Wissensablage, Zeitpläne oder Plugins aktivieren. ' +
     'Im Gespräch hat die bevorzugte Sprache des Nutzers Vorrang vor der Sprache der Oberfläche. ' +
     'Verfasse Projektunterlagen in der Projektsprache. Bewahre den Originalwortlaut unverändert und kennzeichne Übersetzungen getrennt. ' +
     'Beachte Abschnitt 5a. Prüfe den letzten Stand von SysEng und unabhängigem Abgleich. ' +
@@ -80,7 +81,7 @@ export function auftrag(weg: Weg, sprache: Sprache, absicht?: string, hash?: str
 function englishPrompt(path: string, route: Weg, rule: string, absicht?: string) {
   const intro = 'Read the local SKILL.md from this package using file tools. Its path as a JSON string is ' +
     path + '. Work in the currently open local project. For new projects use only this package. For existing bindings use the verified bound version until I separately approve migration. Stop if the project mapping is unclear or access is unavailable. ' +
-    rule + 'Do not enable new knowledge storage, schedules or plugins. ' +
+    rule + 'If received twice, continue the same run without repeating setup. Do not enable new knowledge storage, schedules or plugins. ' +
     'In conversation, the user’s preferred language takes precedence over the interface language. ' +
     'Write project documents in the project language. Keep the original wording verbatim and label translations separately. ' +
     'Follow section 5a. Check the latest SysEng and independent alignment review records. ' +
@@ -111,12 +112,12 @@ function englishPrompt(path: string, route: Weg, rule: string, absicht?: string)
 }
 
 type Ort = { id: string; pfad: string }
-type Karte = Ort & { hash: string | null; weg: Weg; bis: number; code: string }
+type Karte = Ort & { hash: string | null; weg: Weg; bis: number; code: string; benutzt?: boolean }
 
-export function einstieg(orca: OrcaWorkerApi) {
+export function einstieg(orca: OrcaWorkerApi, vorbereiten = chatVorbereiten) {
   const karten = new Map<string, Karte>()
   const offen = new Set<string>()
-  const starts = new Map<string, { zeit: number; terminal?: string }>()
+  const starts = new Map<string, { zeit: number; terminal?: string; chat?: boolean }>()
 
   async function lokal(): Promise<Ort | null> {
     const id = (await orca.host.call('workspace.readContext'))?.workspaceId
@@ -135,6 +136,7 @@ export function einstieg(orca: OrcaWorkerApi) {
     if (offen.has(id)) return 'aktiv'
     const alt = starts.get(id)
     if (!alt) return
+    if (alt.chat) return Date.now() - alt.zeit < 300000 ? 'aktiv' : undefined
     const liste = await orca.host.call('terminal.list', { workspaceId: id })
     if (!alt.terminal && Date.now() - alt.zeit < 60000) return 'unklar'
     if (liste.truncated || liste.terminals.some(t => t.id === alt.terminal) ||
@@ -164,33 +166,63 @@ export function einstieg(orca: OrcaWorkerApi) {
     } catch { return { status: 'ort' } }
   })
 
+  orca.panels.handle('start.kopie', async (input, { panel, signal }) => {
+    const k = karten.get(panel.id)
+    if (!k || input?.karte !== k.code || k.bis <= Date.now() || absichtsfehler(input.absicht) ||
+        !['de','en'].includes(input.sprache) || !await paketprobe()) return { text: null }
+    try {
+      const ort = await lokal()
+      if (ort?.id !== k.id || ort.pfad !== k.pfad || (await pruefeRegeln(k.pfad)).hash !== k.hash) throw Error()
+      const aktuell = await lokal()
+      if (aktuell?.id !== k.id || aktuell.pfad !== k.pfad || signal.aborted ||
+          karten.get(panel.id) !== k || k.bis <= Date.now()) throw Error()
+      return { text: auftrag(k.weg, input.sprache, input.absicht, k.hash) }
+    } catch { return { text: null } }
+  })
+
   orca.panels.handle('start.leitung', async (input, { panel, signal }): Promise<Start> => {
     const k = karten.get(panel.id)
-    karten.delete(panel.id)
     const agent = input?.agent
     const absicht = input?.absicht
     const sprache = input?.sprache
-    if (!k || input?.karte !== k.code || !leitungen.some(([id]) => agent === id) ||
+    if (!k || k.benutzt || input?.karte !== k.code || !leitungen.some(([id]) => agent === id) ||
+        (input.modus !== undefined && input.modus !== 'terminal' && input.modus !== 'chat') ||
+        (input.modus === 'chat' && agent !== 'claude' && agent !== 'codex') ||
         (sprache !== 'de' && sprache !== 'en') || absichtsfehler(absicht))
       return { status: 'ort' }
+    k.benutzt = true
     if (!await paketprobe()) return { status: 'paket' }
+    let chat: Awaited<ReturnType<typeof chatVorbereiten>> | undefined
     try {
       const status = await sperre(k.id)
       if (status) return { status }
       const ort = await lokal()
       if (ort?.id !== k.id || ort.pfad !== k.pfad || signal.aborted || k.bis <= Date.now()) return { status: 'ort' }
+      if (input.modus === 'chat') {
+        if (!orca.host.has('agent.launch')) return { status: 'keinZiel' }
+        try { chat = await vorbereiten(ort) } catch { return { status: 'keinZiel' } }
+      }
       const regeln = await pruefeRegeln(k.pfad).catch(() => undefined)
       if (!regeln) return { status: 'unlesbar' }
       const aktuell = await lokal()
-      if (aktuell?.id !== k.id || aktuell.pfad !== k.pfad || signal.aborted || k.bis <= Date.now()) return { status: 'ort' }
+      if (aktuell?.id !== k.id || aktuell.pfad !== k.pfad || signal.aborted || k.bis <= Date.now() ||
+          karten.get(panel.id) !== k) return { status: 'ort' }
       if (regeln.hash !== k.hash) return { status: 'geaendert' }
       // Zwei gleichzeitig geöffnete Ansichten dürfen nur einen Start auslösen.
       if (offen.has(k.id) || (starts.get(k.id)?.zeit ?? 0) > Date.now() - 15000) return { status: 'aktiv' }
     } catch { return { status: 'ort' } }
     offen.add(k.id)
     try {
+      const prompt = auftrag(k.weg, sprache, absicht, k.hash)
+      k.bis = Date.now() + 300000
+      if (chat) {
+        const ergebnis = await chat(agent, prompt)
+        if (ergebnis.status === 'chat') starts.set(k.id, { zeit: Date.now(), chat: true })
+        if (ergebnis.status === 'gestartet') starts.set(k.id, { zeit: Date.now(), terminal: ergebnis.terminal })
+        return { status: ergebnis.status }
+      }
       const { terminalId } = await orca.host.call('agent.launch', {
-        workspaceId: k.id, agent, prompt: auftrag(k.weg, sprache, absicht, k.hash)
+        workspaceId: k.id, agent, prompt
       })
       if (!terminalId?.trim()) throw Error()
       starts.set(k.id, { zeit: Date.now(), terminal: terminalId })

@@ -49,7 +49,8 @@ export type Befund = 'passt' | 'konflikt' | 'offen'
 export type Regelbild = { art: Befund; thema: Thema; zeilen: number[]; anzahl: number }[]
 export type Pruefung = { status: 'bereit'; weg: Weg; karte: string; ort: string; fokus: string; regeln: Regelbild | null } |
   { status: 'ort' | 'paket' | 'aktiv' | 'unklar' | 'unlesbar' | 'geaendert' }
-export type Start = { status: 'gestartet' | 'ort' | 'paket' | 'aktiv' | 'unklar' | 'unlesbar' | 'geaendert' }
+export type Start = { status: 'chat' | 'keinChat' | 'keinZiel' | 'gestartet' | 'ort' | 'paket' | 'aktiv' | 'unklar' | 'unlesbar' | 'geaendert' }
+export type Vorlage = { karte: string; sprache: Sprache; absicht?: string }
 
 export const maxAbsicht = 1000
 
@@ -65,6 +66,7 @@ declare module 'orca' {
   interface PluginRequests {
     'start.probe': { output: { ok: boolean } }
     'start.vorschau': { input: { weg: Weg }; output: Pruefung }
-    'start.leitung': { input: { karte: string; agent: string; sprache: Sprache; absicht?: string }; output: Start }
+    'start.leitung': { input: Vorlage & { agent: string; modus?: 'chat' | 'terminal' }; output: Start }
+    'start.kopie': { input: Vorlage; output: { text: string | null } }
   }
 }

@@ -1,6 +1,6 @@
 # Orca Engineering Workflow
 
-[Deutsch](LIESMICH.md) · [Download 0.10.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.10.0) · [Engineering principles](GRUNDSAETZE.md)
+[Deutsch](LIESMICH.md) · [Download 0.10.1](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.10.1) · [Engineering principles](GRUNDSAETZE.md)
 
 Turn a software idea into a first testable change, or pick up a project someone else started. Tell the lead what you want to keep and what should change. For example,
 
@@ -16,9 +16,9 @@ Use Orca Desktop 1.4.312 or later with Git. The catalog is public. You can try t
 2. In **All**, find **Orca Engineering Workflow** by **deruhu**. Review the [permissions](plugin/README.md#permissions) and install it. The trusted worker runs with your local user privileges.
 3. Open **Project Overview → Try it → Build the counter**. You should see a proposed assignment without starting an agent or changing your project.
 
-For real work, open a local project, choose **Set up project** or **Continue**, and optionally enter your intent. Choose an authorized agent and select **Start session**. Switch to the new terminal. If a lead is already working on this project, continue in that terminal.
+For real work, open a local project, choose **Set up project** or **Continue**, and optionally enter your intent. Choose an authorized agent and select **Start session**. Claude Code and Codex default to **Chat**. Select **Terminal** if preferred. To continue in an existing session, use [Show prompt to copy](plugin/README.md#chat-or-terminal) without launching another agent.
 
-For a local installation, unpack `orca-vorgehen-0.10.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](plugin/README.md) explains access, task selection and updates.
+For a local installation, unpack `orca-vorgehen-0.10.1.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](plugin/README.md) explains access, task selection and updates.
 
 ## Bring your existing project rules
 

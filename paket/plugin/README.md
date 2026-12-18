@@ -12,7 +12,15 @@ Open **Project Overview** in Orca Desktop. The panel follows Orca's locale. Germ
 
 Check the workspace, choose an authorized and installed agent, then select **Start session**. The list includes agents that might be unavailable. A selection expires after five minutes. Canceling or switching projects discards your input. Only starting the session sends the text, up to 1,000 characters, to the agent. Its provider may store it. Enter only information you can share.
 
-Switch to the terminal to continue. Only the lead starts here. Check existing terminals before retrying an unconfirmed start. The worker can identify only sessions it started itself. A terminal opening does not confirm that the agent responded.
+## Chat or terminal
+
+Select Claude Code or Codex. **Start as** defaults to **Chat**. The plugin checks that Orca recorded the prompt in the selected local project. Look in the chat for the agent’s reply. Other agents start in a terminal.
+
+- **Chat unavailable** · Open a chat for that agent directly in Orca. Check for chat runtime installation or sign-in prompts.
+- **Terminal opened** · You can choose Terminal for either agent. Orca may also fall back to a terminal. Check for a pending confirmation. If the prompt is already in the input, review and submit it once.
+- **Missing prompt** · Check existing chats and terminals first. Select **Show prompt to copy**. Check the project path and paste the full text once into the agent’s empty input in the same project. Never paste into a shell. Showing the prompt launches and sends nothing. You can also use this before launch for an existing chat. The preview expires after five minutes. Switching projects or reloading discards the input.
+
+The Orca 1.4.312 plugin API opens a terminal. For **Chat**, the worker uses the desktop app’s local CLI on macOS or Linux. It verifies the workspace ID and path before requesting `agent launch --surface chat --focus`. The prompt may appear as an argument in local process lists. For sensitive material, use manual handover and check provider permissions. Without a supported CLI, including on Windows, use manual handover or select Terminal. The plugin never automatically retries. It blocks duplicate launches for five minutes after a confirmed chat and cannot detect sessions opened manually.
 
 ## Project rules
 

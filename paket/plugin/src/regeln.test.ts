@@ -121,6 +121,7 @@ for (const locale of ['de','en']) {
       await v.press(weiter)
       assert.ok(JSON.stringify(v.tree()).includes(de ? 'Möglicher Widerspruch · Z. 1' : 'Possible conflict · L. 1'))
       await v.select({label:de?'Leitung':'Lead'},'codex')
+      await v.select({ label: de?'Starten als':'Start as' }, 'terminal')
       await v.press({text:de?'Mit Codex starten':'Start with Codex'})
       const [{prompt}] = host.callsOf('agent.launch') as {prompt:string}[]
       assert.ok(prompt.includes(createHash('sha256').update(konflikt).digest('hex')))

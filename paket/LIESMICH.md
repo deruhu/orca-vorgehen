@@ -1,6 +1,6 @@
-# Orca Engineering Workflow · 0.10.0
+# Orca Engineering Workflow · 0.10.1
 
-[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.10.0)
+[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.10.1)
 
 ## Mit einem Satz beginnen
 
@@ -16,7 +16,7 @@ Die [Grundsätze](GRUNDSAETZE.md) gelten auch beim Einstieg über das Plugin. Di
 
 1. Öffne in Orca **Plugins → Plugin-Einstellungen → Katalogquellen**. Füge `https://github.com/deruhu/orca-vorgehen.git` mit Git-Referenz `main` hinzu. Suche unter **Alle** nach **Orca Engineering Workflow** von **deruhu**. Prüfe [Zugriff und Wirkung](plugin/LIESMICH.md#zugriff) und installiere das Plugin. Für Updates aus dem Katalog kannst du die automatische Aktualisierung von Plugins in Orca einschalten. Ein bestehender Projektlauf bleibt bis zum vereinbarten Wechsel an seine Fassung gebunden.
 2. Öffne rechts **Project Overview → Ausprobieren** und wähle **Zähler bauen**. Die Ansicht prüft sechzehn Paketdateien und zeigt eine Beispielverteilung ohne Agentenstart.
-3. Öffne dein Projekt in Orca. Wähle **Projekt einrichten** für ein neues Vorhaben oder **Weiterarbeiten** für ein begonnenes Projekt. Unter **Meine Absicht (optional)** kannst du dein Ziel direkt mitgeben. Prüfe den Ordner, wähle einen zugelassenen Agenten und starte die Sitzung. Wechsle ins neue Agenten-Terminal.
+3. Öffne dein Projekt in Orca. Wähle **Projekt einrichten** für ein neues Vorhaben oder **Weiterarbeiten** für ein begonnenes Projekt. Unter **Meine Absicht (optional)** kannst du dein Ziel direkt mitgeben. Prüfe den Ordner, wähle einen zugelassenen Agenten und starte die Sitzung. Für Claude Code und Codex ist **Chat** voreingestellt. Unter **Starten als** kannst du **Terminal** wählen. Nutze für eine bestehende Sitzung [Auftrag zum Kopieren anzeigen](plugin/LIESMICH.md#chat-oder-terminal).
 
 Bei deutscher Orca-Sprache zeigt die Seitenleiste **Projektlage** auf Deutsch, sonst auf Englisch. Der feste Titel bleibt **Project Overview**. Die Leitung spricht mit dir in deiner bevorzugten Sprache und schreibt Unterlagen in der Projektsprache. Dein Wortlaut bleibt erhalten.
 
