@@ -1,6 +1,6 @@
 # Orca Engineering Workflow
 
-[Deutsch](paket/LIESMICH.md) · [Download 0.9.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.9.0) · [Engineering principles](paket/GRUNDSAETZE.md)
+[Deutsch](paket/LIESMICH.md) · [Download 0.10.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.10.0) · [Engineering principles](paket/GRUNDSAETZE.md)
 
 Turn a software idea into a first testable change, or pick up a project someone else started. Tell the lead what you want to keep and what should change. For example,
 
@@ -18,7 +18,11 @@ Use Orca Desktop 1.4.312 or later with Git. The catalog is public. You can try t
 
 For real work, open a local project, choose **Set up project** or **Continue**, and optionally enter your intent. Choose an authorized agent and select **Start session**. Switch to the new terminal. If a lead is already working on this project, continue in that terminal.
 
-For a local installation, unpack `orca-vorgehen-0.9.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](paket/plugin/README.md) explains access, task selection and updates.
+For a local installation, unpack `orca-vorgehen-0.10.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](paket/plugin/README.md) explains access, task selection and updates.
+
+## Bring your existing project rules
+
+Open **Continue** or **Set up project** to see a local, read-only check of the root `AGENTS.md`. It groups line references by possible conflict, unresolved wording and compatible conventions, then suggests workflow steps to add. Start your chosen agent for the full review. The lead explains exceptions and proposes changes in the setup preview. The original file stays in place. [How the review works](paket/plugin/README.md#project-rules)
 
 ## Start with one sentence
 
