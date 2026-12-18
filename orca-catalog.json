@@ -1,0 +1,36 @@
+{
+  "catalogVersion": 2,
+  "name": "Softwareentwicklung",
+  "owner": "deruhu",
+  "plugins": [
+    {
+      "id": "deruhu.projektlage",
+      "source": {
+        "url": "https://github.com/deruhu/orca-vorgehen.git",
+        "kind": "git",
+        "ref": "main",
+        "path": "paket"
+      },
+      "releases": [
+        {
+          "version": "0.8.0",
+          "commit": "958929b76fc622c0451264dcb00dbcde4cb44164",
+          "contentHash": "75fab99825b21438ef22924c254229615b71a40310999199ff84f3aa5a76987a",
+          "execution": "trusted-worker",
+          "minimumOrca": "1.4.312",
+          "name": "Projektlage",
+          "contributes": [
+            {
+              "kind": "panels",
+              "name": "Projektlage"
+            }
+          ],
+          "capabilities": [
+            "workspace:read",
+            "agent:launch"
+          ]
+        }
+      ]
+    }
+  ]
+}
