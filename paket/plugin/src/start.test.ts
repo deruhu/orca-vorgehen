@@ -9,11 +9,14 @@ test('Die sechzehn Dateien für den Einstieg sind Teil der Installation', async 
 
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
+import { mkdtempSync, rmdirSync } from 'node:fs'
 import { mount } from 'orca/testing'
 import * as panel from './panel'
 import type { Weg } from './protokoll'
 
-const ort = { id: fokus, name: 'Atelier', path: join(tmpdir(), 'Papier & Stift'), kind: 'worktree', hostId: 'local', branch: 'papier' }
+const leer = mkdtempSync(join(tmpdir(), 'Papier & Stift-'))
+process.once('exit', () => rmdirSync(leer))
+const ort = { id: fokus, name: 'Atelier', path: leer, kind: 'worktree', hostId: 'local', branch: 'papier' }
 const liste = { workspaces: [ort], truncated: false }
 function umgebung() {
   return mockHost({ capabilities: ['workspace:read', 'agent:launch'], results: {
@@ -245,7 +248,7 @@ test('Bei unklarem Start bleibt die Absicht nur im bestätigten Projekt kopierba
   let anzahl = 0
   const host = mockHost({ results: { 'workspace.readContext': kontext }, requests: {
     'lage.lesen': { status: 'fehlt' },
-    'start.vorschau': ({ weg }) => ({ status: 'bereit', weg, karte: 'karte', ort: ort.path, fokus }),
+    'start.vorschau': ({ weg }) => ({ status: 'bereit', weg, karte: 'karte', ort: ort.path, regeln: null, fokus }),
     'start.leitung': () => {
       if (++anzahl === 2) host.respond('workspace.readContext', { ...kontext, workspaceId: 'identity:tinte' })
       return { status: 'unklar' }
@@ -302,7 +305,7 @@ for (const [locale, deutsch] of [['de-CH', true], ['en-GB', false], ['ja-JP', fa
     let anfrage: unknown
     const host = mockHost({ results: { 'workspace.readContext': kontext }, requests: {
       'lage.lesen': { status: 'fehlt' }, 'start.probe': { ok: true },
-      'start.vorschau': ({ weg }) => ({ status: 'bereit', weg, karte: 'karte', ort: ort.path, fokus }),
+      'start.vorschau': ({ weg }) => ({ status: 'bereit', weg, karte: 'karte', ort: ort.path, regeln: null, fokus }),
       'start.leitung': input => { anfrage = input; return { status: 'unklar' } }
     } })
     const v = await mount(panel, { host, locale })
@@ -346,7 +349,7 @@ test('Der Worker akzeptiert nur de und en und startet mit englischem Auftrag sam
     const anfrage = await bereit(w, 'stand')
     assert.equal((await w.request('start.leitung', { ...anfrage, sprache: 'en', absicht })).status, 'gestartet')
     assert.deepEqual(host.callsOf('agent.launch'), [
-      { workspaceId: fokus, agent: 'codex', prompt: auftrag('stand', 'en', absicht) }
+      { workspaceId: fokus, agent: 'codex', prompt: auftrag('stand', 'en', absicht, null) }
     ])
   } finally { await w.deactivate() }
 })

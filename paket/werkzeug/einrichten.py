@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path, PureWindowsPath
 import re
+import stat
 import sys
 
 if __name__ == "__main__" and not (sys.flags.isolated and sys.dont_write_bytecode):
@@ -21,6 +22,7 @@ GRENZEN = "schreiben geschuetzt dienste kosten trennung abnahme betreuung".split
 BUDGET = "leitung vertretung je_tag max_vertretung kurzstopp reihe budgets".split()
 AUFTRAG = "ausgang arbeitsplatz nachbarfunktion sicherung bericht".split()
 GRENZE = 1024 * 1024
+REGELLISTEN = ("behalten", "ergaenzen", "klaeren")
 
 
 class Konflikt(Exception):
@@ -51,7 +53,7 @@ def text(wert):
 
 
 def eingabe(d):
-    fordere(set(d) - {"sprache"} == set(FELDER + ["grenzen", "last", "lagebild", "vorhanden", "auftrag"]),
+    fordere(set(d) - {"sprache", "regelabgleich"} == set(FELDER + ["grenzen", "last", "lagebild", "vorhanden", "auftrag"]),
             "Felder des Interviews mit EINRICHTUNG.md abgleichen.")
     fordere(d.get("sprache", "de") in ("de", "en"), "Als Projektsprache genau de oder en angeben.")
     for feld in FELDER:
@@ -82,6 +84,70 @@ def eingabe(d):
     for b in d["last"]["budgets"].values():
         last.pruefe(set(b) == {"anbieter", "quelle", "agenten"})
         last.pruefe(all(text(s) for s in [b["anbieter"], b["quelle"], *b["agenten"]]))
+
+
+def regelstand(wurzel):
+    pfad = wurzel / "AGENTS.md"
+    try:
+        vorher = pfad.lstat()
+    except FileNotFoundError:
+        return None
+    hinweis = "AGENTS.md muss eine reguläre UTF-8-Datei bis 1 MiB ohne Verknüpfungen und NUL-Zeichen sein."
+
+    def pruefen(s):
+        fordere(stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= GRENZE
+                and os.path.samestat(vorher, s), hinweis)
+
+    pruefen(vorher)
+    flags = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with open(pfad, "rb", opener=lambda p, f: os.open(p, f | flags)) as quelle:
+        pruefen(os.fstat(quelle.fileno()))
+        roh = quelle.read(GRENZE + 1)
+    pruefen(pfad.lstat())
+    fordere(len(roh) <= GRENZE and b"\0" not in roh, hinweis)
+    try:
+        roh.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise Konflikt(hinweis) from None
+    return summe(roh)
+
+
+def pruefe_regelstand(d, wurzel):
+    stand = regelstand(wurzel)
+    if stand is None:
+        fordere("regelabgleich" not in d, "AGENTS.md fehlt. Regelabgleich und Vorschau neu prüfen.")
+        return
+    r = d.get("regelabgleich")
+    fordere(isinstance(r, dict) and r.get("sha256") == stand,
+            "Regelabgleich fehlt oder ist veraltet. regelabgleich für AGENTS.md ergänzen. sha256 " + stand)
+
+
+def regelabgleich(d, wurzel):
+    pruefe_regelstand(d, wurzel)
+    if "regelabgleich" not in d:
+        return
+    r = d["regelabgleich"]
+    fordere(set(r) - {"offen"} == {"sha256", *REGELLISTEN},
+            "regelabgleich erwartet sha256, behalten, ergaenzen, klaeren und optional offen.")
+    for feld in (*REGELLISTEN, "offen"):
+        liste = r.get(feld, [])
+        fordere(isinstance(liste, list) and all(text(s) and len(s) <= 500 for s in liste),
+                f"Für {feld} eine Liste angeben. Je Aussage eine Zeile bis 500 Zeichen ohne vertraulichen Dateitext.")
+    fordere(any(r[k] for k in REGELLISTEN), "Mindestens eine Aussage in behalten, ergaenzen oder klaeren angeben.")
+
+
+def regelhinweise(d):
+    r = d.get("regelabgleich", {})
+    englisch = d.get("sprache") == "en"
+    teile = []
+    for feld, titel in (
+            ("ergaenzen", "Approved additions to the project rules" if englisch else
+             "Genehmigte Ergänzungen der Projektregeln"),
+            ("offen", "Resolve before starting the affected work" if englisch else
+             "Vor Beginn der betroffenen Arbeit klären")):
+        if r.get(feld):
+            teile.append("## " + titel + "\n\n" + "".join("- " + s + "\n" for s in r[feld]))
+    return "\n".join(teile)
 
 
 def entwerfen(d, quellen, frueher=None):
@@ -478,9 +544,14 @@ def plan(d):
                 "Bestehende Einrichtung prüfen. Keine erneute Anlage.")
         print("Bereits eingerichtet. „vorgehen stand“ ausführen. Nichts geändert.")
         return
+    regelabgleich(d, wurzel)
     quellen, bestand = {}, {}
     for rolle in last.QUELLEN:
-        if rolle in d["vorhanden"]:
+        if rolle == "einstieg" and d["vorhanden"].get(rolle) == "AGENTS.md":
+            # Auch eine leere Regeldatei ist gültig. Den bereits geprüften Stand verwenden.
+            fordere("regelabgleich" in d, "Als Einstieg angegebene AGENTS.md fehlt.")
+            quellen[rolle], bestand[rolle] = "../AGENTS.md", d["regelabgleich"]["sha256"]
+        elif rolle in d["vorhanden"]:
             quellen[rolle], bestand[rolle] = original(wurzel, d["vorhanden"][rolle])
         else:
             quellen[rolle] = "auftraege/01-bau.md" if rolle == "bau" else rolle + ".md"
@@ -489,6 +560,15 @@ def plan(d):
         # Den Prüfwert des Originals behalten. Neue Aussagen niemals hineinmischen.
         frueher = quellen["absicht"]
         quellen["absicht"] = "absicht-ergaenzung.md"
+    hinweise = regelhinweise(d)
+    beilage = bool(hinweise) and "uebergabe" in bestand
+    if beilage:
+        alt = quellen["uebergabe"]
+        quellen["uebergabe"] = "uebergabe-ergaenzung.md"
+        hinweise = ((f"# Handover supplement\n\nRead the original handover in `{alt}` first.\n\n"
+                     if d.get("sprache") == "en" else
+                     f"# Ergänzung zur Übergabe\n\nZuerst die bisherige Übergabe in `{alt}` lesen.\n\n")
+                    + hinweise)
     verzeichnis = wurzel / "koordination"
     fordere(not verzeichnis.exists() or verzeichnis.is_dir(),
             "Der Name koordination ist belegt. Bestand abgleichen.")
@@ -498,7 +578,9 @@ def plan(d):
         projekt["sprache"] = d["sprache"]
     dateien = {"projekt.json": kodiert(projekt)}
     for rolle, inhalt in entwerfen(d, quellen, frueher).items():
-        if rolle not in bestand or (rolle == "absicht" and frueher):
+        if rolle == "uebergabe" and hinweise:
+            dateien[quellen[rolle]] = hinweise if beilage else inhalt + "\n" + hinweise
+        elif rolle not in bestand or (rolle == "absicht" and frueher):
             dateien[quellen[rolle]] = inhalt
     basis = dict(pfad=str(wurzel), paketpfad=str(PAKET), arbeitsbereich=identitaet,
                  kurzname=d["kurzname"], ziel=d["ziel"], lagebild=d["lagebild"], **d["last"])
@@ -530,26 +612,39 @@ def einrichten(d, freigabe=None):
     if zustand is None:
         return
     ordner, basis, dateien, fehlt, quittung, abdruck = zustand
+    wurzel = Path(basis["pfad"])
+    pruefe_regelstand(d, wurzel)
+    sperre = d.get("regelabgleich", {}).get("klaeren")
+    halt = "Halt. Offene Fragen zur Einrichtung zuerst klären und Vorschau neu vorlegen."
     if freigabe is None:
         print("Vorschau für", basis["pfad"])
+        if "regelabgleich" in d:
+            print("Regelabgleich für AGENTS.md. Das Original bleibt unverändert.", kodiert(d["regelabgleich"]))
         print("Vorhandene Quellen bleiben unverändert.", kodiert(d["vorhanden"]))
         print("Neue Dateien unter koordination", kodiert(fehlt))
         print("Geplanter Inhalt", kodiert(dateien))
         print("Private Zuordnung, Interview und Belege in", ordner, kodiert(basis))
         print("Ein neuer Lauf. Kein Agentenstart. Keine Aktivierung von Diensten.")
-        print("Nur gelesen. Prüfwert", abdruck)
+        if sperre:
+            print(halt)
+        else:
+            print("Nur gelesen. Prüfwert", abdruck)
         return
+    fordere(not sperre, halt)
     fordere(freigabe == abdruck, "Die Vorschau stimmt nicht mehr. Neu vorlegen.")
     if not ordner.exists():
         ordner.parent.mkdir(mode=0o700, exist_ok=True)
         ordner.mkdir(mode=0o700)
         neu(ordner / "einrichtung.json", quittung)
     for name in fehlt:
-        neu(Path(basis["pfad"]) / "koordination" / name, dateien[name])
+        pruefe_regelstand(d, wurzel)
+        neu(wurzel / "koordination" / name, dateien[name])
     # Direkt vor der einzigen Orca-Änderung erneut Ziel, Belege, Inhalte und Bindung lesen.
     aktuell = plan(d)
     fordere(aktuell and aktuell[-1] == abdruck and not aktuell[3], "Bestand geändert. Anlage angehalten.")
+    pruefe_regelstand(d, wurzel)
     neu(ordner / "laufversuch.json", kodiert(dict(freigabe=abdruck, datum=d["datum"], ziel=d["ziel"])))
+    pruefe_regelstand(d, wurzel)
     antwort = last.orca("orchestration", "run-create", "--objective", d["ziel"], "--full")
     fordere(antwort.get("run", {}) and antwort["run"].get("id"),
             "Laufergebnis unklar. Laufübersicht prüfen. Keinen weiteren Lauf anlegen.")

@@ -3,7 +3,7 @@ import {
   EmptyState, Heading, IconButton, RelativeTime, Row, Select, Separator,
   Spinner, Stack, Text, Textarea, type PanelContext
 } from 'orca'
-import { absichtsfehler, leitungen, maxAbsicht, type Antwort, type Auftrag, type Budget, type Lage, type Pruefung, type Sprache, type Start, type Weg } from './protokoll'
+import { grundsaetze, type Regelbild, absichtsfehler, leitungen, maxAbsicht, type Antwort, type Auftrag, type Budget, type Lage, type Pruefung, type Sprache, type Start, type Weg } from './protokoll'
 import { de, en } from './texte'
 
 function sprache(): Sprache {
@@ -86,7 +86,7 @@ async function starten() {
     }, { timeoutMs: 30000 })
   } catch { antwort = { status: 'unklar' } }
   if (nr !== folge) return
-  if (antwort.status === 'unklar' && text.trim()) {
+  if (['unklar', 'geaendert', 'unlesbar'].includes(antwort.status) && text.trim()) {
     // Bei unklarer Rückmeldung nur im selben Projekt zum Kopieren anbieten.
     try {
       const fokus = (await host.call('workspace.readContext'))?.workspaceId
@@ -94,6 +94,34 @@ async function starten() {
     } catch { /* Ohne bestätigten Fokus bleibt das Feld leer. */ }
   }
   if (nr === folge) set(schritt, antwort)
+}
+
+function vorpruefung(bild: Regelbild | null) {
+  const t = texte()
+  if (bild === null) return <Text muted size="sm">{t.fehlt}</Text>
+  const fehlt = grundsaetze.filter(thema => !bild.some(b => b.thema === thema))
+  const rubriken = { konflikt: t.konflikt, offen: t.offenRegel, passt: t.passt }
+  return (
+    <Box border radius="md" padding="md" gap="sm">
+      <Heading level={3}>{t.regeln}</Heading>
+      {(['konflikt', 'offen', 'passt'] as const).map(art =>
+        bild.filter(b => b.art === art).map(b => (
+          <Stack key={art + b.thema} gap="xs">
+            <Text weight="semibold" tone={art === 'konflikt' ? 'warning' : undefined}>
+              {rubriken[art] + ' · ' + t.zeile + ' ' + b.zeilen.join(', ') +
+                (b.anzahl > b.zeilen.length ? ' … (+' + (b.anzahl - b.zeilen.length) + ')' : '')}
+            </Text>
+            <Text size="sm">{t.regel[b.thema]}</Text>
+          </Stack>
+        )))}
+      {fehlt.length > 0 && <Text weight="semibold">{t.ergaenzen}</Text>}
+      {fehlt.slice(0, 3).map(thema => <Text key={thema} size="sm">{t.regel[thema]}</Text>)}
+      {fehlt.length > 3 && <Collapsible title={t.weitere + ' · ' + (fehlt.length - 3)}>
+        {fehlt.slice(3).map(thema => <Text key={thema} size="sm">{t.regel[thema]}</Text>)}
+      </Collapsible>}
+      <Text muted size="sm">{t.regelInfo}</Text>
+    </Box>
+  )
 }
 
 function dialog(s: Schritt) {
@@ -135,9 +163,12 @@ function dialog(s: Schritt) {
           <Text weight="semibold">{t.lokal}</Text>
           <Text size="sm">{s.ort}</Text>
         </Box>
+        {vorpruefung(s.regeln)}
         <Textarea key={s.karte} label={t.absicht} value={text} rows={3}
           placeholder={t.platzhalter}
           invalid={!!fehler} onChange={v => { if (read(schritt) === s) set(absicht, v) }} />
+        {!!text && <Text muted size="sm">{[...text].length.toLocaleString(format()) + ' / ' + maxAbsicht.toLocaleString(format())}</Text>}
+        {fehler === 'laenge' && <Text size="sm">{t.langtext}</Text>}
         {fehler && <Text tone="warning">{fehler === 'laenge' ? t.laenge(maxAbsicht.toLocaleString(format())) : t.steuerzeichen}</Text>}
         <Text size="sm">{s.weg === 'einrichten'
           ? t.vorschau
@@ -160,7 +191,7 @@ function dialog(s: Schritt) {
   return (
     <Stack gap="md">
       <Callout title={titel} tone={s.status === 'gestartet' ? 'success' : 'warning'}><Text>{text}</Text></Callout>
-      {s.status === 'unklar' && !!read(absicht) && (
+      {['unklar', 'geaendert', 'unlesbar'].includes(s.status) && !!read(absicht) && (
         <Textarea label={t.kopieren} rows={3} value={read(absicht)} />
       )}
       <Button icon="refresh" onPress={() => laden()}>{t.laden}</Button>

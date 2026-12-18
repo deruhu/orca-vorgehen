@@ -43,9 +43,13 @@ export const leitungen = [
   ['antigravity', 'Antigravity'], ['grok', 'Grok'], ['kiro', 'Kiro'], ['hermes', 'Hermes']
 ] as const
 export type Weg = 'einrichten' | 'stand'
-export type Pruefung = { status: 'bereit'; weg: Weg; karte: string; ort: string; fokus: string } |
-  { status: 'ort' | 'paket' | 'aktiv' | 'unklar' }
-export type Start = { status: 'gestartet' | 'ort' | 'paket' | 'aktiv' | 'unklar' }
+export const grundsaetze = ['freigabe', 'syseng', 'abgleich', 'pruefung', 'validierung', 'bestand', 'zuteilung', 'uebergabe'] as const
+export type Thema = typeof grundsaetze[number] | 'projekt' | 'kontext'
+export type Befund = 'passt' | 'konflikt' | 'offen'
+export type Regelbild = { art: Befund; thema: Thema; zeilen: number[]; anzahl: number }[]
+export type Pruefung = { status: 'bereit'; weg: Weg; karte: string; ort: string; fokus: string; regeln: Regelbild | null } |
+  { status: 'ort' | 'paket' | 'aktiv' | 'unklar' | 'unlesbar' | 'geaendert' }
+export type Start = { status: 'gestartet' | 'ort' | 'paket' | 'aktiv' | 'unklar' | 'unlesbar' | 'geaendert' }
 
 export const maxAbsicht = 1000
 

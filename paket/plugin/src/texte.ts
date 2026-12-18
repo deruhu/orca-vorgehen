@@ -1,6 +1,31 @@
 import type { Fachstand } from './protokoll'
 
 export const de = {
+  unlesbar: 'AGENTS.md nicht sicher lesbar',
+  unlesbarInfo: 'Prüfe den lokalen Ordner und die Datei. Erlaubt ist eine reguläre UTF-8-Datei bis 1 MiB ohne Verknüpfungen. Es wurde keine Sitzung gestartet.',
+  geaendert: 'AGENTS.md hat sich geändert',
+  geaendertInfo: 'Es wurde keine Sitzung gestartet. Kopiere bei Bedarf deine Absicht und öffne die Vorschau erneut.',
+  regeln: 'AGENTS.md · Vorprüfung',
+  fehlt: 'Keine AGENTS.md in der Projektwurzel.',
+  passt: 'Vereinbar',
+  konflikt: 'Möglicher Widerspruch',
+  offenRegel: 'Offen',
+  ergaenzen: 'Nicht erkannt · bei Bedarf ergänzen',
+  regelInfo: 'Lokale Hinweise nach Textmustern. Die Leitung prüft alle Regeln im Zusammenhang und zeigt dir vor Änderungen eine Vorschau. Die Datei bleibt erhalten.',
+  zeile: 'Z.',
+  regel: {
+    bestand: 'Bestehende Architektur und Datenfluss vor dem Bau prüfen.',
+    zuteilung: 'Je Bereich nur eine Sitzung schreiben lassen.',
+    uebergabe: 'Offene Arbeit und Zuständigkeit in der Übergabe festhalten.',
+    projekt: 'Projektspezifische Vorgabe beibehalten.',
+    kontext: 'Wortlaut und Geltungsbereich prüfen.',
+    freigabe: 'Änderungen erst nach Zustimmung zur Vorschau.',
+    syseng: 'Anforderungen in eigener SysEng-Sitzung ableiten.',
+    abgleich: 'Anforderungen unabhängig mit der Absicht abgleichen.',
+    pruefung: 'Produktprüfung einer unbeteiligten Rolle übertragen.',
+    validierung: 'Die Leitung erprobt den Nutzerfall selbst.'
+  },
+  langtext: 'Für längere Texte kannst du im Feld auf eine Projektdatei verweisen oder den Rest im Gespräch ergänzen.',
   titel: 'Projektlage',
   paket: 'Paket unvollständig',
   paketInfo: 'Installiere den vollständigen entpackten Ordner. Die Anleitung und die Werkzeuge müssen zur gleichen Fassung gehören.',
@@ -129,6 +154,31 @@ export const de = {
 }
 
 export const en: typeof de = {
+  unlesbar: 'Cannot safely read AGENTS.md',
+  unlesbarInfo: 'Check the local folder and file. Use a regular UTF-8 file up to 1 MiB without links. No session started.',
+  geaendert: 'AGENTS.md changed',
+  geaendertInfo: 'No session started. Copy your intent if needed and reopen the preview.',
+  regeln: 'AGENTS.md · Preliminary check',
+  fehlt: 'No AGENTS.md in the project root.',
+  passt: 'Compatible',
+  konflikt: 'Possible conflict',
+  offenRegel: 'Unresolved',
+  ergaenzen: 'Not detected · add if needed',
+  regelInfo: 'Local pattern matches. The lead reviews every rule in context and shows a preview before changes. The original file is preserved.',
+  zeile: 'L.',
+  regel: {
+    bestand: 'Review the existing design and data flow before implementation.',
+    zuteilung: 'Assign one writer per area.',
+    uebergabe: 'Record open tasks and ownership in the handover.',
+    projekt: 'Keep project-specific conventions.',
+    kontext: 'Check wording and scope.',
+    freigabe: 'Approve the preview before making changes.',
+    syseng: 'Derive requirements in a separate SysEng session.',
+    abgleich: 'Independently check requirements against intent.',
+    pruefung: 'Assign product verification to an independent reviewer.',
+    validierung: 'The lead tests the user scenario personally.'
+  },
+  langtext: 'For longer briefs, reference a project document or continue in the conversation.',
   titel: 'Project Overview',
   paket: 'Incomplete package',
   paketInfo: 'Install the entire extracted folder. The instructions and tools must come from the same version.',

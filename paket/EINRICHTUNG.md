@@ -6,6 +6,18 @@ Orca-Kennungen kopieren. Der normale Einstieg steht in der [Liesmich](LIESMICH.m
 
 Die folgenden Felder dienen der Leitung als interne Arbeitshilfe. Ein Ziel kann für die erste Empfehlung schon reichen. Schlage für offene Punkte jeweils eine passende Vorgabe mit kurzem Grund vor. Für den ersten Entwurf von Anforderungen und MVP werden weder ein ausgefülltes Interview noch eine Budgetkonfiguration benötigt. Der Helfer kommt erst bei der konkreten Einrichtung zum Einsatz. Nur bestätigte Entscheidungen und zulässige Angaben an ihn übergeben.
 
+## Projektsprache und Projektregeln
+
+Die Leitung setzt im Interview `sprache` auf `de` oder `en`. Ohne Feld bleibt die Ausgabe deutsch. Für englische Projekte gibt es eine [englische Vorlage](vorlagen/en/interview.json). Die Gesprächssprache kann davon abweichen.
+
+Liegt eine `AGENTS.md` in der Projektwurzel, gleicht die Leitung alle Regeln nach Abschnitt 1 des Skills mit Fundstellen und Begründung ab. Das gilt auch ohne Plugin. Die lokale Vorprüfung erkennt Textmuster und ersetzt die inhaltliche Prüfung nicht. Unterstützt wird eine reguläre UTF-8-Datei bis 1 MiB ohne Verknüpfungen und NUL-Zeichen. Die Leitung ergänzt das Interview um `regelabgleich` wie im [Beispiel](SETUP.md#record-the-rules-review). Bei fehlendem Abgleich meldet der Helfer den SHA-256-Wert der Originalbytes. Mit dem geprüften Stand vergleichen. Fehlt die Datei, entfällt das Feld.
+
+- `sha256` enthält den Prüfwert der Regeldatei in kleinen Hexziffern.
+- `behalten`, `ergaenzen` und `klaeren` sind Listen mit zusammen mindestens einem Befund. Je Eintrag eine Zeile mit höchstens 500 Zeichen, Fundstelle und Begründung ohne vertraulichen Dateitext. Bei offenen Fragen zur Einrichtung in `klaeren` gibt es keine anwendbare Vorschau.
+- `offen` ist eine optionale Liste für Fragen, die erst vor späteren Arbeiten relevant werden. Die betroffene Arbeit wartet auf die Entscheidung.
+
+Eine Zustimmung gilt für den gezeigten Umfang. Die vereinbarten Ergänzungen und zurückgestellten Fragen stehen anschließend in der Übergabe oder in `uebergabe-ergaenzung.md` mit Verweis auf die frühere Übergabe. Der Helfer lässt die Regeldatei unberührt. Bei Änderungen den Stand erneut prüfen.
+
 ## Wann der Helfer passt
 
 Verwende `werkzeug/einrichten.py` bei einem **neuen Lauf** im genau zugeordneten lokalen

@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "projektlage",
   "name": "Orca Engineering Workflow",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Start or resume a software project. Track requirements, tasks, decisions and available capacity in Project Overview.",
   "engines": { "orca": ">=1.4.312" },
   "execution": "trusted-worker",

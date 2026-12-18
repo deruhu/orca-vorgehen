@@ -1,3 +1,4 @@
+import { pruefeRegeln } from './regeln'
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -29,19 +30,24 @@ export async function paketprobe() {
     const liste = (await datei('SHA256SUMS')).toString('utf8').split(/\r?\n/)
     for (const name of kern) {
       const bytes = await datei(name)
-      if (name === 'VERSION' && bytes.toString().trim() !== '0.9.0') return false
+      if (name === 'VERSION' && bytes.toString().trim() !== '0.10.0') return false
       if (!liste.includes(createHash('sha256').update(bytes).digest('hex') + '  ' + name)) return false
     }
     return !unlesbar.test(fileURLToPath(basis))
   } catch { return false }
 }
 
-export function auftrag(weg: Weg, sprache: Sprache, absicht?: string) {
+export function auftrag(weg: Weg, sprache: Sprache, absicht?: string, hash?: string | null) {
   const pfad = JSON.stringify(fileURLToPath(new URL(skill, basis)))
-  if (sprache === 'en') return englishPrompt(pfad, weg, absicht)
+  const regel = hash ? (sprache === 'de'
+    ? 'Gleiche vor jeder Änderung die AGENTS.md der Projektwurzel nach Abschnitt 1 im Skill vollständig ab. Bei abweichendem Stand anhalten. Bis zur Klärung nur lesen. SHA-256 '
+    : 'Review every rule in the root AGENTS.md under skill section 1 before changes. Stop on mismatch. Stay read-only until resolved. SHA-256 ') + hash + '. '
+    : hash === null ? (sprache === 'de' ? 'Bei der Vorschau fehlte AGENTS.md im Projektstamm. Bei Änderung anhalten. ' :
+      'No root AGENTS.md at preview. Stop if that changed. ') : ''
+  if (sprache === 'en') return englishPrompt(pfad, weg, regel, absicht)
   const einstieg = 'Lies die lokale SKILL.md aus diesem Paket über die Dateiwerkzeuge. Pfad als JSON-Zeichenfolge ' +
     pfad + '. Arbeite im aktuell geöffneten lokalen Projekt. Verwende für neue Projekte nur dieses Paket. Bei bestehender Zuordnung nutze die geprüfte zugeordnete Fassung bis zur gesonderten Zustimmung zum Wechsel. ' +
-    'Bei unklarer Zuordnung oder fehlendem Zugriff anhalten. Keine neue Wissensablage, Zeitpläne oder Plugins aktivieren. ' +
+    regel + 'Bei unklarer Zuordnung oder fehlendem Zugriff anhalten. Keine neue Wissensablage, Zeitpläne oder Plugins aktivieren. ' +
     'Im Gespräch hat die bevorzugte Sprache des Nutzers Vorrang vor der Sprache der Oberfläche. ' +
     'Verfasse Projektunterlagen in der Projektsprache. Bewahre den Originalwortlaut unverändert und kennzeichne Übersetzungen getrennt. ' +
     'Beachte Abschnitt 5a. Prüfe den letzten Stand von SysEng und unabhängigem Abgleich. ' +
@@ -71,10 +77,10 @@ export function auftrag(weg: Weg, sprache: Sprache, absicht?: string) {
     'Die Wahl der Leitung gibt weder weitere Agenten noch einen Bauauftrag frei.'
 }
 
-function englishPrompt(path: string, route: Weg, absicht?: string) {
+function englishPrompt(path: string, route: Weg, rule: string, absicht?: string) {
   const intro = 'Read the local SKILL.md from this package using file tools. Its path as a JSON string is ' +
     path + '. Work in the currently open local project. For new projects use only this package. For existing bindings use the verified bound version until I separately approve migration. Stop if the project mapping is unclear or access is unavailable. ' +
-    'Do not enable new knowledge storage, schedules or plugins. ' +
+    rule + 'Do not enable new knowledge storage, schedules or plugins. ' +
     'In conversation, the user’s preferred language takes precedence over the interface language. ' +
     'Write project documents in the project language. Keep the original wording verbatim and label translations separately. ' +
     'Follow section 5a. Check the latest SysEng and independent alignment review records. ' +
@@ -105,7 +111,7 @@ function englishPrompt(path: string, route: Weg, absicht?: string) {
 }
 
 type Ort = { id: string; pfad: string }
-type Karte = Ort & { weg: Weg; bis: number; code: string }
+type Karte = Ort & { hash: string | null; weg: Weg; bis: number; code: string }
 
 export function einstieg(orca: OrcaWorkerApi) {
   const karten = new Map<string, Karte>()
@@ -146,11 +152,15 @@ export function einstieg(orca: OrcaWorkerApi) {
       if (!ort || signal.aborted) return { status: 'ort' }
       const status = await sperre(ort.id)
       if (status) return { status }
+      const regeln = await pruefeRegeln(ort.pfad).catch(() => undefined)
+      if (!regeln) return { status: 'unlesbar' }
+      const erneut = await lokal()
+      if (signal.aborted || erneut?.id !== ort.id || erneut.pfad !== ort.pfad) return { status: 'ort' }
       const code = randomUUID()
       const jetzt = Date.now()
       for (const [id, karte] of karten) if (karte.bis <= jetzt) karten.delete(id)
-      karten.set(panel.id, { ...ort, weg, code, bis: jetzt + 5 * 60000 })
-      return { status: 'bereit', weg, karte: code, ort: ort.pfad, fokus: ort.id }
+      karten.set(panel.id, { ...ort, weg, code, hash: regeln.hash, bis: jetzt + 5 * 60000 })
+      return { status: 'bereit', weg, karte: code, ort: ort.pfad, fokus: ort.id, regeln: regeln.bild }
     } catch { return { status: 'ort' } }
   })
 
@@ -169,13 +179,18 @@ export function einstieg(orca: OrcaWorkerApi) {
       if (status) return { status }
       const ort = await lokal()
       if (ort?.id !== k.id || ort.pfad !== k.pfad || signal.aborted || k.bis <= Date.now()) return { status: 'ort' }
+      const regeln = await pruefeRegeln(k.pfad).catch(() => undefined)
+      if (!regeln) return { status: 'unlesbar' }
+      const aktuell = await lokal()
+      if (aktuell?.id !== k.id || aktuell.pfad !== k.pfad || signal.aborted || k.bis <= Date.now()) return { status: 'ort' }
+      if (regeln.hash !== k.hash) return { status: 'geaendert' }
       // Zwei gleichzeitig geöffnete Ansichten dürfen nur einen Start auslösen.
       if (offen.has(k.id) || (starts.get(k.id)?.zeit ?? 0) > Date.now() - 15000) return { status: 'aktiv' }
     } catch { return { status: 'ort' } }
     offen.add(k.id)
     try {
       const { terminalId } = await orca.host.call('agent.launch', {
-        workspaceId: k.id, agent, prompt: auftrag(k.weg, sprache, absicht)
+        workspaceId: k.id, agent, prompt: auftrag(k.weg, sprache, absicht, k.hash)
       })
       if (!terminalId?.trim()) throw Error()
       starts.set(k.id, { zeit: Date.now(), terminal: terminalId })

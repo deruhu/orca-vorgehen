@@ -14,6 +14,14 @@ Check the workspace, choose an authorized and installed agent, then select **Sta
 
 Switch to the terminal to continue. Only the lead starts here. Check existing terminals before retrying an unconfirmed start. The worker can identify only sessions it started itself. A terminal opening does not confirm that the agent responded.
 
+## Project rules
+
+**Continue** and **Set up project** check the root `AGENTS.md` locally before launching a session. The worker reads only that fixed project file for this check, a regular UTF-8 file up to 1 MiB without links. The panel receives categories and up to twelve line references per group plus a count of remaining lines. The worker sends the file digest with the start instructions. It never includes the contents of the file in the launch request. The chosen agent will read the file and may share its contents with its provider.
+
+German and English text patterns cover approval, separate SysEng, requirements alignment, independent product verification, validation, existing design, writing responsibilities and handover. Unknown wording, examples and exceptions need interpretation. Missing matches suggest areas to review. The lead checks all rules in context and shows recommendations in one preview with setup. Narrow the plan before approval if needed. The original stays unchanged by default. Unresolved issues hold up affected work. If the file changes, reopen the preview.
+
+For a brief over 1,000 characters, reference an authorized project document or continue in the conversation.
+
 ## Read the snapshot
 
 Have the lead generate a [local snapshot](../OPERATIONS.md) on the same machine and user account, then select **Reload**. The view shows pending systems engineering work, the independent check against intent, tasks, decisions and available capacity. Missing evidence needs investigation. The lead checks the current sources again before assigning affected work.
@@ -26,7 +34,7 @@ Weekly and short-term usage are percentages. Available and reserved weekly quota
 
 - `workspace:read` provides metadata about the project, workspace and terminals. The worker uses it to check the selected local project and the sessions it opened.
 - `agent:launch` also permits remote starts and session resumption in Orca. This plugin uses it to start your chosen local agent. An agent may transmit project data to its provider and consume quota.
-- A `trusted-worker` is a Node process with the current user's privileges. Orca does not restrict its file access to the project. This worker reads specific package files and the aggregate JSON snapshot keyed by the SHA-256 digest of the exact workspace ID. It runs no shell commands, makes no network requests of its own and saves no persistent settings.
+- A `trusted-worker` is a Node process with the current user's privileges. Orca does not restrict its file access to the project. This worker reads specific package files, the root AGENTS.md during preview and launch, and the aggregate JSON snapshot keyed by the SHA-256 digest of the exact workspace ID. It runs no shell commands, makes no network requests of its own and saves no persistent settings.
 
 ## Updates
 

@@ -94,6 +94,28 @@ Use verified mappings and neutral budget names only. These values stay private.
 Set the boolean `lagebild` to `true` only if the user explicitly selects the
 [local snapshot](OPERATIONS.md#refresh-the-local-snapshot). The lead generates it later.
 
+### Record the rules review
+
+The lead handles this step. If the project root contains `AGENTS.md`, follow skill section 1 and include `regelabgleich` in the interview, even when the file is absent from `vorhanden`. If the file is missing, omit this field. Do not use a link or read an unsafe source. A regular UTF-8 file up to 1 MiB is supported, including an optional BOM and no NUL bytes. An empty file has no rules. The read-only helper reports the current SHA-256 digest when the record is missing. Compare it with the bytes you reviewed before using it.
+
+Example for a fictional library project. Replace the placeholder with the lowercase SHA-256 digest of the original bytes.
+
+```json
+{
+  "regelabgleich": {
+    "sha256": "<digest>",
+    "behalten": ["L. 1–2. Preserve independent product verification and the language of titles."],
+    "ergaenzen": ["Have a non-author check requirements against intent before implementation."],
+    "offen": ["L. 3. Resolve the exception before working on special editions."],
+    "klaeren": []
+  }
+}
+```
+
+Write concise single-line findings in the project language, up to 500 characters each. Use references and reasons without confidential text. Include at least one entry in the required lists `behalten` (keep), `ergaenzen` (add) or `klaeren` (resolve before setup). A nonempty `klaeren` prevents approval and application. Use the optional `offen` only for issues that can wait until the affected work. For a file without rules, record the missing workflow provisions to add. The helper validates the structure and digest. The lead is responsible for meaning and completeness.
+
+Approved additions and deferred issues appear in the handover or, when one already exists, in `uebergabe-ergaenzung.md` linked to the original. The helper never edits `AGENTS.md`. Keep proposed reference edits separate from the helper's writes, within the scope of the same approved preview. After a change or an interrupted setup, inspect existing files and receipts before continuing. Never discard work or force a second run.
+
 ### Preserve existing sources
 
 In `vorhanden`, map only reviewed originals that fully serve their purpose for
