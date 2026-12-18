@@ -13,6 +13,24 @@
       },
       "releases": [
         {
+          "version": "0.10.1",
+          "commit": "4d797e4ca6b0e86328f65444cc243208dab3c0c3",
+          "contentHash": "0e23095737783fca33bbecfeea5de5a9770d173ee9979d280b0556339d3106ae",
+          "execution": "trusted-worker",
+          "minimumOrca": "1.4.312",
+          "name": "Orca Engineering Workflow",
+          "contributes": [
+            {
+              "kind": "panels",
+              "name": "Project Overview"
+            }
+          ],
+          "capabilities": [
+            "workspace:read",
+            "agent:launch"
+          ]
+        },
+        {
           "version": "0.10.0",
           "commit": "231d0184570b6d1b9d7b7efc25e3c5d76f75a085",
           "contentHash": "f09fdf19a5b2d5df476877a3ec053aac56398c88407b39efcca374bc1a64f500",
