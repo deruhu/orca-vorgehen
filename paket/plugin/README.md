@@ -10,6 +10,12 @@ If you already have an active lead, stay in that session. Ask for `vorgehen stan
 
 When no snapshot exists, the worker checks the file type of `koordination/projekt.json` in the selected local workspace without reading its contents. Finding this file does not confirm a run. A valid snapshot takes priority.
 
+## Already working on a project?
+
+After updating the plugin, open **Project Overview → Check project version**. Between assignments, review the preview and choose **Switch now** once. Keep working with the same lead in the same chat. You can restore the previous version from this menu. Local Python and Orca are required. If the previous package is missing, the preview discloses a one-time download from GitHub for rollback.
+
+**Waiting for your decision** lists questions reported by the lead and the planned follow-up. Reply in the existing conversation. The independent review belongs to a separate reviewer. The open panel checks the approved local snapshot every 30 seconds while idle. It cannot infer past questions from chat history.
+
 ## First use
 
 - **Try it** checks 16 startup files against the packaged checksums. Choose **Build the counter**, inspect the assignment and select **Exit**. This demo uses fictional data and launches no agent.
@@ -48,11 +54,11 @@ Weekly and short-term usage are percentages. Available and reserved weekly quota
 
 - `workspace:read` provides metadata about the project, workspace and terminals. The worker uses it to check the selected local project and the sessions it opened.
 - `agent:launch` also permits remote starts and session resumption in Orca. This plugin uses it to start your chosen local agent. An agent may transmit project data to its provider and consume quota.
-- A `trusted-worker` is a Node process with the current user's privileges. Orca does not restrict its file access to the project. This worker reads specific package files, the root AGENTS.md during preview and launch, and the aggregate JSON snapshot keyed by the SHA-256 digest of the exact workspace ID. It runs no shell commands, makes no network requests of its own and saves no persistent settings.
+- A `trusted-worker` is a Node process with the current user's privileges. Orca does not restrict its file access to the project. This worker reads specific package files, the root AGENTS.md during preview and launch, and the aggregate JSON snapshot keyed by the SHA-256 digest of the exact workspace ID. The project switch also runs local Python and Orca directly, updates the approved binding and can fetch a missing previous release from GitHub after approval.
 
 ## Updates
 
-Orca's **Update plugins automatically** setting applies to catalog installations. For a local folder use a fresh release folder and review the change in Orca. Keep any package used by existing projects available at its verified path. If it is missing, restore the verified version before resuming. See [standalone skill updates](../ENTRY.md).
+Orca's **Update plugins automatically** setting applies to catalog installations. For a local folder use a fresh release folder and review the change in Orca. Keep any package used by existing projects available at its verified path. If it is missing, review the recovery download in the switch preview. See [standalone skill updates](../ENTRY.md).
 
 To check the unpacked plugin with a full Orca CLI, run these commands from the package root.
 

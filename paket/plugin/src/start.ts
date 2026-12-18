@@ -9,7 +9,8 @@ import { absichtsfehler, leitungen, type Pruefung, type Sprache, type Start, typ
 
 const basis = new URL('../../', import.meta.url)
 const skill = 'skills/entwicklung-mit-orca/SKILL.md'
-const kern = ['VERSION', skill, 'GRUNDSAETZE.md', 'werkzeug/einrichten.py', 'werkzeug/last.py', 'werkzeug/lage.py',
+const kern = ['werkzeug/wechsel.py', 'werkzeug/versionen.json', 'werkzeug/einstieg.py',
+  'VERSION', skill, 'GRUNDSAETZE.md', 'werkzeug/einrichten.py', 'werkzeug/last.py', 'werkzeug/lage.py',
   'werkzeug/betrieb.py', 'werkzeug/fassungen.py', 'optional/selbstprobe.py', 'vorlagen/interview.json',
   'werkzeug/abgleich.py', 'vorlagen/auftraege/syseng.md', 'vorlagen/auftraege/abgleich.md',
   'vorlagen/en/interview.json', 'vorlagen/en/auftraege/syseng.md', 'vorlagen/en/auftraege/abgleich.md']
@@ -31,7 +32,7 @@ export async function paketprobe() {
     const liste = (await datei('SHA256SUMS')).toString('utf8').split(/\r?\n/)
     for (const name of kern) {
       const bytes = await datei(name)
-      if (name === 'VERSION' && bytes.toString().trim() !== '0.10.2') return false
+      if (name === 'VERSION' && bytes.toString().trim() !== '0.11.0') return false
       if (!liste.includes(createHash('sha256').update(bytes).digest('hex') + '  ' + name)) return false
     }
     return !unlesbar.test(fileURLToPath(basis))
@@ -51,6 +52,7 @@ export function auftrag(weg: Weg, sprache: Sprache, absicht?: string, hash?: str
     regel + 'Bei doppeltem Eingang denselben Lauf fortführen. Keine zweite Einrichtung. Bei unklarer Zuordnung oder fehlendem Zugriff anhalten. Keine neue Wissensablage, Zeitpläne oder Plugins aktivieren. ' +
     'Im Gespräch hat die bevorzugte Sprache des Nutzers Vorrang vor der Sprache der Oberfläche. ' +
     'Verfasse Projektunterlagen in der Projektsprache. Bewahre den Originalwortlaut unverändert und kennzeichne Übersetzungen getrennt. ' +
+    'Prüfe vor jedem Auftrag die aktuelle Bindung. Ab 0.11.0 melde Rückfragen und Antworten im genehmigten Lagebild nach Abschnitt 8. ' +
     'Beachte Abschnitt 5a. Prüfe den letzten Stand von SysEng und unabhängigem Abgleich. ' +
     'Eine eigene SysEng-Sitzung leitet Anforderungen ab. Bei Änderungen prüft eine andere Rolle als die Verfasser beide Richtungen. ' +
     'Fehlendes offen zeigen. Unverändertes weiterverwenden. Vor betroffenem Bau den aktuellen Abgleich belegen. ' +
@@ -88,6 +90,7 @@ function englishPrompt(path: string, route: Weg, rule: string, absicht?: string)
     rule + 'If received twice, continue the same run without repeating setup. Do not enable new knowledge storage, schedules or plugins. ' +
     'In conversation, the user’s preferred language takes precedence over the interface language. ' +
     'Write project documents in the project language. Keep the original wording verbatim and label translations separately. ' +
+    'Recheck the binding before each assignment. From 0.11.0 report decisions and answers in approved snapshots under section 8. ' +
     'Follow section 5a. Check the latest SysEng and independent alignment review records. ' +
     'A separate SysEng session derives the requirements. After changes, a role other than the authors checks alignment in both directions. ' +
     'Show gaps explicitly. Reuse unchanged work. Document the current independent alignment review before any affected implementation. ' +

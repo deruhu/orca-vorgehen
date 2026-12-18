@@ -14,6 +14,7 @@ export const fachstand = ['syseng', 'offen', 'klaeren', 'passt', 'unbekannt'] as
 export type Fachstand = typeof fachstand[number]
 export type Sprache = 'de' | 'en'
 export type Lage = {
+  fachfragen?: { offen: { id: string; frage: string }[]; danach: string } | null
   abgleich?: Fachstand
   projekt: string
   zeit: number
@@ -69,5 +70,17 @@ declare module 'orca' {
     'start.vorschau': { input: { weg: Weg }; output: Pruefung }
     'start.leitung': { input: Vorlage & { agent: string; modus?: 'chat' | 'terminal' }; output: Start }
     'start.kopie': { input: Vorlage; output: { text: string | null } }
+  }
+}
+
+export type WechselFehler = 'binding' | 'version' | 'busy' | 'schedule' | 'failed' | 'changed' |
+  'download' | 'package' | 'unknown' | 'current' | 'runtime'
+export type Wechsel = { status: WechselFehler } | { status: 'done'; target: string } |
+  { status: 'preview'; mode: 'upgrade' | 'rollback' | 'recover' | 'pin'; project: string; run: string;
+    previous: string; target: string; download: boolean; karte: string }
+declare module 'orca' {
+  interface PluginRequests {
+    'wechsel.plan': { input: { fokus: string }; output: Wechsel }
+    'wechsel.anwenden': { input: { fokus: string; karte: string }; output: Wechsel }
   }
 }

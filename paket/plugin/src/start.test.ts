@@ -3,7 +3,7 @@ import { beispiel, kontext, fokus } from './panel.check.ts'
 import * as main from './worker'
 import { auftrag, paketprobe } from './start'
 
-test('Die sechzehn Dateien für den Einstieg sind Teil der Installation', async () => {
+test('Die Dateien für den Einstieg sind Teil der Installation', async () => {
   assert.equal(await paketprobe(), true)
 })
 
@@ -398,6 +398,54 @@ for (const weg of ['einrichten', 'stand'] as const) {
         assert.ok(text.includes(sprache === 'de' ? 'anderer aktiver Leitung' : 'another lead is active'))
         assert.ok(!text.includes('take over as lead') && !text.includes('keine Übernahme einer Leitung'))
       }
+    } finally { await v.unmount(); await worker.deactivate() }
+  })
+}
+
+import { wechsel } from './wechsel'
+
+for (const de of [true, false]) {
+  test('Projektwechsel mit einer Zustimmung · ' + (de ? 'de' : 'en'), async () => {
+    const host = umgebung()
+    const token = 'b'.repeat(64)
+    let writes = 0
+    const worker = await mountWorker({ default: (api: OrcaWorkerApi) => wechsel(api, async (ort, freigabe) => {
+      assert.equal(ort.id, fokus)
+      if (!freigabe) return { status: 'preview', mode: 'upgrade', previous: '0.10.2', target: '0.11.0',
+        download: true, run: 'private-run', project: 'buecher', token }
+      assert.equal(freigabe, token)
+      writes++
+      return { status: 'done', target: '0.11.0' }
+    }) }, { host })
+    const oberflaeche = mockHost({ results: { 'workspace.readContext': kontext }, requests: {
+      'lage.lesen': { status: 'unterlagen', fokus },
+      'wechsel.plan': input => worker.request('wechsel.plan', input),
+      'wechsel.anwenden': input => worker.request('wechsel.anwenden', input)
+    } })
+    const v = await mount(panel, { locale: de ? 'de-AT' : 'en', host: oberflaeche })
+    try {
+      const plan = { text: de ? 'Projektversion prüfen' : 'Check project version' }
+      await v.press(plan)
+      const text = JSON.stringify(v.tree())
+      for (const wert of ['0.10.2 → 0.11.0', 'buecher', 'GitHub', 'ort.json', 'projekt.json']) assert.ok(text.includes(wert))
+      assert.ok(!text.includes(token) && !text.includes('private-run'))
+      await v.press({ text: de ? 'Abbrechen' : 'Cancel' })
+      assert.equal(writes, 0)
+      await v.press(plan)
+      await v.press({ text: de ? 'Jetzt wechseln' : 'Switch now' })
+      assert.equal(writes, 1)
+      assert.ok(JSON.stringify(v.tree()).includes(de ? 'Projekt verwendet jetzt' : 'Project now uses'))
+      assert.equal(host.callsOf('agent.launch').length, 0)
+      assert.deepEqual(v.errors, [])
+      assert.deepEqual(v.warnings, [])
+      const p = await worker.request('wechsel.plan', { fokus })
+      if (p.status !== 'preview') throw Error()
+      const a = { fokus, karte: p.karte }
+      host.respond('workspace.readContext', null)
+      assert.equal((await worker.request('wechsel.anwenden', a)).status, 'binding')
+      host.respond('workspace.readContext', kontext)
+      assert.equal((await worker.request('wechsel.anwenden', a)).status, 'changed')
+      assert.equal(writes, 1)
     } finally { await v.unmount(); await worker.deactivate() }
   })
 }

@@ -1,3 +1,4 @@
+import { wechsel } from './wechsel'
 import { einstieg, lokalerOrt } from './start'
 import { createHash } from 'node:crypto'
 import { constants } from 'node:fs'
@@ -46,6 +47,26 @@ function sperre(wert: unknown) {
   return wert === null ? null : text(wert)
 }
 
+function fragen(wert: unknown) {
+  if (wert === null) return null
+  const { offen, danach } = wert as Record<string, unknown>
+  pruefe(Array.isArray(offen) && offen.length <= 40)
+  const ids = new Set<string>()
+  function aussage(v: unknown) {
+    pruefe(typeof v === 'string' && v.trim() && [...v].length <= 500 &&
+      !/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(v))
+    return v
+  }
+  return {
+    danach: danach === '' ? '' : aussage(danach),
+    offen: offen.map(({ id, frage }) => {
+      pruefe(typeof id === 'string' && /^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(id) && !ids.has(id))
+      ids.add(id)
+      return { id, frage: aussage(frage) }
+    })
+  }
+}
+
 // Nur die Felder des Lagebildes dürfen an die Oberfläche gelangen.
 function auszug(d: Record<string, unknown>): Lage {
   const { auftraege = null, entscheidungen = null, budgets, hinweise } = d
@@ -63,6 +84,7 @@ function auszug(d: Record<string, unknown>): Lage {
     ...(d.abgleich === undefined ? {} : {
       abgleich: fachstand.find(code => code === d.abgleich) ?? 'unbekannt'
     }),
+    ...(d.fachfragen === undefined ? {} : { fachfragen: fragen(d.fachfragen) }),
     projekt: text(d.projekt, 200), zeit,
     auftraege: auftraege?.map(a => ({
       ...(a.frei === undefined ? {} : { frei: a.frei }),
@@ -135,6 +157,7 @@ async function ohneLage(orca: OrcaWorkerApi, fokus: string): Promise<Antwort> {
 
 export default function activate(orca: OrcaWorkerApi) {
   einstieg(orca)
+  wechsel(orca)
   const fokus = async () => (await orca.host.call('workspace.readContext'))?.workspaceId
   orca.panels.handle('lage.lesen', async (eingabe, { signal }): Promise<Antwort> => {
     if (eingabe != null) return { status: 'fehler' }

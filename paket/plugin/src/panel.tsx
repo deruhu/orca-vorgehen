@@ -1,3 +1,5 @@
+import { versionsdialog, versionstext } from './versionsdialog'
+import type { Wechsel } from './protokoll'
 import {
   atom, read, set, on, env, host, plugin, Badge, Box, Button, Callout, Collapsible,
   EmptyState, Heading, IconButton, RelativeTime, Row, Select, Separator,
@@ -30,7 +32,7 @@ let folge = 0
 let frist: ReturnType<typeof setTimeout> | undefined
 const dauer = 15 * 60 * 1000
 
-type Schritt = { status: 'probe' | 'pruefen' | 'startet' | 'beispiel' } | Pruefung | Start |
+type Schritt = { status: 'wechsel'; fokus: string; antwort: Wechsel } | { status: 'probe' | 'pruefen' | 'startet' | 'beispiel' } | Pruefung | Start |
   { status: 'kopie'; text: string | null; ort: string }
 const schritt = atom<Schritt | null>(null)
 const agent = atom('-')
@@ -49,6 +51,27 @@ function zurueck() {
   set(absicht, '')
   set(schritt, null)
   startFokus = undefined
+}
+
+async function version(fokus: string, karte?: string) {
+  const nr = folge
+  const alt = read(schritt)
+  if (karte ? alt?.status !== 'wechsel' || alt.antwort.status !== 'preview' || alt.antwort.karte !== karte : !!alt) return
+  set(schritt, { status: 'pruefen' })
+  try {
+    const antwort = karte
+      ? await plugin.request('wechsel.anwenden', { fokus, karte }, { timeoutMs: 55000 })
+      : await plugin.request('wechsel.plan', { fokus }, { timeoutMs: 55000 })
+    if (nr !== folge) return
+    if ((await host.call('workspace.readContext'))?.workspaceId !== fokus) throw Error()
+    if (nr === folge) set(schritt, { status: 'wechsel', fokus, antwort })
+  } catch {
+    if (nr === folge) set(schritt, { status: 'wechsel', fokus, antwort: { status: 'unknown' } })
+  }
+}
+
+function versionsknopf(fokus: string) {
+  return <Button variant="outline" onPress={() => version(fokus)}>{versionstext(sprache()).title}</Button>
 }
 
 async function ausprobieren() {
@@ -160,6 +183,7 @@ function vorpruefung(bild: Regelbild | null) {
 
 function dialog(s: Schritt) {
   const t = texte()
+  if (s.status === 'wechsel') return versionsdialog(sprache(), s.antwort, () => laden(), k => version(s.fokus, k))
   if (s.status === 'kopie') return (
     <Stack gap="md">
       <Heading>{t.uebergabeTitel}</Heading>
@@ -319,7 +343,18 @@ export function setup(ctx: PanelContext) {
     set(stand, { status: 'fokus' })
   }))
   void laden()
-  return () => { folge++; clearTimeout(frist) }
+  // Read only the local view. Never interrupt a form, a preview or a selected task.
+  const refresh = setInterval(async () => {
+    const nr = folge
+    const a = read(stand)
+    if (!a || read(schritt) || read(wahl) !== '-' || !['ok', 'unterlagen'].includes(a.status)) return
+    try {
+      const neu = await plugin.request('lage.lesen', undefined, { timeoutMs: 10000 })
+      if (nr === folge && !read(schritt) && read(wahl) === '-' && JSON.stringify(neu) !== JSON.stringify(a))
+        await laden()
+    } catch { /* The age indicator still expires independently. */ }
+  }, 30000)
+  return () => { folge++; clearTimeout(frist); clearInterval(refresh) }
 }
 
 function zeitpunkt(ms: number) {
@@ -414,6 +449,27 @@ function bezeichnung(a: Auftrag, kurz = false) {
   return a.bezug ? '[' + a.bezug + '] ' + titel : titel
 }
 
+function fachfragen(d: Lage, alt: boolean) {
+  const f = d.fachfragen
+  const t = texte()
+  if (!f || alt && !f.offen.length) return <Text muted size="sm">{t.fragenUnbekannt}</Text>
+  const n = f.offen.length
+  if (!n) return (
+    <Stack gap="xs">
+      <Text>{t.beantwortet}</Text>
+      <Text size="sm">{t.plan} · {f.danach || t.offen}</Text>
+    </Stack>
+  )
+  return (
+    <Callout tone="warning" title={alt ? t.letzteFragen : t.wartet} icon="flag">
+      <Text weight="semibold">{n + ' ' + (n === 1 ? t.eineFrage : t.vieleFragen)}</Text>
+      {f.offen.map(q => <Text key={q.id}>{q.id + ' · ' + q.frage}</Text>)}
+      <Text weight="semibold">{alt ? t.erneuern : t.du}</Text>
+      <Text size="sm">{t.danach} · {f.danach || t.offen}</Text>
+    </Callout>
+  )
+}
+
 function abgleich(status: Lage['abgleich'], veraltet: boolean) {
   const t = texte()
   const [titel, text] = t.fachstand[status ?? 'unbekannt']
@@ -495,6 +551,7 @@ export default function Panel() {
         <Textarea label={t.kopierenStand} rows={6} value={t.standBitte} />
         <Button icon="refresh" onPress={() => laden()}>{t.laden}</Button>
       </Box>
+      {versionsknopf(a.fokus)}
       <Text muted size="sm">{t.ohneLeitung}</Text>
       <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>{t.stand}</Button>
     </Stack>
@@ -521,6 +578,7 @@ export default function Panel() {
   const aktiv = alle.filter(x => x.zustand === 'dispatched')
   const rest = alle.filter(x => (warnung || !wahlbar.includes(x)) && !aktiv.includes(x))
   const fragen = d.entscheidungen
+  const alt = read(zukunft) || alter < 0 || read(abgelaufen) || alter > dauer
   const hinweise = sprache() === 'en' ? d.hinweise_en ?? d.hinweise : d.hinweise
   return (
     <Stack gap="md">
@@ -542,12 +600,14 @@ export default function Panel() {
           {d.erledigte !== null && <Badge>{d.erledigte.toLocaleString(format())} {t.erledigt}</Badge>}
         </Row>}
       </Stack>
-      {abgleich(d.abgleich, read(zukunft) || alter < 0 || read(abgelaufen) || alter > dauer)}
+      {fachfragen(d, alt)}
+      {abgleich(d.abgleich, alt)}
+      {versionsknopf(a.fokus)}
       <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>{t.stand}</Button>
       {fragen === null ? <Text tone="warning">{t.entscheidungenFehlen}.</Text>
         : fragen.length ? <Callout tone="warning" icon="flag" title={t.entscheidungen + ' · ' + fragen.length.toLocaleString(format())}>
           {fragen.map((f, i) => <Text key={String(i)}>{fragen.length > 1 ? (i + 1) + '. ' : ''}{f}</Text>)}
-        </Callout> : <Text muted>{t.keineEntscheidungen}</Text>}
+        </Callout> : null}
       {hinweise.map((h, i) => <Text key={'h' + i} tone="warning">{h}</Text>)}
       {vergabe(d, auswahl, warnung)}
       <Stack gap="sm">

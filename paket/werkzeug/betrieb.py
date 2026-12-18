@@ -97,7 +97,11 @@ def stunde(last, lokal):
     pruefe(all(isinstance(e, str) and e for e in entscheidungen))
     status = [a["zustand"] for a in aufgaben]
     pruefe(all(s in ("pending", "ready", "dispatched", "failed", "blocked") for s in status))
-    if entscheidungen:
+    fach = lage.get("fachfragen")
+    anzahl = len(fach["offen"]) if fach is not None else "unbekannt"
+    if fach and fach["offen"]:
+        aktion = "Antworten im laufenden Gespräch mit der Leitung klären."
+    elif entscheidungen:
         aktion = "Offene Entscheidung mit der zuständigen Person klären."
     elif "failed" in status or "blocked" in status:
         aktion = "Hindernis mit dem letzten Prüfbeleg abgleichen."
@@ -107,9 +111,9 @@ def stunde(last, lokal):
         aktion = "Für den nächsten freien Auftrag Rollen, Trennung und Kosten prüfen."
     else:
         aktion = "Übergabe und Abnahmekriterien abgleichen."
-    return ("Aufträge {}, Entscheidungen {}, Hinweise {}. Leitung führt "
+    return ("Aufträge {}, Orca-Sperren {}, Fachfragen {}, Hinweise {}. Leitung führt "
             "„vorgehen stand --lesen“ aus. {} Keine automatische Vergabe."
-            .format(len(status), len(entscheidungen), len(lage["hinweise"]), aktion))
+            .format(len(status), len(entscheidungen), anzahl, len(lage["hinweise"]), aktion))
 
 
 def offen(last, lokal):

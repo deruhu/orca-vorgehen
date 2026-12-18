@@ -1,11 +1,14 @@
 """Lokales Lagebild für die Leitung. Nur nach Freigabe am eingerichteten Ziel ausführen."""
 import argparse
+from contextlib import contextmanager, ExitStack
 import datetime
 import hashlib
 import html
 import json
 import os
 from pathlib import Path
+import re
+import stat
 import string
 import sys
 import tempfile
@@ -15,7 +18,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import last
 import abgleich
 
-FEHLER = (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError)
+FEHLER = (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError, RuntimeError)
+EINGABE = 256 * 1024
+ANSICHT = 128 * 1024
 STATUS = {"pending": "Vorgemerkt", "ready": "Bereit", "dispatched": "Vergeben",
           "blocked": "Blockiert", "failed": "Fehlgeschlagen"}
 
@@ -52,6 +57,82 @@ def schluessel(arbeit):
     return hashlib.sha256(adresse.encode("utf-8")).hexdigest()
 
 
+def objekt(quelle):
+    """Ein UTF-8-Objekt, auch in den Fragen keine doppelten Schlüssel."""
+    def eindeutig(paare):
+        daten = dict(paare)
+        last.pruefe(len(daten) == len(paare))
+        return daten
+
+    roh = quelle.read(EINGABE + 1)
+    last.pruefe(len(roh) <= EINGABE)
+    daten = json.loads(roh.decode("utf-8"), object_pairs_hook=eindeutig)
+    last.pruefe(isinstance(daten, dict))
+    return daten
+
+
+def kennungen(ids):
+    last.pruefe(isinstance(ids, list) and len(ids) <= 40)
+    for k in ids:
+        last.pruefe(isinstance(k, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}", k))
+    last.pruefe(len(set(ids)) == len(ids))
+
+
+def fragensatz(daten):
+    def zeile(text):
+        last.pruefe(isinstance(text, str) and len(text) <= 500 and text.replace("\ufeff", "").strip())
+        last.pruefe(not re.search(r"[\x00-\x1f\x7f-\x9f\ud800-\udfff\u2028-\u202e\u2066-\u2069]", text))
+
+    last.pruefe(daten.keys() == {"offen", "danach"})
+    if daten["danach"] != "":
+        zeile(daten["danach"])
+    offen = daten["offen"]
+    last.pruefe(isinstance(offen, list) and len(offen) <= 40)
+    for f in offen:
+        last.pruefe(isinstance(f, dict) and f.keys() == {"id", "frage"})
+        zeile(f["frage"])
+    kennungen([f["id"] for f in offen])
+    return daten
+
+
+def fortschreiben(alt, meldung):
+    fragen = {f["id"]: f for f in alt["offen"]} if alt else {}
+    if meldung.keys() == {"erledigt"}:
+        ids = meldung["erledigt"]
+        kennungen(ids)
+        last.pruefe(ids and set(ids) <= fragen.keys())
+        for k in ids:
+            del fragen[k]
+        danach = alt["danach"]
+    else:
+        # Auch eine unvollständige Wiederholung darf keinen anderen Punkt schließen.
+        neu = fragensatz(meldung)
+        fragen.update((f["id"], f) for f in neu["offen"])
+        danach = neu["danach"]
+    return fragensatz(dict(offen=list(fragen.values()), danach=danach))
+
+
+def bindung(lokal):
+    return dict(projekt=lokal["kurzname"], arbeitsbereich=lokal["arbeitsbereich"], lauf=lokal["lauf"])
+
+
+def fachfragen(ort, lokal):
+    pfad = ort / "fachfragen.json"
+    last.dateipruefung(pfad)
+    if not pfad.exists():
+        return None
+    with pfad.open("rb") as quelle:
+        info = os.fstat(quelle.fileno())
+        last.pruefe(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+                    and os.path.samestat(info, pfad.lstat()) and info.st_size <= EINGABE)
+        if os.name == "posix":
+            last.pruefe(info.st_uid == os.getuid() and not info.st_mode & 0o077)
+        daten = objekt(quelle)
+    for feld, wert in bindung(lokal).items():
+        last.pruefe(daten.pop(feld) == wert)
+    return fragensatz(daten)
+
+
 def liste(kommando, feld, lauf, *args):
     r = last.orca("orchestration", kommando, "--run", lauf, *args)
     if r.get("runId") != lauf or r.get("truncated") or r.get("nextCursor") or r.get("hasMore"):
@@ -62,7 +143,7 @@ def liste(kommando, feld, lauf, *args):
         return daten
 
 
-def besetzungen(lauf):
+def besetzungen(lauf, *, ruhe=False):
     """Orca kürzt die Standardansicht. Die Vollansicht liefert Seite und Anbieter."""
     cursor, seiten, leute, anzahl = None, set(), {}, None
     besetzt = set()
@@ -74,6 +155,8 @@ def besetzungen(lauf):
         seite = r.get("page")
         if not isinstance(seite, dict) or not isinstance(r.get("workers"), list):
             return None
+        if ruhe:
+            last.pruefe(type(seite.get("total")) is int)
         if anzahl is None:
             anzahl = seite.get("total")
         if seite.get("total") != anzahl:
@@ -85,6 +168,18 @@ def besetzungen(lauf):
             p = w.get("projection") or {}
             agent = (p.get("provider") or {}).get("id")
             aktiv = (p.get("liveness") or {}).get("verdict") == "live"
+            if ruhe:
+                # A finished worker can retain its open chat. Never infer idle from
+                # dispatch completion alone. The process may still be writing.
+                stage = p.get("stage") or {}
+                fertig = (aktiv and w.get("dispatchStatus") == "completed"
+                          and w.get("workerState") == "succeeded"
+                          and stage.get("detail") == "settled" and stage.get("activity") == "done"
+                          and (p.get("attention") or {}).get("requiresAction") is False)
+                beendet = ((p.get("liveness") or {}).get("verdict") == "exited" and
+                            w.get("dispatchStatus") in ("completed", "cancelled", "canceled", "failed"))
+                if not (fertig or beendet):
+                    return None
             if aktiv and w.get("taskId"):
                 besetzt.add(w["taskId"])
             leute[kennung] = kurz(agent, 32) if aktiv and agent else None
@@ -194,7 +289,8 @@ def sammeln(args, ort, lokal):
     fachstand, _ = abgleich.stand(lokal)
     return dict(schema=1, arbeitsbereich=schluessel(arbeit), projekt=lokal["kurzname"], abgleich=fachstand,
                 zeit=int(punkt["zeit"] * 1000), auftraege=tasks, erledigte=fertig,
-                entscheidungen=fragen, budgets=budgets, empfehlung=rat(False), hinweise=hinweise,
+                entscheidungen=fragen, fachfragen=fachfragen(ort, lokal),
+                budgets=budgets, empfehlung=rat(False), hinweise=hinweise,
                 empfehlung_en=rat(True), hinweise_en=[HINWEIS_EN[h] for h in hinweise],
                 sprache=lokal.get("sprache", "de"))
 
@@ -260,9 +356,34 @@ def anzeige(d):
                    anzahl=zahl(len(fragen) if fragen is not None else None),
                    hinweis="".join('<p class="warn">' + esc(h) + '</p>' for h in feld(d, "hinweise")),
                    auftraege=zeilen(jobs, t("Keine offenen Aufträge", "No open tasks"), job),
-                   entscheidungen=zeilen(fragen, t("Keine offenen Entscheidungen in Orca", "No pending decisions in Orca"),
+                   entscheidungen=zeilen(fragen, t("Keine Sperren gemeldet", "No gates reported"),
                                            lambda f: '<li>' + esc(f) + '</li>'),
                    budgets=zeilen(d["budgets"], t("Keine Budgets zugeordnet", "No budgets assigned"), budget))
+    fach = d.get("fachfragen")
+    if fach is None:
+        kontext["hinweis"] += '<p class="warn">' + t(
+            "Fachfragen im Gespräch · Stand unbekannt. Bei der Leitung nachsehen.",
+            "Decisions in the conversation · status unknown. Check with the lead.") + '</p>'
+    else:
+        danach = esc(fach["danach"]) or t("noch ungeklärt", "unknown")
+        n = len(fach["offen"])
+        if n:
+            titel = t("Wartet auf deine Entscheidung", "Waiting for your decision")
+            anzahl = t("1 offene fachliche Entscheidung", "1 open project decision") if n == 1 else t(
+                f"{n} offene fachliche Entscheidungen", f"{n} open project decisions")
+            punkte = "".join('<li><div><strong>' + esc(f["id"]) + '</strong> '
+                             + esc(f["frage"]) + '</div></li>' for f in fach["offen"])
+            kontext["hinweis"] = (
+                '<section class="warn"><div class="titel"><h2>' + titel + '</h2><strong>' + anzahl
+                + '</strong></div><ul>' + punkte + '</ul><p>' + t(
+                    "Zuständig für den nächsten Schritt bist du. Anschließend geplant",
+                    "You decide next. Planned afterwards") + ' · ' + danach + '</p></section>'
+                + kontext["hinweis"])
+        else:
+            # Die Vorlage blendet den Fachstand bei veraltetem Lagebild aus.
+            kontext["abgleich"] += '<br><strong>' + t(
+                "0 offene Fachfragen gemeldet. Als Nächstes geplant",
+                "0 open project decisions reported. Planned next") + '</strong> · ' + danach
     kontext.update(
         lang=t("de", "en"),
         uebersicht=t("Projektübersicht", "Project Overview"),
@@ -270,11 +391,12 @@ def anzeige(d):
         absicht=t("Absicht und Anforderungen", "Intent and requirements"),
         vergabe=t("Nächste Vergabe", "Next assignment"),
         skript=t("Für die Empfehlung den aktuellen Stand in Orca prüfen.", "Check the current recommendation in Orca."),
-        warnung=t("Älter als 15 Minuten oder abweichende Uhrzeit. Vor der Vergabe das Lagebild aktualisieren.", "This snapshot is over 15 minutes old or the clock differs. Refresh before assigning work."),
+        warnung=t("Älter als 15 Minuten oder abweichende Uhrzeit. Offene Entscheidungen ungewiss. Lagebild aktualisieren.",
+                  "This snapshot is over 15 minutes old or the clock differs. Decisions may have changed. Refresh the snapshot."),
         jobs=t("Aufträge", "Tasks"),
         ausstehend=t("offen", "open"),
         erledigt=t("erledigt", "completed"),
-        fragen=t("Entscheidungen", "Decisions"),
+        fragen=t("Orca-Sperren", "Orca gates"),
         kontingente=t("Kontingente", "Quotas"),
         woche=t("Woche · genutzt, reserviert und frei", "Week · used, reserved and available"),
         lokal=t("Lokale Momentaufnahme · vor der Vergabe Eignung und Sperren prüfen", "Local snapshot · check eligibility and blocks before assigning work"),
@@ -283,19 +405,80 @@ def anzeige(d):
     return string.Template(Path(__file__).with_name("lage.html").read_text(encoding="utf-8")).substitute(kontext)
 
 
-def ersetzen(pfad, text):
-    last.dateipruefung(pfad)
-    temp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=str(pfad.parent), delete=False)
+@contextmanager
+def wechselsperre(directory, *, warten=False):
+    """Snapshot and switch writers share an OS lock released even on process death."""
+    last.dateipruefung(directory / "ort.json")
+    if os.name == "nt":
+        import msvcrt
+        lock = directory / "wechsel.lock"
+        last.dateipruefung(lock)
+        fd = os.open(lock, os.O_CREAT | os.O_RDWR, 0o600)
+    else:
+        import fcntl
+        # The directory stays stable when ort.json is replaced atomically.
+        fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
-        with temp:
-            temp.write(text)
-        os.replace(temp.name, pfad)
+        ende = time.monotonic() + 5
+        while True:
+            try:
+                if os.name == "nt":
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                else:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except (BlockingIOError, PermissionError):
+                if not warten or time.monotonic() >= ende:
+                    raise BlockingIOError()
+                time.sleep(0.05)
+
+        def eigene_sperre():
+            if os.name != "nt":
+                info = os.fstat(fd)
+                last.pruefe(os.path.samestat(info, directory.lstat()))
+                last.pruefe(info.st_uid == os.getuid() and not info.st_mode & 0o022)
+            last.pruefe(not (directory / "lage.lock").exists())
+
+        eigene_sperre()
+        yield eigene_sperre
     finally:
-        if os.path.exists(temp.name):
-            os.unlink(temp.name)
+        os.close(fd)
 
 
-def schreiben(ordner, daten):
+def ersetzen(dateien):
+    """Alle Inhalte und Rückwege vor dem ersten Austausch bereitstellen."""
+    with ExitStack() as aufraeumen:
+        def vorbereiten(pfad, inhalt):
+            with tempfile.NamedTemporaryFile(dir=str(pfad.parent), delete=False) as temp:
+                name = Path(temp.name)
+                aufraeumen.callback(name.unlink, missing_ok=True)
+                temp.write(inhalt)
+                temp.flush()
+                os.fsync(temp.fileno())
+            return name
+
+        plan = []
+        for pfad, inhalt in dateien.items():
+            last.dateipruefung(pfad)
+            alt = None
+            if pfad.exists():
+                with pfad.open("rb") as quelle:
+                    roh = quelle.read(4 * 1024 * 1024 + 1)
+                last.pruefe(len(roh) <= 4 * 1024 * 1024)
+                alt = vorbereiten(pfad, roh)
+            plan.append((pfad, vorbereiten(pfad, inhalt), alt))
+        with ExitStack() as rueckweg:
+            for pfad, neu, alt in plan:
+                last.dateipruefung(pfad)
+                os.replace(neu, pfad)
+                if alt is None:
+                    rueckweg.callback(pfad.unlink)
+                else:
+                    rueckweg.callback(os.replace, alt, pfad)
+            rueckweg.pop_all()
+
+
+def schreiben(ordner, daten, meldung_fuer=None):
     ziel = ordner.parent / "ansichten"
     last.pruefe(ziel.resolve() == ziel and Path.cwd().resolve() not in ziel.parents
                 and ziel != Path.cwd().resolve() and ziel != ordner)
@@ -303,16 +486,37 @@ def schreiben(ordner, daten):
     js, seite = wurzel.with_suffix(".json"), wurzel.with_suffix(".html")
     for datei in (js, seite):
         last.dateipruefung(datei)
-    text = json.dumps(daten, ensure_ascii=False, allow_nan=False)
-    htmltext = anzeige(daten)
+    text = json.dumps(daten, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+    last.pruefe(len(text) <= ANSICHT)
+    dateien = {}
+    if meldung_fuer is not None:
+        privat = dict(bindung(meldung_fuer), **daten["fachfragen"])
+        inhalt = json.dumps(privat, ensure_ascii=False).encode("utf-8")
+        last.pruefe(len(inhalt) <= EINGABE)
+        dateien[ordner / "fachfragen.json"] = inhalt
+    dateien[seite] = anzeige(daten).encode("utf-8")
+    dateien[js] = text
     ziel.mkdir(mode=0o700, exist_ok=True)
-    ersetzen(js, text)
-    ersetzen(seite, htmltext)
+    ersetzen(dateien)
     return seite
+
+
+def aktualisieren(args, ordner, lokal, meldung):
+    with wechselsperre(ordner, warten=True) as eigene_sperre:
+        d = sammeln(args, ordner, lokal)
+        bestand = d["fachfragen"]
+        if meldung is not None:
+            d["fachfragen"] = fortschreiben(bestand, meldung)
+        last.pruefe(last.zuordnung(ohne_absender=meldung is None, mit_sprache=True) == (ordner, lokal))
+        last.pruefe(fachfragen(ordner, lokal) == bestand)
+        eigene_sperre()
+        return schreiben(ordner, d, lokal if meldung is not None else None)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--fragen", action="store_true",
+                        help="Fachfragen über UTF-8-JSON auf stdin melden oder abschließen")
     parser.add_argument("--aufloesen", help="Nur lesen. Eine aktuell freie Aufgabe anhand des Bezugs finden")
     parser.add_argument("--aufgabe", help="Aktuelle Kennung der konkret geprüften bereiten Aufgabe")
     parser.add_argument("--geeignet", nargs="+")
@@ -321,19 +525,20 @@ def main():
     parser.add_argument("--pflicht", action="store_true")
     args = parser.parse_args()
     try:
-        ordner, lokal = last.zuordnung(ohne_absender=args.aufloesen is None, mit_sprache=True)
+        ohne_absender = args.aufloesen is None and not args.fragen
+        ordner, lokal = last.zuordnung(ohne_absender=ohne_absender, mit_sprache=True)
         if lokal.get("lagebild") is not True:
             print("Lagebild aus. Erst die lokale Ansicht im Projekt freigeben.")
             return 2
         last.konfiguration(lokal)
         if args.aufloesen is not None:
-            last.pruefe(not any((args.aufgabe, args.geeignet, args.weiter, args.bau, args.pflicht)))
+            last.pruefe(not any((args.fragen, args.aufgabe, args.geeignet, args.weiter, args.bau, args.pflicht)))
             _, _, frei = auftragsliste(lokal["lauf"])
             kennung = frei[args.aufloesen]
             print("Nur gelesen. Freie Aufgabe", kennung)
             return 0
-        d = sammeln(args, ordner, lokal)
-        seite = schreiben(ordner, d)
+        meldung = objekt(sys.stdin.buffer) if args.fragen else None
+        seite = aktualisieren(args, ordner, lokal, meldung)
         print("Lagebild aktualisiert:", seite)
         return 0
     except FEHLER:

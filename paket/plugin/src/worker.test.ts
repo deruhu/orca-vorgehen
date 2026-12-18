@@ -45,6 +45,15 @@ test('Nur die eigene reguläre Datei, Fokus zweimal prüfen, Zusatzdaten verwerf
     host.respond('workspace.list', liste)
     await writeFile(datei, JSON.stringify(daten))
     assert.deepEqual(await lesen(), { status: 'ok', fokus, lage: beispiel })
+    const f = { id: 'E1', frage: 'Frist?' }
+    const fachfragen = { offen: [f], danach: 'Abgleich' }
+    await writeFile(datei, JSON.stringify({ ...daten, fachfragen: { ...fachfragen, offen: [{ ...f, privat: 'x' }] } }))
+    assert.deepEqual(await lesen(), { status: 'ok', fokus, lage: { ...beispiel, fachfragen } })
+    for (const offen of [[f, f], [{ ...f, id: '1' }], [{ ...f, frage: 'x'.repeat(501) }]]) {
+      await writeFile(datei, JSON.stringify({ ...daten, fachfragen: { offen, danach: '' } }))
+      assert.deepEqual(await lesen(), { status: 'fehler' })
+    }
+    await writeFile(datei, JSON.stringify(daten))
     const erweitert = {
       empfehlung_en: 'Prefer Blau.', hinweise_en: ['Missing measurement.'],
       budgets: [{ ...beispiel.budgets![0], sperre_en: null }, { ...beispiel.budgets![1], sperre_en: 'Awaiting approval' }]

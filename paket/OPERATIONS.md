@@ -470,23 +470,37 @@ establish trust. Multiple copies of the newest candidate return code 2.
 Resolve unclear sources, invalid archives and local conflicts before proceeding.
 Report only a newer version or a specific problem.
 
-1. Show the affected steps and offer an upgrade preview. A new central entry
-   point or plugin leaves existing project bindings intact. A project bound to
-   0.8.0 continues with that verified package, its existing German documents
-   and its open work unless the user explicitly approves a change. If the bound
-   directory is missing, offer to restore the same verified version first.
-2. After approval, switch between assignments. Agree on pausing affected
-   schedules. Extract to a **new directory** without overwriting old or additional
-   files. Review format changes and plugin permissions. Update the private package
-   path, `paket` in `koordination/projekt.json`, any optional skill copy and command
-   paths in approved schedules together.
-3. If the old version lacks `fachquellen`, list all additional authoritative
-   sources in the preview and add the field after consent. Use `[]` when intent
-   and scope are complete. Verify earlier manual reviews against the originals
-   under skill section 5a. Retain reports, decisions, project text, the run and
-   measurement history.
-4. Verify with `vorgehen stand --lesen`. If verification fails, restore the previous
-   paths and version entries and report the discrepancies. Preview any change
-   to the shared entry point separately as described in the [entry guide](ENTRY.md).
-   Agents share that reference. Changing it leaves the installed sidebar and
-   existing project bindings unchanged.
+## Report project decisions
+
+Only the responsible lead writes, in the bound root with a local snapshot already approved. Send one UTF-8 JSON object on standard input to the following command. The first example opens or updates questions. The second closes only E2.
+
+```text
+python3 -I -B -X utf8 "PAKET/werkzeug/lage.py" --fragen
+```
+
+```json
+{"offen":[{"id":"E1","frage":"How long is the loan?"},{"id":"E2","frage":"Allow extensions?"}],"danach":"Independent alignment review by Codex"}
+```
+
+```json
+{"erledigt":["E2"]}
+```
+
+The first form merges by ID and replaces the follow-up. Omitted questions stay open. An empty follow-up means unknown. Use at most 40 IDs, each starting with an ASCII letter followed by up to 31 ASCII letters, digits, hyphens or underscores. Use at most 500 code points per question or follow-up. Keep user text in the project language. Omit private details. Unknown or repeated IDs in a close request fail the entire request. Check the exit code before reporting success. On failure check the private record and regenerate the approved snapshot. For read-only status, read only the matching private `fachfragen.json` after confirming its project, workspace and run. A missing record means unknown. Reporting is separate from Orca gates. No chat history is scanned.
+
+## Switch a running project
+
+Updating the catalog plugin leaves each project's binding in place. In **Project Overview → Check project version**, review the project, run reference, versions and rollback plan between assignments. Choose **Switch now** once to apply. Use the same menu to restore the previous version. The plugin uses local Python and the desktop CLI on macOS and Linux. If unavailable, the lead can perform the same operation in the conversation.
+
+Without the sidebar, the lead runs the first command from the project root using the **verified target release**. Translate its preview into the conversation language. Show the project, the same run reference as the panel (first ten lowercase hexadecimal digits of SHA-256 of the UTF-8 run ID), source and destination, changes including decision reporting and partial answers, retained data, timing, rollback and any download. Never treat a request for status as approval. After one explicit approval of that exact preview use its token with the second command. Do not hand commands or tokens to the owner.
+
+```text
+python3 -I -B -X utf8 "NEW/werkzeug/wechsel.py"
+python3 -I -B -X utf8 "NEW/werkzeug/wechsel.py" --freigabe TOKEN
+```
+
+The helper checks the workspace, run generation, source and destination, assignments and workers again. It supports known releases starting at 0.8.0 with the required project fields. Wait for writes and workers to finish. A chat may stay open when the worker and dispatch have succeeded, the activity is done and no attention is needed. Writers share an OS lock released even after a crash. If an old `lage.lock` remains, the lead must first rule out an active writer and check the private record and snapshot. Only then move the verified stale lock aside within the private profile and regenerate the approved view. Scheduled oversight needs separate coordination. Unknown bindings, changed files, missing evidence or conflicting work stop the switch. Preview again after clarification.
+
+- `upgrade` saves both verified packages in the private project profile under `pakete/`. Only if the old package is missing and the approved preview says so, the helper downloads the previous public release ZIP from GitHub and checks its pinned SHA-256 digest and manifest. No project data is uploaded. An altered local package requires review.
+- The switch changes `paket` in `koordination/projekt.json` and the private `paketpfad` and rollback reference in `ort.json`. It keeps the run, lead, task assignments, documents, questions, measurements and existing approvals. It does not commit, start agents, change the central skill or update instructions already loaded into a chat. The lead checks the new binding before further work. Keep other checkouts and machines on matching versions.
+- `rollback` restores the previous verified package for this run. `pin` saves a current installation to a stable private path. `recover` restores the original binding after an interrupted switch. On timeout or failure, wait for the writer to finish and check the version again. Keep `wechsel-offen.json` until recovery completes. If the state is ambiguous, stay read-only and resolve the mismatch with the lead. Never repeat setup.

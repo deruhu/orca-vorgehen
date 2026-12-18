@@ -46,6 +46,9 @@ export default defineCheck({
   hell: probe(beispiel, 'light'),
   dunkel: probe(beispiel),
   buecher: probe(buecher),
+  entscheidung: probe({ ...buecher, entscheidungen: [], fachfragen: {
+    offen: [{ id: 'E1', frage: 'Loan period?' }, { id: 'E3', frage: 'Reminder?' }], danach: 'Independent review by Codex'
+  } }),
   fachauftrag: probe({ ...beispiel, abgleich: 'syseng' }),
   unabhaengig: probe({ ...beispiel, abgleich: 'offen' }),
   befund: probe({ ...beispiel, abgleich: 'klaeren' }),

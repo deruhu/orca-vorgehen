@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.10.2"
+VERSION = "0.11.0"
 QUELLEN = ("einstieg", "absicht", "umfang", "architektur", "pruefung", "uebergabe", "bau")
 
 
@@ -25,10 +25,13 @@ def zahl(wert):
     return type(wert) in (float, int) and math.isfinite(wert) and wert >= 0
 
 
+_desktop_cli = None
+
+
 def orca(*args, ohne_absender=False):
     """Keine Rohantworten, auch bei Fehlern nicht."""
     try:
-        cli = shutil.which("orca")
+        cli = _desktop_cli or shutil.which("orca")
         if not cli or Path.cwd().resolve() in Path(cli).resolve().parents:
             return {}
         # Windows kann eine Stapeldatei auch ohne shell=True durch cmd.exe ausführen.
@@ -82,6 +85,10 @@ def arbeitsort():
 
 
 def zuordnung(ohne_absender=False, *, mit_sprache=False):
+    return _bindung(VERSION, ohne_absender, mit_sprache)
+
+
+def _bindung(version, ohne_absender, mit_sprache=False):
     lokales_ziel()
     wurzel = Path.cwd().resolve()
     quelle = wurzel / "koordination" / "projekt.json"
@@ -89,7 +96,7 @@ def zuordnung(ohne_absender=False, *, mit_sprache=False):
     projekt = lesen(quelle)
     name = projekt["kurzname"]
     kurzname(name)
-    pruefe(projekt["paket"] == VERSION)
+    pruefe(projekt["paket"] == version)
     pruefe(isinstance(projekt["grenzen"], dict) and projekt["grenzen"])
     for rolle in QUELLEN:
         relativ = Path(projekt["quellen"][rolle])

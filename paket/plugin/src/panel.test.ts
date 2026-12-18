@@ -370,3 +370,39 @@ for (const locale of ['de', 'en'] as const) {
     } finally { await v.unmount() }
   })
 }
+
+for (const locale of ['de', 'en']) {
+  test('Fachfragen, Zuständigkeit und Folgeschritt · ' + locale, async () => {
+    const de = locale === 'de'
+    const fragen = ['Leihfrist?', 'Verlängerung?', 'Mahnung?', 'Rückgabedatum?'].map((frage, n) => ({ id: 'E' + (n + 1), frage }))
+    for (const offen of [fragen, [fragen[0], fragen[2]], [], null]) {
+      const fachfragen = offen && { offen, danach: de ? 'Abgleich durch Codex' : 'Independent review by Codex' }
+      const lage = { ...buecher, fachfragen, entscheidungen: offen?.length === 2 ? ['Limit?'] : [] }
+      const host = mockHost({ results, requests: { 'lage.lesen': { status: 'ok', fokus, lage } } })
+      const v = await mount(panel, { locale, host })
+      try {
+        const s = JSON.stringify(v.tree())
+        assert.ok(!s.includes('No pending decisions') && !s.includes('Keine offenen Entscheidungen'))
+        if (offen?.length) {
+          assert.ok(s.includes(de ? 'Wartet auf deine Entscheidung' : 'Waiting for your decision'))
+          assert.ok(s.includes(de ? 'Du bist am Zug' : 'The next step is yours'))
+          assert.ok(s.includes(offen.length + (de ? ' offene fachliche' : ' open project')))
+          for (const q of fragen) assert.equal(s.includes(q.frage), offen.includes(q))
+          assert.equal(s.includes('Limit?'), offen.length === 2)
+        } else if (offen) assert.ok(s.includes(de ? 'Keine offenen Fachfragen gemeldet' : 'No open project decisions reported'))
+        else assert.ok(s.includes(de ? 'Stand der Fachfragen unbekannt' : 'Project decisions unknown'))
+        assert.equal(s.includes('Codex'), !!offen)
+        assert.deepEqual(v.errors, [])
+      } finally { await v.unmount() }
+    }
+  })
+}
+
+test('Veraltete Nullmeldung bleibt unbekannt', async () => {
+  const lage = { ...buecher, zeit: Date.now() - 1000000, fachfragen: { offen: [], danach: 'Codex' }, entscheidungen: [] }
+  const host = mockHost({ results, requests: { 'lage.lesen': { status: 'ok', fokus, lage } } })
+  const v = await mount(panel, { locale: 'de', host })
+  try {
+    assert.ok(!JSON.stringify(v.tree()).includes('Keine offenen Fachfragen'))
+  } finally { await v.unmount() }
+})

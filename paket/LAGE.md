@@ -116,3 +116,16 @@ Mit `vorgehen stand --lesen` gegenprüfen. Bei Fehler die vorherigen Pfade und
 Versionsangaben wiederherstellen und die abweichenden Stellen benennen.
 
 Für den [zentralen Einstieg](EINSTIEG.md) die neue Fassung gesondert mit Vorschau bereitstellen. Die Agenten verwenden denselben Startverweis. Dieser Wechsel lässt bestehende Projektbindungen und die installierte Seitenleiste unverändert.
+
+## Fachfragen und Versionswechsel
+
+Bei freigegebener Ansicht meldet die Leitung die tatsächlich gestellten Fragen mit `lage.py --fragen` im Projektordner. Die Eingabe erfolgt als UTF-8-JSON auf der Standardeingabe. Beispiel für zwei Fragen und einen Teilabschluss in zwei getrennten Aufrufen.
+
+```text
+{"offen":[{"id":"E1","frage":"Welche Leihfrist gilt?"},{"id":"E2","frage":"Verlängerung erlauben?"}],"danach":"Unabhängiger Abgleich durch Codex"}
+{"erledigt":["E2"]}
+```
+
+Die erste Form ergänzt oder aktualisiert anhand der Kennung. Sie ersetzt den Folgeschritt, auch wenn dieser unbekannt und daher leer ist. Die zweite schließt nur die genannten Punkte. Die Leitung prüft jeweils den Erfolg. Der private Stand in `fachfragen.json` gehört zu Projekt, Arbeitsbereich und Lauf. In der Ansicht bedeutet ein fehlendes oder leeres Feld `fachfragen` mit Wert `null` unbekannt. Die Liste `entscheidungen` zählt ausschließlich formale Orca-Sperren. Bei veraltetem Stand keine Entwarnung geben. Beim lesenden Abruf nichts melden.
+
+Im laufenden Projekt zeigt **Projektversion prüfen** die Vorschau an. Ohne Plugin nutzt die Leitung [denselben Helfer](OPERATIONS.md#switch-a-running-project) aus der geprüften Zielfassung und erklärt die Vorschau in der Gesprächssprache. Genau eine Zustimmung gilt für den gezeigten Wechsel. Lauf und Freigabeumfang bleiben erhalten.

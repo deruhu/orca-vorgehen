@@ -17,7 +17,7 @@ type Antwort = {
   }
 }
 
-async function befehl(args: string[], ms: number): Promise<Antwort> {
+export async function desktop() {
   const profil = process.env.ORCA_USER_DATA_PATH
   // A named environment "local" can be unresolved. An empty selector uses this Orca profile.
   if (process.env.ORCA_PAIRING_CODE || (process.env.ORCA_ENVIRONMENT?.trim() || 'local') !== 'local')
@@ -34,18 +34,23 @@ async function befehl(args: string[], ms: number): Promise<Antwort> {
   for (const ort of orte) for (const name of namen) {
     const cli = join(ort, name)
     if (!(await lstat(cli).catch(() => null))?.isFile()) continue
-    const optionen = { cwd: ort, env: umgebung, shell: false, timeout: ms, maxBuffer: 512 * 1024 } as const
-    try {
-      const { stdout } = await promisify(execFile)(cli, [...args, '--json'], optionen)
-      return JSON.parse(stdout)
-    } catch (e) {
-      // Only a definite refusal means that no chat was created.
-      const r = JSON.parse(String((e as { stdout?: string }).stdout || '{}'))
-      if (r.ok === false && r.error?.code === 'agent_launch_surface_unavailable') return r
-      throw Error()
-    }
+    return { cli, ort, umgebung }
   }
   throw Error()
+}
+
+async function befehl(args: string[], ms: number): Promise<Antwort> {
+  const { cli, ort, umgebung } = await desktop()
+  const optionen = { cwd: ort, env: umgebung, shell: false, timeout: ms, maxBuffer: 512 * 1024 } as const
+  try {
+    const { stdout } = await promisify(execFile)(cli, [...args, '--json'], optionen)
+    return JSON.parse(stdout)
+  } catch (e) {
+    // Only a definite refusal means that no chat was created.
+    const r = JSON.parse(String((e as { stdout?: string }).stdout || '{}'))
+    if (r.ok === false && r.error?.code === 'agent_launch_surface_unavailable') return r
+    throw Error()
+  }
 }
 
 export async function chatVorbereiten(ort: Ziel, aufruf = befehl) {

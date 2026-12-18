@@ -1,6 +1,6 @@
-# Orca Engineering Workflow · 0.10.2
+# Orca Engineering Workflow · 0.11.0
 
-[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.10.2)
+[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.11.0)
 
 ## Mit einem Satz beginnen
 
@@ -11,6 +11,12 @@
 **Einmalig** die ZIP lokal entpacken und einer zugelassenen Sitzung [EINSTIEG.md](EINSTIEG.md) zeigen. Sage ihr „Stelle den Einstieg für die Softwareentwicklung für meinen Agenten bereit. Zeig mir vorher, was sich ändert.“ Nach der Zustimmung eine neue Sitzung öffnen. Der Agent muss lokale Skills oder persönliche Anweisungen unterstützen.
 
 Die [Grundsätze](GRUNDSAETZE.md) gelten auch beim Einstieg über das Plugin. Die projektspezifischen Regeln und die Übergabe bleiben beim Projekt.
+
+## Laufendes Projekt
+
+Aktualisiere zuerst das Plugin. Öffne im Projekt **Project Overview → Projektversion prüfen**. Prüfe zwischen zwei Arbeitsschritten den angezeigten Lauf und die Fassungen und wähle einmal **Jetzt wechseln**. Arbeite im selben Gespräch weiter. Über denselben Knopf kommst du zur vorherigen Fassung zurück. Für den Wechsel braucht das Plugin lokales Python und Orca. Fehlt das alte Paket, kündigt die Vorschau den einmaligen Download von GitHub für den Rückweg an.
+
+Bei **Wartet auf deine Entscheidung** antwortest du der Leitung im laufenden Gespräch. Die Übersicht zeigt die gemeldeten Fragen und den geplanten Folgeschritt. Den unabhängigen Abgleich übernimmt eine andere Rolle. Die offene Seitenleiste liest im Ruhezustand alle 30 Sekunden die lokale Ansicht. Sie durchsucht keine Chats.
 
 ## Mit dem Plugin beginnen
 
