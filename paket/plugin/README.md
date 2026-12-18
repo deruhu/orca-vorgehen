@@ -4,13 +4,19 @@
 
 Open **Project Overview** in Orca Desktop. The panel follows Orca's locale. German variants such as `de-CH` show **Projektlage** inside the panel. The catalog name and sidebar title stay in English.
 
+## Project files found
+
+If you already have an active lead, stay in that session. Ask for `vorgehen stand` to check the run and generate the local snapshot if approved. Then select **Reload** in the sidebar. Reload only reads the local state. You do not need to start setup again.
+
+When no snapshot exists, the worker checks the file type of `koordination/projekt.json` in the selected local workspace without reading its contents. Finding this file does not confirm a run. A valid snapshot takes priority.
+
 ## First use
 
 - **Try it** checks 16 startup files against the packaged checksums. Choose **Build the counter**, inspect the assignment and select **Exit**. This demo uses fictional data and launches no agent.
 - **Set up project** starts a conversation about the first useful change. Review the proposed work and choose whether to enable the local snapshot.
 - **Continue** also works for a project created outside Orca. Enter what to preserve and what to change in **My intent (optional)**. The agent starts read-only with your intent. Leave it blank to request status and refresh approved measurements and views.
 
-Check the workspace, choose an authorized and installed agent, then select **Start session**. The list includes agents that might be unavailable. A selection expires after five minutes. Canceling or switching projects discards your input. Only starting the session sends the text, up to 1,000 characters, to the agent. Its provider may store it. Enter only information you can share.
+Check the workspace, choose an authorized and installed agent, then select **Start session**. The list includes agents that might be unavailable. A selection expires after five minutes. Canceling or switching projects discards your input. Only starting the session sends the text, up to 10,000 characters, to the agent. Its provider may store it. Enter only information you can share.
 
 ## Chat or terminal
 
@@ -20,7 +26,7 @@ Select Claude Code or Codex. **Start as** defaults to **Chat**. The plugin check
 - **Terminal opened** · You can choose Terminal for either agent. Orca may also fall back to a terminal. Check for a pending confirmation. If the prompt is already in the input, review and submit it once.
 - **Missing prompt** · Check existing chats and terminals first. Select **Show prompt to copy**. Check the project path and paste the full text once into the agent’s empty input in the same project. Never paste into a shell. Showing the prompt launches and sends nothing. You can also use this before launch for an existing chat. The preview expires after five minutes. Switching projects or reloading discards the input.
 
-The Orca 1.4.312 plugin API opens a terminal. For **Chat**, the worker uses the desktop app’s local CLI on macOS or Linux. It verifies the workspace ID and path before requesting `agent launch --surface chat --focus`. The prompt may appear as an argument in local process lists. For sensitive material, use manual handover and check provider permissions. Without a supported CLI, including on Windows, use manual handover or select Terminal. The plugin never automatically retries. It blocks duplicate launches for five minutes after a confirmed chat and cannot detect sessions opened manually.
+The Orca 1.4.312 plugin API opens a terminal. For **Chat**, the worker uses the desktop app’s local CLI on macOS or Linux. It verifies the workspace ID and path before requesting `agent launch --surface chat --focus`. For **Terminal**, the worker uses the same CLI with `--surface terminal` when the entire prompt including instructions exceeds 4,096 UTF-16 units. The prompt may appear as an argument in local process lists. For sensitive material, use manual handover and check provider permissions. Without a supported CLI, including on Windows, use manual handover for long prompts. Shorter prompts can use **Terminal** directly. The plugin never automatically retries. It blocks duplicate launches for five minutes after a confirmed chat and cannot detect sessions opened manually.
 
 ## Project rules
 
@@ -28,7 +34,7 @@ The Orca 1.4.312 plugin API opens a terminal. For **Chat**, the worker uses the 
 
 German and English text patterns cover approval, separate SysEng, requirements alignment, independent product verification, validation, existing design, writing responsibilities and handover. Unknown wording, examples and exceptions need interpretation. Missing matches suggest areas to review. The lead checks all rules in context and shows recommendations in one preview with setup. Narrow the plan before approval if needed. The original stays unchanged by default. Unresolved issues hold up affected work. If the file changes, reopen the preview.
 
-For a brief over 1,000 characters, reference an authorized project document or continue in the conversation.
+The limit counts Unicode code points. You can edit an overlong draft in place. For a brief over 10,000 characters, reference an authorized project document or continue in the conversation.
 
 ## Read the snapshot
 

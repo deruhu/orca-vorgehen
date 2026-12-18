@@ -3,8 +3,8 @@ import { lstat } from 'node:fs/promises'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
-// The plugin host's agent.launch always requests a terminal. Only the local
-// desktop CLI supports --surface chat and a receipt for the initial message.
+// The plugin host's agent.launch always requests a terminal. Use the
+// desktop CLI for chat and for terminal prompts over the host limit.
 type Ziel = { id: string; pfad: string }
 type Antwort = {
   ok: boolean
@@ -55,13 +55,14 @@ export async function chatVorbereiten(ort: Ziel, aufruf = befehl) {
   const w = probe.result?.worktree
   const id = w?.identity?.key ? 'identity:' + w.identity.key : w?.id
   if (!probe.ok || !w?.id || w.hostId !== 'local' || id !== ort.id || w.path !== ort.pfad) throw Error()
-  return async (agent: string, text: string) => {
-    const r = await aufruf(['agent', 'launch', ...ziel, '--agent', agent, '--surface', 'chat',
+  return async (agent: string, text: string, surface: 'chat' | 'terminal' = 'chat') => {
+    const r = await aufruf(['agent', 'launch', ...ziel, '--agent', agent, '--surface', surface,
       '--focus', '--prompt', text], 16500)
-    if (r.ok === false && r.error?.code === 'agent_launch_surface_unavailable') return { status: 'keinChat' as const }
+    if (r.ok === false && r.error?.code === 'agent_launch_surface_unavailable')
+      return { status: surface === 'chat' ? 'keinChat' as const : 'keinZiel' as const }
     const a = r.result
     if (!r.ok || a?.worktreeId !== w.id) throw Error()
-    if (a.outcome?.kind === 'structured' && a.outcome.sessionId?.trim() && a.prompt?.outcome === 'journaled')
+    if (surface === 'chat' && a.outcome?.kind === 'structured' && a.outcome.sessionId?.trim() && a.prompt?.outcome === 'journaled')
       return { status: 'chat' as const }
     // A runtime can fall back to a terminal after the preflight.
     if (a.outcome?.kind === 'terminal' && a.outcome.handle?.trim())

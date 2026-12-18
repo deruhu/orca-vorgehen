@@ -12,6 +12,8 @@ import { tmpdir } from 'node:os'
 import { mkdtempSync, rmdirSync } from 'node:fs'
 import { mount } from 'orca/testing'
 import * as panel from './panel'
+import type { OrcaWorkerApi } from 'orca/worker'
+import { einstieg } from './start'
 import type { Weg } from './protokoll'
 
 const leer = mkdtempSync(join(tmpdir(), 'Papier & Stift-'))
@@ -199,8 +201,8 @@ test('Abbruch und Projektwechsel verwerfen die Absicht. Leere Eingabe behält de
     await v.press({ text: 'Projekt einrichten' })
     assert.equal(v.valueOf(feld), '')
     await v.select({ label: 'Leitung' }, 'codex')
-    await v.type(feld, 'a'.repeat(1001))
-    assert.ok(v.find({ text: /1.000 Zeichen/ }))
+    await v.type(feld, 'a'.repeat(10_001))
+    assert.ok(v.find({ text: /10\.000 Zeichen/ }))
     assert.equal(v.find({ text: 'Mit Codex starten' })?.disabled, true)
     await v.type(feld, absicht, { replace: true })
     await v.emit('workspace.changed', { context: kontext })
@@ -229,7 +231,7 @@ test('Der Worker prüft Absicht und Projekt auch unmittelbar vor dem Start', asy
   const host = umgebung()
   const w = await mountWorker(main, { host })
   try {
-    for (const wert of ['a'.repeat(1001), 'ab\u001b', 'ab\u202e', 'ab\u200e', 'ab\u200f', 7]) {
+    for (const wert of ['a'.repeat(10_001), 'ab\u001b', 'ab\u202e', 'ab\u200e', 'ab\u200f', 7]) {
       const anfrage = { ...await bereit(w, 'stand'), absicht: wert as string }
       assert.equal((await w.request('start.leitung', anfrage)).status, 'ort')
     }
@@ -238,11 +240,12 @@ test('Der Worker prüft Absicht und Projekt auch unmittelbar vor dem Start', asy
     assert.equal((await w.request('start.leitung', { ...karte, absicht })).status, 'ort')
     assert.equal(host.callsOf('agent.launch').length, 0)
     host.respond('workspace.readContext', kontext)
-    const wortlaut = '🎟'.repeat(1000)
-    assert.equal((await w.request('start.leitung', { ...await bereit(w), absicht: wortlaut })).status, 'gestartet')
-    const p = host.callsOf('agent.launch')[0] as { prompt: string }
-    assert.ok(p.prompt.includes('vorgehen init'))
-    assert.ok(p.prompt.endsWith(JSON.stringify({ absicht: wortlaut })))
+    const wortlaut = '🎟'.repeat(10_000)
+    const v = { ...await bereit(w), absicht: wortlaut }
+    const p = await w.request('start.kopie', v)
+    assert.ok(p.text?.includes('vorgehen init'))
+    assert.ok(p.text?.endsWith(JSON.stringify({ absicht: wortlaut })))
+    assert.equal(host.callsOf('agent.launch').length, 0)
   } finally { await w.deactivate() }
 })
 
@@ -324,8 +327,8 @@ for (const [locale, deutsch] of [['de-CH', true], ['en-GB', false], ['ja-JP', fa
       const eingabe = { label: deutsch ? 'Meine Absicht (optional)' : 'My intent (optional)' }
       await v.select({ label: deutsch ? 'Leitung' : 'Lead' }, 'codex')
       const start = { text: deutsch ? 'Mit Codex starten' : 'Start with Codex' }
-      await v.type(eingabe, 'a'.repeat(1001))
-      assert.ok(v.find({ text: deutsch ? /1’000 Zeichen/ : /1,000 characters/ }))
+      await v.type(eingabe, 'a'.repeat(10_001))
+      assert.ok(v.find({ text: deutsch ? /10’000 Zeichen/ : /10,000 characters/ }))
       assert.equal(v.find(start)?.disabled, true)
       await v.type(eingabe, 'a\tb', { replace: true })
       assert.ok(v.find({ text: deutsch ? /Steuerzeichen/ : /control characters/ }))
@@ -357,3 +360,44 @@ test('Der Worker akzeptiert nur de und en und startet mit englischem Auftrag sam
     ])
   } finally { await w.deactivate() }
 })
+
+for (const weg of ['einrichten', 'stand'] as const) {
+  test(weg + ' · vollständiger Wortlaut bis 10.000 Codepunkte und Korrektur bei Überschreitung', async () => {
+    const host = umgebung()
+    const prompts: string[] = []
+    const worker = await mountWorker({ default: (api: OrcaWorkerApi) => einstieg(api, async () =>
+      async (_agent, prompt, modus) => {
+        assert.equal(modus, 'terminal')
+        prompts.push(prompt)
+        return { status: 'gestartet', terminal: 't' }
+      }) }, { host })
+    const o = mockHost({ results: { 'workspace.readContext': kontext }, requests: {
+      'lage.lesen': { status: 'fehlt' },
+      'start.vorschau': input => worker.request('start.vorschau', input),
+      'start.leitung': input => worker.request('start.leitung', input)
+    } })
+    const v = await mount(panel, { locale: 'de', host: o })
+    try {
+      await v.press({ text: weg === 'einrichten' ? 'Projekt einrichten' : 'Weiterarbeiten' })
+      await v.select({ label: 'Leitung' }, 'codex')
+      await v.select({ label: 'Starten als' }, 'terminal')
+      const start = { text: 'Mit Codex starten' }
+      const lang = 'a'.repeat(9_999) + '📚'
+      await v.type(feld, lang + 'b')
+      assert.equal(v.valueOf(feld), lang + 'b')
+      assert.equal(v.find(start)?.disabled, true)
+      assert.equal(v.find({ text: 'Auftrag zum Kopieren anzeigen' })?.disabled, true)
+      assert.equal(host.callsOf('agent.launch').length, 0)
+      await v.type(feld, lang, { replace: true })
+      await v.press(start)
+      assert.deepEqual(prompts, [auftrag(weg, 'de', lang, null)])
+      assert.equal(host.callsOf('agent.launch').length, 0)
+      for (const sprache of ['de', 'en'] as const) {
+        const text = auftrag(weg, sprache, lang)
+        assert.ok(text.includes(sprache === 'de' ? 'Gesprächsleitung' : 'selected lead'))
+        assert.ok(text.includes(sprache === 'de' ? 'anderer aktiver Leitung' : 'another lead is active'))
+        assert.ok(!text.includes('take over as lead') && !text.includes('keine Übernahme einer Leitung'))
+      }
+    } finally { await v.unmount(); await worker.deactivate() }
+  })
+}

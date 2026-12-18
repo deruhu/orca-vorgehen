@@ -1,7 +1,7 @@
-import { einstieg } from './start'
+import { einstieg, lokalerOrt } from './start'
 import { createHash } from 'node:crypto'
 import { constants } from 'node:fs'
-import { lstat, open } from 'node:fs/promises'
+import { lstat, open, realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { OrcaWorkerApi } from 'orca/worker'
@@ -116,6 +116,23 @@ async function lesen(fokus: string): Promise<Antwort> {
   }
 }
 
+// Only inspect metadata. Project files alone do not prove a run or a binding.
+async function ohneLage(orca: OrcaWorkerApi, fokus: string): Promise<Antwort> {
+  const ort = await lokalerOrt(orca)
+  if (!ort || ort.id !== fokus) return { status: 'fokus' }
+  pruefe((await lstat(ort.pfad)).isDirectory())
+  const ordner = join(await realpath(ort.pfad), 'koordination')
+  try {
+    pruefe((await lstat(ordner)).isDirectory())
+    const info = await lstat(join(ordner, 'projekt.json'))
+    pruefe(info.isFile() && info.nlink === 1)
+    return { status: 'unterlagen', fokus }
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException)?.code === 'ENOENT') return { status: 'fehlt' }
+    throw e
+  }
+}
+
 export default function activate(orca: OrcaWorkerApi) {
   einstieg(orca)
   const fokus = async () => (await orca.host.call('workspace.readContext'))?.workspaceId
@@ -124,11 +141,12 @@ export default function activate(orca: OrcaWorkerApi) {
     try {
       const id = await fokus()
       if (!id?.trim() || id === 'identity:' || signal.aborted) return { status: 'fokus' }
-      const antwort = await lesen(id)
+      const antwort = await lesen(id).catch(e => {
+        if (e?.code === 'ENOENT' && !signal.aborted) return ohneLage(orca, id)
+        throw e
+      })
       if (signal.aborted || await fokus() !== id) return { status: 'fokus' }
       return antwort
-    } catch (e) {
-      return { status: (e as NodeJS.ErrnoException)?.code === 'ENOENT' ? 'fehlt' : 'fehler' }
-    }
+    } catch { return { status: 'fehler' } }
   })
 }

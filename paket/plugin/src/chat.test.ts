@@ -8,12 +8,14 @@ import { fokus, kontext } from './panel.check.ts'
 import * as panel from './panel'
 import type { OrcaWorkerApi } from 'orca/worker'
 
-const absicht = 'Offene Ausleihen sehen.\n„Überfällig“ markieren. 📚'
+const kurz = 'Offene Ausleihen sehen.\n„Überfällig“ markieren. 📚'
+const lang = kurz + '📚'.repeat(10_000 - [...kurz].length)
 const ziel = { id: 'identity:test', pfad: '/Bücher & Karten' }
 const worktree = { id: 'r::/Bücher & Karten', identity: {key:'test'}, path: ziel.pfad, hostId:'local' }
 const ok = {worktreeId: worktree.id, outcome:{kind:'structured',sessionId:'s'}, prompt:{outcome:'journaled'}}
 
 test('Chat prüft Kennung, Pfad, lokalen Host und den Eingang des Auftrags',async()=>{
+  const absicht = lang
   for (const anders of [{path:'/falsch'}, {identity:{key:'andere'}}, {hostId:'remote'}]) {
     const aufrufe:string[][]=[]
     await assert.rejects(chatVorbereiten(ziel,async args=>{
@@ -28,16 +30,18 @@ test('Chat prüft Kennung, Pfad, lokalen Host und den Eingang des Auftrags',asyn
       aufrufe.push(args)
       return {ok:true,result:args[0]==='worktree'?{worktree}:a}
     })
-    const ergebnis=start('claude',absicht)
+    const modus = a.outcome.kind==='terminal'?'terminal':'chat'
+    const ergebnis=start('claude',absicht,modus)
     if(a===ok) assert.equal((await ergebnis).status,'chat')
     else if(a.outcome.kind==='terminal') assert.equal((await ergebnis).status,'gestartet')
     else await assert.rejects(ergebnis)
-    assert.deepEqual(aufrufe.slice(1),[['agent','launch','--worktree',ziel.id,'--agent','claude','--surface','chat','--focus','--prompt',absicht]])
+    assert.deepEqual(aufrufe.slice(1),[['agent','launch','--worktree',ziel.id,'--agent','claude','--surface',modus,'--focus','--prompt',absicht]])
   }
 })
 
-for (const fall of ['claude','codex','fehlt','terminal','unklar','manuell','wechsel','regeln'] as const) {
+for (const fall of ['claude','codex','fehlt','terminal','langesTerminal','unklar','manuell','wechsel','regeln'] as const) {
   test('Übergabe · '+fall,async()=>{
+    const absicht = fall === 'claude' || fall === 'langesTerminal' ? lang : kurz
     const path=await mkdtemp(join(tmpdir(),'Lesesaal-'))
     const datei=join(path,'AGENTS.md')
     await writeFile(datei,'Unabhängige Produktprüfung erforderlich.')
@@ -49,8 +53,10 @@ for (const fall of ['claude','codex','fehlt','terminal','unklar','manuell','wech
     const aufrufe:string[][]=[]
     const worker=await mountWorker({default:(api:OrcaWorkerApi)=>einstieg(api,async ort=>{
       assert.equal(ort.pfad,path)
-      return async (agent,text)=>{
+      return async (agent,text,modus)=>{
+        assert.equal(modus,fall==='langesTerminal'?'terminal':'chat')
         aufrufe.push([agent,text])
+        if(fall==='langesTerminal') return {status:'gestartet',terminal:'t'}
         if(fall==='unklar') throw Error('private Meldung')
         if(fall==='fehlt') return {status:'keinChat'}
         return {status:'chat'}
@@ -70,9 +76,9 @@ for (const fall of ['claude','codex','fehlt','terminal','unklar','manuell','wech
       if(fall!=='manuell'){
         await v.select({label:'Leitung'},agent)
         assert.equal(v.valueOf({label:'Starten als'}),'chat')
-        if(fall==='terminal') await v.select({label:'Starten als'},'terminal')
+        if(fall==='terminal'||fall==='langesTerminal') await v.select({label:'Starten als'},'terminal')
         await v.press({text:agent==='codex'?'Mit Codex starten':'Mit Claude Code starten'})
-        const titel=fall==='terminal'?'Terminal geöffnet':fall==='fehlt'?'Chat nicht verfügbar':fall==='unklar'?'Übergabe nicht bestätigt':'Auftrag im Chat angekommen'
+        const titel=fall==='terminal'||fall==='langesTerminal'?'Terminal geöffnet':fall==='fehlt'?'Chat nicht verfügbar':fall==='unklar'?'Übergabe nicht bestätigt':'Auftrag im Chat angekommen'
         assert.ok(v.find({label:titel}))
         assert.ok(!JSON.stringify(v.tree()).includes('private Meldung'))
       }

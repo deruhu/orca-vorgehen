@@ -59,6 +59,7 @@ export default defineCheck({
   leer: probe({ ...beispiel, auftraege: [], entscheidungen: [], budgets: [], empfehlung: '' }),
   luecken: probe({ ...beispiel, auftraege: null, entscheidungen: null, budgets: null, empfehlung: '' }),
   einstieg: { requests: { 'lage.lesen': { status: 'fehlt' } } },
+  unterlagen: { results, requests: { 'lage.lesen': { status: 'unterlagen', fokus } } },
   defekt: { requests: { 'lage.lesen': { status: 'fehler' } } },
   ohneFokus: { results: { 'workspace.readContext': null } }
 })

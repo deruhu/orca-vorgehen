@@ -1,4 +1,4 @@
-# Orca Engineering Workflow · Projektlage · 0.10.1
+# Orca Engineering Workflow · Projektlage · 0.10.2
 
 Das Plugin folgt den [Grundsätzen für Softwareentwicklung](../GRUNDSAETZE.md). Mit dem [einmalig bereitgestellten Einstieg](../EINSTIEG.md) genügt später auch ohne Seitenleiste „Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.“
 
@@ -6,7 +6,7 @@ Das Plugin folgt den [Grundsätzen für Softwareentwicklung](../GRUNDSAETZE.md).
 
 Siehe auch die [Installation aus dem Katalog](../LIESMICH.md#mit-dem-plugin-beginnen). Die Seitenleiste heißt **Project Overview**. Bei deutscher Orca-Sprache zeigt sie **Projektlage** mit deutschen Bedienelementen. Für die lokale Installation gilt der folgende Weg.
 
-In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.10.1` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
+In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.10.2` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
 
 ## Einstieg
 
@@ -14,7 +14,7 @@ In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → L
 - **Projekt einrichten** öffnet die Auswahl für die Leitung. Prüfe den Projektpfad und wähle einen eingerichteten, erlaubten Agenten. Die Liste zeigt mögliche Agenten. Auch nicht installierte Agenten erscheinen in der Liste. Erst der Startknopf beauftragt Orca, eine Sitzung zu öffnen. Wenn das Ziel klar ist, empfiehlt die Leitung direkt eine erste nutzbare Handlung und fragt vor dem Schreiben nach deiner Zustimmung. Erlaube das lokale Lagebild, wenn du den Projektstand hier sehen möchtest.
 - **Weiterarbeiten** eignet sich auch für ein von anderen begonnenes Projekt ohne bisherige Orca-Einrichtung. Trage unter **Meine Absicht (optional)** ein, was bleiben und was sich ändern soll. Die Leitung prüft den Bestand und empfiehlt eine erste Änderung samt Gegenprobe. Ohne Eingabe ruft sie den Stand ab und aktualisiert bereits freigegebene Messungen und Ansichten.
 
-Beide Einstiege erlauben bis zu 1.000 Zeichen. Beim Abbrechen oder Projektwechsel verwirft das Plugin die Eingabe. Erst der Startknopf übergibt den Wortlaut an den gewählten Agenten. Seine Sitzung und sein Anbieter können ihn speichern. Gib nur Inhalte ein, die du mit ihm teilen darfst. Die Auswahl gilt fünf Minuten. Der Start ist auf den aktuell ausgewählten lokalen Arbeitsbereich begrenzt. Ein bestätigter Terminalstart ist noch keine Rückmeldung des Agenten.
+Beide Einstiege erlauben bis zu 10.000 Zeichen. Beim Abbrechen oder Projektwechsel verwirft das Plugin die Eingabe. Erst der Startknopf übergibt den Wortlaut an den gewählten Agenten. Seine Sitzung und sein Anbieter können ihn speichern. Gib nur Inhalte ein, die du mit ihm teilen darfst. Die Auswahl gilt fünf Minuten. Der Start ist auf den aktuell ausgewählten lokalen Arbeitsbereich begrenzt. Ein bestätigter Terminalstart ist noch keine Rückmeldung des Agenten.
 
 Mit Absicht beginnt die Sitzung lesend. Frühere Ziele bleiben mit ihrer Herkunft erhalten. Vor Änderungen prüfst du die Vorschau und entscheidest, ob du die Ergänzung oder die erstmalige Einrichtung erlaubst. Eine bestehende Leitung behält ihren Lauf. Bei einer älteren Paketfassung erst den Wechsel klären. Ist die Leitung schon aktiv, arbeite in deren Sitzung weiter.
 
@@ -26,7 +26,13 @@ Wähle Claude Code oder Codex. Unter **Starten als** ist **Chat** voreingestellt
 - **Terminal geöffnet** · Das Terminal ist bei beiden Agenten wählbar. Auch Orca selbst kann beim Start auf das Terminal ausweichen. Prüfe, ob Claude oder Codex auf eine Bestätigung wartet. Steht der Auftrag schon in der Eingabe, prüfe ihn und sende ihn einmal ab.
 - **Auftrag fehlt** · Prüfe zuerst die vorhandenen Chats und Terminals. Wähle **Auftrag zum Kopieren anzeigen**. Prüfe den Projektpfad und füge den vollständigen Text einmal ins leere Eingabefeld des Agenten im selben Projekt ein. Niemals in eine Shell einfügen. Die Anzeige allein startet und sendet nichts. Sie funktioniert auch vor dem Start für einen bereits geöffneten Chat. Die Vorschau gilt fünf Minuten. Bei Projektwechsel oder Neuladen wird die Eingabe verworfen.
 
-Die Plugin-Schnittstelle in Orca 1.4.312 öffnet ein Terminal. Für **Chat** verwendet der Worker deshalb die lokale Orca-CLI der Desktop-App unter macOS oder Linux. Er prüft Kennung und Pfad und fordert mit `agent launch --surface chat --focus` einen Chat an. Dabei kann der Auftrag als Argument in der lokalen Prozessliste sichtbar sein. Für sensible Inhalte nutze die manuelle Übergabe und prüfe die Freigabe für den Anbieter. Ohne unterstützte CLI, auch unter Windows, verwende die manuelle Übergabe oder wähle Terminal. Es gibt keinen automatischen zweiten Versuch. Die Startsperre für bestätigte Chats gilt fünf Minuten und erkennt manuell geöffnete Sitzungen nicht.
+Die Plugin-Schnittstelle in Orca 1.4.312 öffnet ein Terminal. Für **Chat** verwendet der Worker deshalb die lokale Orca-CLI der Desktop-App unter macOS oder Linux. Er prüft Kennung und Pfad und fordert mit `agent launch --surface chat --focus` einen Chat an. Auch bei **Terminal** verwendet das Plugin diesen Weg mit `--surface terminal`, sobald der gesamte Auftrag einschließlich Anweisungen mehr als 4.096 UTF-16-Einheiten umfasst. Dabei kann der Auftrag als Argument in der lokalen Prozessliste sichtbar sein. Für sensible Inhalte nutze die manuelle Übergabe und prüfe die Freigabe für den Anbieter. Ohne unterstützte CLI, auch unter Windows, verwende für lange Aufträge die manuelle Übergabe. Kürzere Aufträge funktionieren auch direkt über **Terminal**. Es gibt keinen automatischen zweiten Versuch. Die Startsperre für bestätigte Chats gilt fünf Minuten und erkennt manuell geöffnete Sitzungen nicht.
+
+## Projektunterlagen gefunden
+
+Nutze die bestehende Sitzung der Leitung. Bitte sie mit `vorgehen stand`, den bisherigen Lauf zu prüfen und bei vorliegender Freigabe das lokale Lagebild zu erzeugen. Klicke anschließend rechts auf **Neu laden**. Das liest den lokalen Stand erneut. Du brauchst keine zweite Einrichtung.
+
+Wenn das Lagebild fehlt, prüft das Plugin im ausgewählten lokalen Arbeitsbereich, ob `koordination/projekt.json` als reguläre Datei vorhanden ist. Es liest dabei keinen Dateiinhalt. Die Datei allein belegt keinen Lauf. Ein gültiges Lagebild hat Vorrang.
 
 ## Projektregeln
 
@@ -36,7 +42,7 @@ Der Worker liest eine reguläre UTF-8-Datei bis 1 MiB ohne Verknüpfungen. Das P
 
 Die Leitung vergleicht alle Regeln im Zusammenhang und zeigt dir eine Vorschau mit Empfehlungen. Darin kannst du Ergänzungen eingrenzen. Die einmalige Zustimmung gilt für den gezeigten Umfang. Das Original bleibt standardmäßig bestehen. Ungeklärte Widersprüche halten die betroffene Arbeit an.
 
-Das Feld für die Absicht ist eine kurze Startnachricht. Für längere Texte kannst du eine freigegebene Projektdatei nennen oder die Absicht im Gespräch ergänzen.
+Die Grenze zählt Unicode-Codepunkte. Zu lange Eingaben bleiben zum Korrigieren stehen. Für längere Texte kannst du eine freigegebene Projektdatei nennen oder die Absicht im Gespräch ergänzen.
 
 ## Absicht und Anforderungen
 

@@ -144,7 +144,9 @@ The plugin’s “My intent” field (“Meine Absicht”) contains the user’s
    - If you have verified your authority over the existing run, preview the specific addition and the next appropriate assignment. After explicit consent, record the wording verbatim with date and source in an agreed supplement, separate from earlier statements. Reference it from the handover and link the assignment to the supplement and counterexample. Reconcile existing tasks. Skip setup.
    - If this is demonstrably the first run for this work, continue with sections 2 and 3. Include missing documents and proposed additions in the same preview. Give the helper the exact wording in `aussage` and the actual source, for example “Projektlage · Meine Absicht” for that German field. Reference earlier intent through `vorhanden.absicht`. If local conventions do not fit the helper, use the manual steps in section 4.
 
-Stay read-only until the user explicitly approves the change shown. Do not automatically assign work, run role trials or take over. Launching from the plugin opens only this session.
+For setup or continuation you lead the conversation. Check the existing run and responsibilities first. Never displace an active lead or infer a handover. If another lead is active or the binding or handover is unclear, stay read-only and explain what is missing. A status request alone does not change leadership.
+
+Launching from the plugin opens only this session. Stay read-only until the user explicitly approves the change shown. Once authorized to lead, proceed within that scope without asking for the role again. Additional sessions, role trials and implementation each require coverage by the approval. Preserve earlier approvals that still apply to this project and scope.
 
 ## 2. Recommend defaults
 
@@ -227,7 +229,7 @@ Use the individual setup steps only when the helper is unsuitable.
 
    ```json
    {
-     "paket": "0.10.1", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
+     "paket": "0.10.2", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
      "quellen": {
        "einstieg": "../README.md", "absicht": "absicht.md", "umfang": "umfang.md",
        "architektur": "architektur.md", "pruefung": "pruefung.md",
@@ -425,9 +427,10 @@ Keep the status report short. Include all five items.
 - Follow the user’s choices for the [local project snapshot and version preview](../../OPERATIONS.md#refresh-the-local-snapshot).
   Store `lagebild` (true or false) and, if requested, `aktualisierungen` (absolute local directory) only in the private `ort.json`.
   Leave these features off if no choice is recorded. Keep personal paths outside the project.
-- After a normal status check and after a dispatch, run `lage.py` if the target is unambiguous and the view is approved.
+- Immediately after successful setup, after a normal status check and after a dispatch, run `lage.py` if the target is unambiguous and the view is approved.
   Pass the ID with `--aufgabe`, suitable budgets, continuity and verification constraints only for the next ready task actually under consideration.
-  Give the local HTML path. Offer the optional **Project Overview** (**Projektlage**) sidebar as described in the [plugin guide](../../plugin/README.md) and the operations guide.
+  Verify the snapshot belongs to this workspace. If the view is off or generation failed, explain why the sidebar has no snapshot. Never repeat setup to refresh it.
+  On success, ask the user to select **Reload** in the sidebar. Give the local HTML path. Offer the optional **Project Overview** (**Projektlage**) sidebar as described in the [plugin guide](../../plugin/README.md) and the operations guide.
   The user grants access. A panel suggestion grants no approval.
   Resolve the task reference in the current run with `lage.py --aufloesen BEZUG` under the operations guide. Never match by title alone.
   Always follow section 6 when assigning work.

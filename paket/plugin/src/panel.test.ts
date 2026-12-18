@@ -346,3 +346,27 @@ test('Bücherliste · gleicher offener Abgleich und englischer Auftrag in beiden
     } finally { await v.unmount() }
   }
 })
+
+for (const locale of ['de', 'en'] as const) {
+  test(locale + ' · Projektunterlagen ohne Lagebild, danach neu laden', async () => {
+    let antwort: Antwort = { status: 'unterlagen', fokus }
+    const host = mockHost({ results, requests: { 'lage.lesen': () => antwort } })
+    const v = await mount(panel, { locale, host })
+    try {
+      const de = locale === 'de'
+      const setup = { text: de ? 'Projekt einrichten' : 'Set up project' }
+      assert.equal(v.find(setup), null)
+      assert.equal(v.find({ text: de ? 'Ausprobieren' : 'Try it' }), null)
+      assert.ok(v.find({ text: de ? 'Projektunterlagen gefunden' : 'Project files found' }))
+      assert.ok(v.find({ text: de ? 'Weiterarbeiten' : 'Continue' }))
+      assert.ok(JSON.stringify(v.tree()).includes('vorgehen stand'))
+      antwort = daten
+      await v.press({ text: de ? 'Neu laden' : 'Reload' })
+      assert.ok(v.find({ text: 'Atelier' }))
+      assert.equal(v.find(setup), null)
+      assert.deepEqual(v.errors, [])
+      assert.deepEqual(v.warnings, [])
+      assert.equal(host.callsOf('agent.launch').length, 0)
+    } finally { await v.unmount() }
+  })
+}

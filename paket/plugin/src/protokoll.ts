@@ -28,6 +28,7 @@ export type Lage = {
 }
 export type Antwort =
   | { status: 'fokus' | 'fehlt' | 'fremd' | 'fehler' }
+  | { status: 'unterlagen'; fokus: string }
   | { status: 'ok'; fokus: string; lage: Lage }
 
 declare module 'orca' {
@@ -52,7 +53,7 @@ export type Pruefung = { status: 'bereit'; weg: Weg; karte: string; ort: string;
 export type Start = { status: 'chat' | 'keinChat' | 'keinZiel' | 'gestartet' | 'ort' | 'paket' | 'aktiv' | 'unklar' | 'unlesbar' | 'geaendert' }
 export type Vorlage = { karte: string; sprache: Sprache; absicht?: string }
 
-export const maxAbsicht = 1000
+export const maxAbsicht = 10_000
 
 // Das Panel und der Worker prüfen dieselbe Eingabe. Niemals einen Text abschneiden.
 export function absichtsfehler(wert: unknown) {

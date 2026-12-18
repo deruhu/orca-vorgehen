@@ -15,7 +15,11 @@ test('Nur die eigene reguläre Datei, Fokus zweimal prüfen, Zusatzdaten verwerf
   const hash = createHash('sha256').update(fokus, 'utf8').digest('hex')
   const datei = join(ordner, hash + '.json')
   const daten = { schema: 1, arbeitsbereich: hash, ...beispiel, zusatz: 'ausblenden' }
-  const host = mockHost({ results })
+  const projekt = join(zuhause, 'koordination')
+  const marker = join(projekt, 'projekt.json')
+  const ort = { id: fokus, name: 'Atelier', path: zuhause, kind: 'worktree', hostId: 'local', branch: 'papier' }
+  const liste = { workspaces: [ort], truncated: false }
+  const host = mockHost({ results: { ...results, 'workspace.list': liste } })
   const worker = await mountWorker(main, { host })
   const lesen = () => worker.request('lage.lesen')
   try {
@@ -23,6 +27,22 @@ test('Nur die eigene reguläre Datei, Fokus zweimal prüfen, Zusatzdaten verwerf
     assert.equal(homedir(), zuhause)
     await mkdir(ordner, { recursive: true })
     assert.deepEqual(await lesen(), { status: 'fehlt' })
+    await symlink(basis, projekt, 'dir')
+    assert.deepEqual(await lesen(), { status: 'fehler' })
+    await unlink(projekt)
+    await mkdir(projekt)
+    assert.deepEqual(await lesen(), { status: 'fehlt' })
+    await symlink('fremd', marker)
+    assert.deepEqual(await lesen(), { status: 'fehler' })
+    await unlink(marker)
+    await writeFile(marker, 'Kein JSON. Kein Inhalt darf im Panel erscheinen.')
+    assert.deepEqual(await lesen(), { status: 'unterlagen', fokus })
+    for (const fremd of [{ ...liste, truncated: true }, { ...liste, workspaces: [ort, ort] },
+      { ...liste, workspaces: [{ ...ort, hostId: 'remote' }] }]) {
+      host.respond('workspace.list', fremd)
+      assert.deepEqual(await lesen(), { status: 'fokus' })
+    }
+    host.respond('workspace.list', liste)
     await writeFile(datei, JSON.stringify(daten))
     assert.deepEqual(await lesen(), { status: 'ok', fokus, lage: beispiel })
     const erweitert = {
@@ -101,12 +121,19 @@ test('Nur die eigene reguläre Datei, Fokus zweimal prüfen, Zusatzdaten verwerf
     assert.deepEqual(worker.logs, [])
     assert.deepEqual(worker.posts, [])
     assert.deepEqual(worker.refusals, [])
-    assert.ok(host.calls.every(c => ['workspace.readContext', 'events.subscribe', 'plugin.request'].includes(c.method)))
+    assert.ok(host.calls.every(c => ['workspace.readContext', 'workspace.list', 'events.subscribe', 'plugin.request'].includes(c.method)))
   } finally {
     if (zuvor === undefined) delete process.env.HOME
     else process.env.HOME = zuvor
     await worker.deactivate()
     if ((await readdir(ordner)).includes(hash + '.json')) await unlink(datei)
+    if ((await readdir(zuhause)).includes('koordination')) {
+      if ((await lstat(projekt)).isSymbolicLink()) await unlink(projekt)
+      else {
+        if ((await readdir(projekt)).includes('projekt.json')) await unlink(marker)
+        await rmdir(projekt)
+      }
+    }
     for (const dir of [ordner, basis, zuhause]) {
       assert.deepEqual(await readdir(dir), [])
       await rmdir(dir)

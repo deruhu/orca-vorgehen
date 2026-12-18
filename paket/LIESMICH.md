@@ -1,6 +1,6 @@
-# Orca Engineering Workflow · 0.10.1
+# Orca Engineering Workflow · 0.10.2
 
-[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.10.1)
+[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.10.2)
 
 ## Mit einem Satz beginnen
 

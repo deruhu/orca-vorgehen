@@ -208,7 +208,7 @@ function dialog(s: Schritt) {
           <Text size="sm">{s.ort}</Text>
         </Box>
         {vorpruefung(s.regeln)}
-        <Textarea key={s.karte} label={t.absicht} value={text} rows={3}
+        <Textarea key={s.karte} label={t.absicht} value={text} rows={text.length > 500 ? 7 : 3}
           placeholder={t.platzhalter}
           invalid={!!fehler} onChange={v => { if (read(schritt) === s) set(absicht, v) }} />
         {!!text && <Text muted size="sm">{[...text].length.toLocaleString(format()) + ' / ' + maxAbsicht.toLocaleString(format())}</Text>}
@@ -224,7 +224,7 @@ function dialog(s: Schritt) {
           options={[{ value: '-', label: t.agent }, ...leitungen.map(([value, label]) => ({ value, label }))]} />
         {chatMoeglich() && <Select label={t.ansicht} value={read(modus)} onChange={v => set(modus, v)}
           options={[{ value: 'chat', label: 'Chat' }, { value: 'terminal', label: 'Terminal' }]} />}
-        {chatMoeglich() && read(modus) === 'chat' && <Text size="sm">{t.cliHinweis}</Text>}
+        <Text size="sm">{chatMoeglich() && read(modus) === 'chat' ? t.cliHinweis : t.terminalHinweis}</Text>
         <Text size="sm">{t.zugriff}</Text>
         <Button icon="bot" variant="solid" tone="accent" disabled={!name || !!fehler} onPress={starten}>
           {name ? t.mitAgent(name) : t.start}
@@ -285,13 +285,15 @@ async function laden(erwartet?: string) {
   try {
     const antwort = await plugin.request('lage.lesen', undefined, { timeoutMs: 10000 })
     if (nummer !== folge) return
-    if (antwort.status === 'ok') {
+    if (antwort.status === 'ok' || antwort.status === 'unterlagen') {
       const aktuell = (await host.call('workspace.readContext'))?.workspaceId
       if (nummer !== folge) return
       if (!aktuell || aktuell !== antwort.fokus || (erwartet && erwartet !== aktuell)) {
         set(stand, { status: 'fokus' })
         return
       }
+    }
+    if (antwort.status === 'ok') {
       const alter = Date.now() - antwort.lage.zeit
       set(zukunft, alter < 0)
       if (alter >= 0 && alter <= dauer) {
@@ -484,6 +486,19 @@ export default function Panel() {
   const a = read(stand)
   if (!a) return <Spinner label={t.lesen} />
   if (a.status === 'fehlt') return willkommen()
+  if (a.status === 'unterlagen') return (
+    <Stack gap="md">
+      <Heading>{t.titel}</Heading>
+      <Box background="card" border radius="md" padding="md" gap="sm">
+        <Text weight="semibold">{t.unterlagen}</Text>
+        <Text>{t.unterlagenInfo}</Text>
+        <Textarea label={t.kopierenStand} rows={6} value={t.standBitte} />
+        <Button icon="refresh" onPress={() => laden()}>{t.laden}</Button>
+      </Box>
+      <Text muted size="sm">{t.ohneLeitung}</Text>
+      <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>{t.stand}</Button>
+    </Stack>
+  )
   if (a.status !== 'ok') {
     const titel = t[a.status]
     const info = t[`${a.status}Info`]
