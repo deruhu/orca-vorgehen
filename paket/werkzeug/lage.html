@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$projekt · Projektübersicht</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--papier:#f4f4ef;--karte:#fff;--linie:#dce1dc;--text:#142f30;--grau:#55696a;--petrol:#086d65;--akzent:#c3efdf;--alarm:#98400e;--hell:#ffebcd}
+body{margin:0;background:var(--papier);color:var(--text);font:16px/1.5 system-ui,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+main{width:min(1160px,93%);margin:32px auto}
+header,footer,.paar,.status,li,li>div:first-child,.marke,.titel{display:flex;align-items:center;gap:12px}
+header,footer,.paar,li,.titel{justify-content:space-between}
+header,.titel,footer,li{flex-wrap:wrap}
+.marke{font-weight:680;letter-spacing:-.3px}.marke svg{color:var(--petrol)}
+small,footer,span,.leer,time{color:var(--grau);font-size:.875rem}
+h1,h2,p,ul,ol{margin:0}h1{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.04em;margin:19px 0}
+h2{font-size:1.13rem;letter-spacing:-.025em}
+.titel{border-bottom:1px solid var(--linie);padding:17px 22px}
+.schritt{border-radius:16px;background:#103e3e;color:white;display:grid;grid-template-columns:1fr;gap:20px;align-items:center;padding:24px 28px}
+.schritt small{color:#a7e5d3;text-transform:uppercase;letter-spacing:.11em;font-weight:650;font-size:.73rem}
+.schritt p{font-size:1.22rem;font-weight:550;max-width:64ch;margin-top:6px;line-height:1.4}
+.schritt>span{font-size:2rem;color:#c5f7df}
+.warn{padding:10px 14px;background:var(--hell);color:var(--alarm);border-radius:8px;margin-top:12px;font-size:.91rem}
+.spalten{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;margin:18px 0}
+section{border:1px solid var(--linie);background:var(--karte);border-radius:16px;min-width:0}
+ul,ol{list-style:none;padding:0 22px}
+li{padding:15px 0;font-size:.935rem}
+li+li{border-top:1px solid var(--linie)}
+li>div:first-child{flex:1 1 200px;align-items:baseline}li strong{font-weight:570}
+ol{counter-reset:frage}ol li{counter-increment:frage;align-items:baseline;justify-content:start;flex-wrap:nowrap}
+ol li:before{content:counter(frage);border-radius:50%;background:var(--hell);color:var(--alarm);flex:none;text-align:center;width:24px;line-height:24px;font-size:.78rem;font-weight:700}
+.punkt{display:inline-block;width:8px;height:8px;border-radius:4px;flex:none;background:currentColor}
+b{padding:3px 10px;font-size:.78rem;font-weight:600;border-radius:20px;background:var(--papier);color:var(--grau)}
+.dispatched,.ready{color:var(--petrol)}b.dispatched,b.ready{background:var(--akzent)}
+.failed,.blocked{color:var(--alarm)}b.failed,b.blocked{background:var(--hell)}
+.leer{padding:23px 0}
+.budgets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:18px;padding:20px}
+article{border:1px solid var(--linie);border-radius:12px;padding:17px 20px}
+.paar{font-size:.88rem;margin:5px 0}.paar strong{font-weight:610}.paar:first-child{font-size:1.07rem;margin-top:0}
+.balken{background:#a7e5d3;border-radius:8px;height:10px;margin:14px 0;overflow:hidden;display:flex}
+.balken i{background:#287b77}.balken i+i{background:#eca85c}.balken.unbekannt{background:var(--linie)}
+footer{padding:18px 3px}footer span{font-size:.8rem}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--papier:#101a1c;--karte:#172627;--linie:#334649;--text:#ecf5f2;--grau:#aec3c2;--petrol:#9fe0c8;--akzent:#204743;--hell:#4d372a;--alarm:#ffc389}}
+@media(max-width:740px){main{margin:18px auto}.spalten,.schritt{grid-template-columns:1fr}.schritt{padding:19px}.schritt>span{display:none}.titel,ul,ol,.budgets{padding-left:15px;padding-right:15px}.status{margin-left:auto}}
+@media print{body{background:white}main{width:100%;margin:0}section,article,.schritt{break-inside:avoid}.schritt,.schritt small{background:transparent;color:inherit;padding:0}.schritt>span{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="marke"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="26" height="26" rx="8"/><path d="M9 22v-6m7 6V9m7 13v-9"/></svg>Projektübersicht</div>
+<time>Datenstand $zeit</time>
+</header>
+<h1>$projekt</h1>
+<p id="fachstand" hidden><strong>Absicht und Anforderungen</strong> · $abgleich</p>
+<div class="schritt"><div><small>Nächste Vergabe</small><p id="rat" hidden>$empfehlung</p><noscript>Für die Empfehlung den aktuellen Stand in Orca prüfen.</noscript></div></div>
+<p class="warn" id="alter" hidden>Älter als 15 Minuten oder abweichende Uhrzeit. Vor der Vergabe das Lagebild aktualisieren.</p>
+$hinweis
+<div class="spalten">
+<section><div class="titel"><h2>Aufträge</h2><small>$offen offen · $fertig erledigt</small></div><ul>$auftraege</ul></section>
+<section><div class="titel"><h2>Entscheidungen</h2><small>$anzahl offen</small></div><ol>$entscheidungen</ol></section>
+</div>
+<section><div class="titel"><h2>Kontingente</h2><small>Woche · genutzt, reserviert und frei</small></div><div class="budgets">$budgets</div></section>
+<footer><span>Lokale Momentaufnahme · vor der Vergabe Eignung und Sperren prüfen</span><span>Verbrauch und aktive Sitzungen je gemeinsamem Budget</span></footer>
+</main>
+<script>
+function aktualitaet() {
+  const alter = Date.now() - $epoch;
+  const alt = alter < 0 || alter > 900000;
+  document.querySelector('#alter').hidden = !alt;
+  document.querySelector('#fachstand').hidden = alt;
+  document.querySelector('.schritt').hidden = alt;
+  document.querySelector('.schritt').style.display = alt ? 'none' : '';
+  document.querySelector('#rat').hidden = alt;
+}
+aktualitaet();
+setTimeout(aktualitaet, Math.max(0, Math.min(900001, $epoch + 900001 - Date.now())));
+document.addEventListener('visibilitychange', aktualitaet);
+window.addEventListener('pageshow', aktualitaet);
+</script>
+</body>
+</html>

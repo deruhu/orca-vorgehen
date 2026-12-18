@@ -1,0 +1,105 @@
+# Entwicklung mit Orca · 0.8.0
+
+## Mit einem Satz beginnen
+
+> Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.
+
+Öffne dein Projekt in Orca und sage diesen Satz. Nenne dein Ziel gern direkt dazu. Bei einem bestehenden Lauf siehst du den Stand und den nächsten Schritt. Bei einem neuen oder bisher außerhalb von Orca bearbeiteten Projekt erhältst du eine Empfehlung und vor Änderungen eine Vorschau.
+
+**Einmalig** die ZIP lokal entpacken und einer zugelassenen Sitzung [EINSTIEG.md](EINSTIEG.md) zeigen. Sage ihr „Stelle den Einstieg für die Softwareentwicklung für meinen Agenten bereit. Zeig mir vorher, was sich ändert.“ Nach der Zustimmung eine neue Sitzung öffnen. Der Agent muss lokale Skills oder persönliche Anweisungen unterstützen.
+
+Die [Grundsätze](GRUNDSAETZE.md) gelten auch beim Einstieg über das Plugin. Die projektspezifischen Regeln und die Übergabe bleiben beim Projekt.
+
+## Mit dem Plugin beginnen
+
+1. Entpacke die ZIP lokal. Installiere in Orca unter **Settings → Plugins → Install plugin → Local folder** den gesamten entpackten Ordner mit `orca-plugin.json`. Auf dem Mac kannst du den Ordner im Finder auswählen und seinen Pfad mit ⌥⌘C kopieren. Prüfe vor der Freigabe [Zugriff und Wirkung](plugin/README.md#zugriff).
+2. Öffne rechts **Projektlage → Ausprobieren** und wähle **Zähler bauen**. Die Ansicht prüft dreizehn Paketdateien und zeigt eine Beispielverteilung ohne Agentenstart.
+3. Öffne dein Projekt in Orca. Wähle **Projekt einrichten** für ein neues Vorhaben oder **Weiterarbeiten** für ein begonnenes Projekt. Unter **Meine Absicht (optional)** kannst du dein Ziel direkt mitgeben. Prüfe den Ordner, wähle einen zugelassenen Agenten und starte die Sitzung. Wechsle ins neue Agenten-Terminal.
+
+Auch wenn jemand anderes das Projekt begonnen hat und es noch keine Orca-Einrichtung gibt, genügt etwa
+
+> Die Kartenliste soll bleiben. Ich möchte sehen, wenn dieselbe Karte zweimal gescannt wird.
+
+Die Leitung prüft den Bestand, gleicht frühere Vorgaben mit deinem Ziel ab und empfiehlt den nächsten Schritt. Vor Änderungen siehst du die Vorschau. **Weiterarbeiten** mit leerem Feld ruft wie bisher den Stand ab. Bei schon laufender Leitung nutze deren Sitzung. **Neu laden** liest die zuletzt erstellte Ansicht.
+
+Unter **Absicht und Anforderungen** siehst du im aktuellen Lagebild, wer als Nächstes dran ist. Eine eigene Sitzung für Systems Engineering (SysEng) leitet aus deinem Ziel die Anforderungen ab. Eine andere Rolle prüft, ob etwas fehlt oder ohne Grundlage hinzugekommen ist. Nur wenn eine Unklarheit das Ergebnis verändern würde, kommt die Leitung mit einer Empfehlung auf dich zu. Die Produktprüfung folgt separat.
+
+## Direkt aus der ZIP ohne Installation
+
+Entpacke die ZIP vollständig in einen eigenen lokalen Ordner außerhalb des Projekts.
+Öffne in Orca den genauen Projektordner. Gib der Sitzung die Datei
+[SKILL.md](skills/entwicklung-mit-orca/SKILL.md) samt Paketpfad und sage ihr
+
+> Lies diese SKILL.md und richte das geöffnete Projekt mit „vorgehen init“ ein.
+
+Orca nutzt vorhandene Entscheidungen und empfiehlt einen ersten Schritt mit kurzer Begründung. Du kannst direkt korrigieren, was nicht passt.
+Du siehst vorab, welche Dateien, Rollen, Kosten und Dienste vorgesehen sind.
+Erst nach deiner Zustimmung ergänzt die Sitzung die Unterlagen und verbindet den Lauf.
+Bei einem neuen Vorhaben nutzt sie dafür die [geführte Einrichtung](EINRICHTUNG.md).
+Eine Änderung am Ziel, am vereinbarten Inhalt oder an einer verwendeten Quelle
+erfordert eine neue Vorschau. Vorhandene Originale bleiben erhalten.
+Zur Fortsetzung nach einem Abbruch kann die Sitzung mit deiner Zustimmung eine
+private Kopie des Interviews speichern. Ohne Kopie führt sie die Schritte einzeln aus.
+Sie prüft die erlaubten Rollen mit erfundenen Daten und stellt den ersten Bauauftrag bereit.
+Der Start eines echten Auftrags braucht eine passende Freigabe. Beim nächsten Mal genügt
+
+> Zeige mit „vorgehen stand“ die startbare Fassung und den nächsten Schritt.
+
+Bei einem Abbruch wiederhole den ersten Satz. Die Sitzung gleicht Lauf, Dateien und Aufträge ab.
+Falls eine neue Sitzung den Skill noch nicht kennt, nenne ihr die Datei erneut.
+Die Aufträge sind Sätze an die Sitzung. Eine Installation als Skill ist dafür entbehrlich.
+
+| Dein Ziel | Auftrag an die Sitzung |
+|---|---|
+| Nur die Einrichtung planen | „vorgehen init --plan“ |
+| An bisherige Arbeit anknüpfen | „vorgehen weiterführen. Die Kartenliste soll bleiben. Ich möchte doppelte Scans erkennen.“ |
+| Stand prüfen, ohne etwas zu schreiben | „vorgehen stand --lesen“ |
+| Freie Kapazität für einen Bau oder eine unabhängige Prüfung finden | „Prüfe die Vergabe mit dem Lastausgleich.“ |
+| Lokale Übersicht aktualisieren | „Zeige mein Lagebild.“ |
+| Neuere ZIP im synchronisierten Ordner prüfen | „Zeige die Vorschau für das Paketupdate.“ |
+
+## Die entpackte ZIP ohne Projekt testen
+
+Auf Wunsch führt die Sitzung eine Selbstprobe aus. Sie prüft die Paketdateien
+und erprobt mit erfundenen Daten die Zuordnung, den Wechsel der Sitzung,
+den Lesemodus, die Verteilung und die Anzeige. Eine Orca-Anmeldung ist dafür
+entbehrlich. Der Test arbeitet in einem temporären Ordner und startet keine Agenten.
+
+```text
+python3 -I -B -X utf8 "PAKET/optional/selbstprobe.py"
+```
+
+Ersetze PAKET durch den entpackten Ordner. Unter Windows geht auch `py -3` anstelle
+von `python3`. Die Prüfung erwartet eine frische ZIP ohne weitere Dateien.
+Lokale Finder-Ansichtsoptionen in `.DS_Store` stören nicht. Bei einer Abweichung
+die Lieferung in einen neuen Ordner entpacken und die Quelle prüfen. Die Prüfliste
+im Paket allein belegt dessen Herkunft nicht.
+
+## Den nächsten Auftrag verteilen
+
+Das [Lagebild](LAGE.md) zeigt offene Aufträge und Entscheidungen, die letzte Empfehlung
+und den Datenstand. Die optionale [Orca-Seitenleiste Projektlage](plugin/README.md)
+bereitet aus einer freien Aufgabe einen Vorschlag für die Leitung vor.
+Beide nutzen denselben lokal erzeugten Stand. Die Leitung prüft Eignung, Trennung von
+Bau und Prüfung sowie die verfügbaren Kontingente erneut, bevor sie einen Auftrag startet.
+
+Beim normalen Stand und bei der Vergabe ergänzt [der Lastausgleich](LAST.md) eine lokale
+Messreihe. Fehlen belastbare Werte, bleibt die Tragfähigkeit unbekannt.
+[Wecker, Stundenrunde und Wissensablage](BETRIEB.md) sind einzeln wählbar.
+Ohne Freigabe bleiben sie aus. Das gilt auch für das Plugin. Persönliche Angaben, Messwerte
+und die aktuelle Laufzuordnung gehören in den privaten Benutzerordner außerhalb des Projekts.
+
+## Voraussetzungen und Wechsel
+
+Nutze Orca mit erreichbarem Kommandozeilenprogramm und einem zugelassenen Agenten.
+Für die Rollenproben braucht die Leitung einen getrennten, leeren Arbeitsbereich.
+Die Zusatzwerkzeuge verwenden Python ab 3.8 mit Standardbibliothek.
+Ohne Python bleiben Gespräch, Projektunterlagen, Lauf und eine manuelle
+[Kontingentprüfung ohne Verlauf](LAST.md) verfügbar. Das Plugin benötigt Orca Desktop ab 1.4.312. Für die Übersicht über laufende Aufträge braucht es ein lokal erzeugtes Lagebild. Unter Linux wurde die
+Einrichtung mit Orca erprobt. Die Offline-Proben liefen zusätzlich mit
+Windows-Python unter Wine. Die Geräteproben auf macOS und Windows stehen aus.
+
+Eine neue Fassung kann per Kopie, ZIP im synchronisierten Ordner oder aus einer freigegebenen
+Git-Quelle kommen. Die [Vorschau](LAGE.md#fassungen-vergleichen) ändert nichts.
+Die alte Fassung bleibt bis zum bestätigten Wechsel erhalten.
+`VERSION` benennt den Paketstand. `SHA256SUMS` enthält die Prüfsummen aller anderen Paketdateien.

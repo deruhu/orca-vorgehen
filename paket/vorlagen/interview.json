@@ -1,0 +1,44 @@
+{
+  "kurzname": "buehne",
+  "datum": "2026-01-15",
+  "quelle": "Einlassleitung im Einrichtungsgespräch",
+  "aussage": "Jede Karte darf nur einmal eingelöst werden.",
+  "ziel": "Eintrittskarten an der Tür prüfen",
+  "nutzer": "Einlassleitung",
+  "handlung": "Eine Karte am Eingang einlösen.",
+  "soll": "Die erste Prüfung zeigt Zutritt und erhöht den Zähler um eins.",
+  "gegenprobe": "Die zweite Prüfung derselben Karte zeigt bereits eingelöst und lässt den Zähler unverändert.",
+  "start": "Anwendung im Testmodus öffnen und eine erfundene Karte wählen.",
+  "bestand": "Bisher gibt es eine Liste gültiger Testkarten ohne Zähler.",
+  "aufbau": "Ein lokaler Zähler und eine gemeinsame Liste eingelöster Karten für alle Eingänge.",
+  "auftrag": {
+    "ausgang": "Erster lokaler Entwurf der Kartenliste",
+    "arbeitsplatz": "Eigener Testarbeitsbereich auf dem bestätigten Ausgangsstand",
+    "nachbarfunktion": "Ungültige Karten bleiben abgewiesen, der Zähler bleibt unverändert.",
+    "sicherung": "Lokaler Git-Commit auf dem freigegebenen Bauzweig",
+    "bericht": "tests/ergebnis-einlass.md"
+  },
+  "grenzen": {
+    "schreiben": ["src", "tests"],
+    "geschuetzt": ["Echte Besucherdaten"],
+    "dienste": "Nur lokaler Testbetrieb",
+    "kosten": "Vor jedem Start gesondert klären",
+    "trennung": true,
+    "abnahme": "Einlassleitung",
+    "betreuung": "manuell"
+  },
+  "vorhanden": {},
+  "lagebild": false,
+  "last": {
+    "leitung": "rot",
+    "vertretung": "blau",
+    "je_tag": 5,
+    "max_vertretung": 10,
+    "kurzstopp": 90,
+    "reihe": "eins",
+    "budgets": {
+      "rot": {"anbieter": "a", "quelle": "farbe", "agenten": ["malen"]},
+      "blau": {"anbieter": "b", "quelle": "ton", "agenten": ["formen"]}
+    }
+  }
+}
