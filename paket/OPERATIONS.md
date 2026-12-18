@@ -504,3 +504,22 @@ The helper checks the workspace, run generation, source and destination, assignm
 - `upgrade` saves both verified packages in the private project profile under `pakete/`. Only if the old package is missing and the approved preview says so, the helper downloads the previous public release ZIP from GitHub and checks its pinned SHA-256 digest and manifest. No project data is uploaded. An altered local package requires review.
 - The switch changes `paket` in `koordination/projekt.json` and the private `paketpfad` and rollback reference in `ort.json`. It keeps the run, lead, task assignments, documents, questions, measurements and existing approvals. It does not commit, start agents, change the central skill or update instructions already loaded into a chat. The lead checks the new binding before further work. Keep other checkouts and machines on matching versions.
 - `rollback` restores the previous verified package for this run. `pin` saves a current installation to a stable private path. `recover` restores the original binding after an interrupted switch. On timeout or failure, wait for the writer to finish and check the version again. Keep `wechsel-offen.json` until recovery completes. If the state is ambiguous, stay read-only and resolve the mismatch with the lead. Never repeat setup.
+
+## Hourly lead review
+
+Use **Project Overview → Hourly review** in a bound local project. Opening the preview reads current data. An explicit approval schedules reminders to the current lead of this run at minute 13 every hour, using local Orca on macOS or Linux. A short-lived terminal sends each reminder and exits. No extra AI agent is needed. The lead can consume AI quota. Keep Orca running. A sleeping host or a missing lead may delay or prevent a review.
+
+The same preview works without the panel. In the bound project directory use the verified package in place of PACKAGE.
+
+```sh
+python3 -I -B -X utf8 "PACKAGE/werkzeug/runde.py"
+python3 -I -B -X utf8 "PACKAGE/werkzeug/runde.py" --freigabe TOKEN
+```
+
+Show the owner the project and run, current status, next time, last message and last result with timestamps. The mode is the proposed action. `enable` means off, `pause` means active and `resume` means paused. Explain the five checks, the recipient, terminal, usage and pause option before using the second command with the token from that exact preview. Check the returned status again if the outcome is uncertain. A change to the binding or plan invalidates approval.
+
+Orca stores the schedule. The local precheck reserves a single attempt and starts a temporary sender in the same workspace. The sender checks the run and confirmed lead again. The precheck exits with 1 on normal completion, suppressing the automation agent. Never use **Run now** or `automations run`, which bypass the precheck. Orca may show a skipped precheck. Check the review dialog for evidence. A queued message only confirms acceptance by Orca.
+
+The lead follows section 8 of the bound skill. Only after checking all five areas, send a sanitized result, gaps and next step in one line of up to 500 characters on standard input to the verified `runde.py --geprueft` command for this reminder. Never include private data. A review is self-reported by the lead. The private project profile stores the pinned package, `runde.json` and history under `runden/`. No chat history is read. Snapshot generation and the older scheduled measurement are separate permissions.
+
+**Pause** disables reminders indefinitely and preserves history. Before switching versions pause the plan in its bound version. Use **Resume** with a fresh preview to reuse the same schedule. If another review or an overlapping hourly plan is detected, inspect Orca Automations with the lead. Manage outside plans where they were created. Do not duplicate or import them. If ownership, handover or state is unclear, stop and reconcile the binding and schedule before changing anything.

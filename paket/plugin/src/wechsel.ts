@@ -8,15 +8,15 @@ import { desktop } from './chat'
 import { lokalerOrt, paketprobe } from './start'
 import type { Wechsel } from './protokoll'
 
-type Ort = { id: string; pfad: string }
+export type Ort = { id: string; pfad: string }
 type Plan = Omit<Extract<Wechsel, { status: 'preview' }>, 'karte'> & { token: string }
 type Antwort = Plan | Exclude<Wechsel, { status: 'preview' }>
 const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 
-async function lokal(ort: Ort, token?: string): Promise<Antwort> {
+export async function helfer(ort: Ort, name: 'wechsel' | 'runde', token?: string) {
   const app = await desktop().catch(() => null)
   if (!app) return { status: 'runtime' }
-  const helper = fileURLToPath(new URL('../../werkzeug/wechsel.py', import.meta.url))
+  const helper = fileURLToPath(new URL('../../werkzeug/' + name + '.py', import.meta.url))
   const args = ['-I', '-B', '-X', 'utf8', helper, '--cli', app.cli, '--fokus', hash(ort.id)]
   if (token) args.push('--freigabe', token)
   // Never run an interpreter, helper or shell selected by the workspace.
@@ -33,6 +33,10 @@ async function lokal(ort: Ort, token?: string): Promise<Antwort> {
     }
   }
   return { status: 'runtime' }
+}
+
+function lokal(ort: Ort, token?: string): Promise<Antwort> {
+  return helfer(ort, 'wechsel', token)
 }
 
 export function wechsel(orca: OrcaWorkerApi, probe = lokal) {

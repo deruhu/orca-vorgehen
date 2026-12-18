@@ -1,3 +1,4 @@
+import { runde } from './runde'
 import { wechsel } from './wechsel'
 import { einstieg, lokalerOrt } from './start'
 import { createHash } from 'node:crypto'
@@ -158,6 +159,7 @@ async function ohneLage(orca: OrcaWorkerApi, fokus: string): Promise<Antwort> {
 export default function activate(orca: OrcaWorkerApi) {
   einstieg(orca)
   wechsel(orca)
+  runde(orca)
   const fokus = async () => (await orca.host.call('workspace.readContext'))?.workspaceId
   orca.panels.handle('lage.lesen', async (eingabe, { signal }): Promise<Antwort> => {
     if (eingabe != null) return { status: 'fehler' }

@@ -449,3 +449,53 @@ for (const de of [true, false]) {
     } finally { await v.unmount(); await worker.deactivate() }
   })
 }
+
+import { runde } from './runde'
+for (const de of [true, false]) {
+  test('Stündliche Prüfrunde mit Projektbindung und einer Zustimmung · ' + (de ? 'de' : 'en'), async () => {
+    const host = umgebung()
+    const token = 'b'.repeat(64)
+    let writes = 0
+    const base = { project: 'buecher', run: 'abc1234567', time: Date.now(), next: null, sent: null,
+      report: { ref: 'a', time: Date.now() - 3700000, text: 'E3 offen' },
+      attempt: { ref: 'b', time: Date.now(), status: 'queued' as const } }
+    const worker = await mountWorker({ default: (api: OrcaWorkerApi) => runde(api, async (ort, freigabe) => {
+      assert.equal(ort.id, fokus)
+      if (!freigabe) return { ...base, status: 'preview', mode: 'resume', token }
+      assert.equal(freigabe, token)
+      writes++
+      return { ...base, status: 'done', mode: 'pause', next: Date.now() + 600000 }
+    }) }, { host })
+    const oberflaeche = mockHost({ results: { 'workspace.readContext': kontext }, requests: {
+      'lage.lesen': { status: 'unterlagen', fokus },
+      'runde.plan': input => worker.request('runde.plan', input),
+      'runde.anwenden': input => worker.request('runde.anwenden', input)
+    } })
+    const v = await mount(panel, { locale: de ? 'de-CH' : 'fr', host: oberflaeche })
+    try {
+      const plan = { text: de ? 'Stündliche Prüfrunde' : 'Hourly review' }
+      await v.press(plan)
+      const text = JSON.stringify(v.tree())
+      for (const wert of ['13', 'buecher', 'E3 offen', de ? 'Pausiert' : 'Paused', de ? 'Zustellung offen' : 'Delivery pending',
+        de ? 'älter als eine Stunde' : 'over an hour old']) assert.ok(text.includes(wert))
+      assert.ok(!text.includes(token))
+      await v.press({ text: de ? 'Abbrechen' : 'Cancel' })
+      assert.equal(writes, 0)
+      await v.press(plan)
+      await v.press({ text: de ? 'Fortsetzen' : 'Resume' })
+      assert.equal(writes, 1)
+      assert.ok(JSON.stringify(v.tree()).includes(de ? 'Zeitplan bestätigt' : 'Schedule confirmed'))
+      assert.equal(host.callsOf('agent.launch').length, 0)
+      assert.deepEqual(v.errors, [])
+      assert.deepEqual(v.warnings, [])
+      const p = await worker.request('runde.plan', { fokus })
+      if (p.status !== 'preview') throw Error()
+      const a = { fokus, karte: p.karte }
+      host.respond('workspace.readContext', null)
+      assert.equal((await worker.request('runde.anwenden', a)).status, 'binding')
+      host.respond('workspace.readContext', kontext)
+      assert.equal((await worker.request('runde.anwenden', a)).status, 'changed')
+      assert.equal(writes, 1)
+    } finally { await v.unmount(); await worker.deactivate() }
+  })
+}

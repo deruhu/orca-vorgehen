@@ -1,12 +1,16 @@
-# Orca Engineering Workflow · Projektlage · 0.11.0
+# Orca Engineering Workflow · Projektlage · 0.12.0
 
 Das Plugin folgt den [Grundsätzen für Softwareentwicklung](../GRUNDSAETZE.md). Mit dem [einmalig bereitgestellten Einstieg](../EINSTIEG.md) genügt später auch ohne Seitenleiste „Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.“
+
+## Stündliche Prüfrunde
+
+Wähle im laufenden Projekt **Stündliche Prüfrunde** und prüfe Projekt und Lauf. **Stündlich aktivieren** erinnert die aktuelle Leitung jede Stunde zur Minute 13. Sie prüft Eingänge, Ressourcen, Freigaben, Kontingente und Warteschlange. Dabei kann KI-Kontingent anfallen. Im selben Dialog siehst du das letzte belegte Ergebnis und kannst die Runde dauerhaft pausieren und bewusst fortsetzen. Vor einem Wechsel der Projektversion die Runde pausieren.
 
 ## Einmal installieren
 
 Siehe auch die [Installation aus dem Katalog](../LIESMICH.md#mit-dem-plugin-beginnen). Die Seitenleiste heißt **Project Overview**. Bei deutscher Orca-Sprache zeigt sie **Projektlage** mit deutschen Bedienelementen. Für die lokale Installation gilt der folgende Weg.
 
-In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.11.0` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
+In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.12.0` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
 
 ## Laufendes Projekt
 

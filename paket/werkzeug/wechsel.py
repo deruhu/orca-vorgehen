@@ -125,6 +125,9 @@ def inspect(focus=None, *, locked=False):
     run = local["lauf"]
     check(re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", run))
     check(not any((local.get("betrieb") or {}).get(k) for k in ("messen", "stunde", "wecker")), "schedule")
+    hourly = directory / "runde.json"
+    if einstieg.vorhanden(hourly):
+        check(read(hourly)[1]["active"] is False, "schedule")
     check(isinstance(info.get("fachquellen"), list), "version")
     last.konfiguration(local)
     tasks = last.orca("orchestration", "task-list", "--run", run, "--full")

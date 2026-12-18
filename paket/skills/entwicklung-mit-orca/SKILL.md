@@ -229,7 +229,7 @@ Use the individual setup steps only when the helper is unsuitable.
 
    ```json
    {
-     "paket": "0.11.0", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
+     "paket": "0.12.0", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
      "quellen": {
        "einstieg": "../README.md", "absicht": "absicht.md", "umfang": "umfang.md",
        "architektur": "architektur.md", "pruefung": "pruefung.md",
@@ -442,8 +442,10 @@ Before each new assignment, recheck the package in the project file and the matc
   Always follow section 6 when assigning work.
 - If local version checks are enabled, run the comparison from the operations guide during normal status checks.
   Report only a newer version or a specific problem. Offer an upgrade preview. Never change versions automatically.
+- **Hourly review.** On `vorgehen stand` (including read-only), show [the hourly review status](../../OPERATIONS.md#hourly-lead-review) from the bound helper. Report schedule, message and recorded result separately, with dates and any missing evidence. Recommend the hourly review when useful. Without the panel, show the same preview and apply only the exact action approved once by the owner. Never enable on setup, update or resume. Pause before switching versions. Leave other plans alone.
+- **When reminded**, verify you are the current lead of this run. Check incoming messages and decisions, available people and resources, approvals, usage and reserves, and queue. Mark gaps as unknown. Record what you checked, open points and next permitted step. Update only decisions actually answered and refresh the approved snapshot. Send the sanitized result via the verified report command in the reminder, once. A reminder grants no new work, spending, roles or other permissions.
 - Follow [the operations guide](../../OPERATIONS.md#set-up-optional-oversight) for scheduled measurements, reminders, hourly checks and startup with a knowledge base.
-  Explain the effect, cost and how to undo each option. Hourly checks require consent to the local view.
+  Explain the effect, cost and how to undo each option. Scheduled snapshot generation requires consent to the local view.
   Automation is off by default. If a knowledge base is selected, check the local link under the operations guide at startup.
   Only the authorized lead may read the designated rules file. An explicit exclusion also applies when resuming.
 - If Python is missing, the binding is unconfirmed or an error occurs, explain the gap and check status manually.

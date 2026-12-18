@@ -1,5 +1,6 @@
+import { stundendialog, stundentitel } from './stunden'
 import { versionsdialog, versionstext } from './versionsdialog'
-import type { Wechsel } from './protokoll'
+import type { Runde, Wechsel } from './protokoll'
 import {
   atom, read, set, on, env, host, plugin, Badge, Box, Button, Callout, Collapsible,
   EmptyState, Heading, IconButton, RelativeTime, Row, Select, Separator,
@@ -32,7 +33,7 @@ let folge = 0
 let frist: ReturnType<typeof setTimeout> | undefined
 const dauer = 15 * 60 * 1000
 
-type Schritt = { status: 'wechsel'; fokus: string; antwort: Wechsel } | { status: 'probe' | 'pruefen' | 'startet' | 'beispiel' } | Pruefung | Start |
+type Schritt = { status: 'runde'; fokus: string; antwort: Runde } | { status: 'wechsel'; fokus: string; antwort: Wechsel } | { status: 'probe' | 'pruefen' | 'startet' | 'beispiel' } | Pruefung | Start |
   { status: 'kopie'; text: string | null; ort: string }
 const schritt = atom<Schritt | null>(null)
 const agent = atom('-')
@@ -72,6 +73,27 @@ async function version(fokus: string, karte?: string) {
 
 function versionsknopf(fokus: string) {
   return <Button variant="outline" onPress={() => version(fokus)}>{versionstext(sprache()).title}</Button>
+}
+
+async function stunde(fokus: string, karte?: string) {
+  const nr = folge
+  const alt = read(schritt)
+  if (karte ? alt?.status !== 'runde' || alt.antwort.status !== 'preview' || alt.antwort.karte !== karte : !!alt) return
+  set(schritt, { status: 'pruefen' })
+  try {
+    const antwort = karte
+      ? await plugin.request('runde.anwenden', { fokus, karte }, { timeoutMs: 55000 })
+      : await plugin.request('runde.plan', { fokus }, { timeoutMs: 55000 })
+    if (nr !== folge) return
+    if ((await host.call('workspace.readContext'))?.workspaceId !== fokus) throw Error()
+    if (nr === folge) set(schritt, { status: 'runde', fokus, antwort })
+  } catch {
+    if (nr === folge) set(schritt, { status: 'runde', fokus, antwort: { status: 'unknown' } })
+  }
+}
+
+function stundenknopf(fokus: string) {
+  return <Button variant="outline" onPress={() => stunde(fokus)}>{stundentitel(sprache())}</Button>
 }
 
 async function ausprobieren() {
@@ -183,6 +205,7 @@ function vorpruefung(bild: Regelbild | null) {
 
 function dialog(s: Schritt) {
   const t = texte()
+  if (s.status === 'runde') return stundendialog(sprache(), s.antwort, () => laden(), k => stunde(s.fokus, k))
   if (s.status === 'wechsel') return versionsdialog(sprache(), s.antwort, () => laden(), k => version(s.fokus, k))
   if (s.status === 'kopie') return (
     <Stack gap="md">
@@ -551,6 +574,7 @@ export default function Panel() {
         <Textarea label={t.kopierenStand} rows={6} value={t.standBitte} />
         <Button icon="refresh" onPress={() => laden()}>{t.laden}</Button>
       </Box>
+      {stundenknopf(a.fokus)}
       {versionsknopf(a.fokus)}
       <Text muted size="sm">{t.ohneLeitung}</Text>
       <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>{t.stand}</Button>
@@ -602,6 +626,7 @@ export default function Panel() {
       </Stack>
       {fachfragen(d, alt)}
       {abgleich(d.abgleich, alt)}
+      {stundenknopf(a.fokus)}
       {versionsknopf(a.fokus)}
       <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>{t.stand}</Button>
       {fragen === null ? <Text tone="warning">{t.entscheidungenFehlen}.</Text>

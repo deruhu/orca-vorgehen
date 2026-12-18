@@ -16,6 +16,10 @@ After updating the plugin, open **Project Overview → Check project version**. 
 
 **Waiting for your decision** lists questions reported by the lead and the planned follow-up. Reply in the existing conversation. The independent review belongs to a separate reviewer. The open panel checks the approved local snapshot every 30 seconds while idle. It cannot infer past questions from chat history.
 
+## Hourly review
+
+Open **Project Overview → Hourly review** to check the run and preview the reminder. **Enable hourly review** schedules it for 13 minutes past every hour. Your current lead checks new messages, resources, approvals, quotas and the queue. This can use AI quota. Open the same view to see the last recorded result, **Pause** or **Resume**. Updates leave the feature off or paused. Pause before switching project versions.
+
 ## First use
 
 - **Try it** checks 16 startup files against the packaged checksums. Choose **Build the counter**, inspect the assignment and select **Exit**. This demo uses fictional data and launches no agent.

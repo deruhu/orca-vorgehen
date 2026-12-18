@@ -1,6 +1,10 @@
-# Orca Engineering Workflow · 0.11.0
+# Orca Engineering Workflow · 0.12.0
 
-[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.11.0)
+[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.12.0)
+
+## Stündliche Prüfrunde
+
+Wähle im laufenden Projekt **Stündliche Prüfrunde** und prüfe Projekt und Lauf. **Stündlich aktivieren** erinnert die aktuelle Leitung jede Stunde zur Minute 13. Sie prüft Eingänge, Ressourcen, Freigaben, Kontingente und Warteschlange. Dabei kann KI-Kontingent anfallen. Im selben Dialog siehst du das letzte belegte Ergebnis und kannst die Runde dauerhaft pausieren und bewusst fortsetzen. Vor einem Wechsel der Projektversion die Runde pausieren.
 
 ## Mit einem Satz beginnen
 

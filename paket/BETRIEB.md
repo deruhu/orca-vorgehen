@@ -141,3 +141,20 @@ Sitzungsstart-Hook nur für die Leitung nutzen. Die Orca-Status-Hooks unter
 Leitung, Arbeitern und Automationen beim Skill bleiben. Zum Rückbau die
 eigene Startregel entfernen, `wissen` ausschalten und beide Ortsangaben
 aus `betrieb` entfernen. Die Ablage bleibt unangetastet.
+
+## Stündliche Prüfrunde der Leitung
+
+In der Projektlage öffnet **Stündliche Prüfrunde** die schreibfreie Vorschau. Auf macOS und Linux legt **Stündlich aktivieren** nach Zustimmung einen lokalen Orca-Termin zur Minute 13 an. Für den Versand öffnet sich kurz ein eigenes Terminal. Die Leitung prüft Eingänge, Ressourcen, Freigaben, Verbrauch und Reserven sowie die Warteschlange. Ihre Arbeit kann KI-Kontingent verbrauchen. Neue Aufträge oder Freigaben entstehen dadurch keine. Orca muss laufen. Bei einem schlafenden Rechner oder fehlender Leitung kann eine Runde ausfallen.
+
+Ohne Plugin im Projektordner das zugeordnete, geprüfte Paket verwenden.
+
+```sh
+python3 -I -B -X utf8 "PAKET/werkzeug/runde.py"
+python3 -I -B -X utf8 "PAKET/werkzeug/runde.py" --freigabe TOKEN
+```
+
+Bei „vorgehen stand“ Projekt und Lauf, Datenstand, nächsten Termin, letzte Meldung und letzte belegte Prüfung getrennt nennen. Der vorgeschlagene Schritt ist bei ausgeschalteter Runde `enable`, bei aktiver `pause` und bei pausierter `resume`. Die zweite Zeile erst nach einmaliger ausdrücklicher Zustimmung zur unveränderten Vorschau ausführen. Empfänger, Prüfpunkte, Termin, Terminal, Verbrauch und Pausenweg erklären. Abbruch und Wiedereinstieg ändern nichts.
+
+Die Vorprüfung endet regulär mit Code 1, damit kein weiterer Agent startet. **Jetzt ausführen** und `automations run` überspringen diese Vorprüfung und sind ungeeignet. Ein in Orca eingereihter Hinweis belegt nur den Eingang bei Orca. Erst nach den fünf Prüfungen meldet die aktuelle Leitung Ergebnis, offene Punkte und nächsten zulässigen Schritt mit dem geprüften Aufruf `runde.py --geprueft` aus der Erinnerung. Eine bereinigte Zeile mit höchstens 500 Zeichen über die Standardeingabe geben. Fehlende Werte als unbekannt kennzeichnen. Keine privaten Daten übernehmen. Nur tatsächlich beantwortete Fragen schließen. Das Lagebild bei vorhandener Freigabe aktualisieren.
+
+Plan und Verlauf bleiben privat in Orca und im Projektprofil unter `runde.json` und `runden/`. Die bisherige Messrunde mit Lagebild bleibt gesondert. **Pausieren** schaltet die Erinnerungen dauerhaft aus und erhält den Verlauf. Vor Versionswechsel pausieren. Nur **Fortsetzen** mit neuer Zustimmung reaktiviert denselben Plan. Andere Runden bleiben in ihrer bisherigen Verwaltung. Bei Überschneidung, unklarem Versand oder ungeklärter Übergabe mit der Leitung die Automationen und Zuordnung prüfen. Keinen weiteren Plan anlegen.

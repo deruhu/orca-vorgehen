@@ -84,3 +84,22 @@ declare module 'orca' {
     'wechsel.anwenden': { input: { fokus: string; karte: string }; output: Wechsel }
   }
 }
+
+export type Stundenstand = {
+  mode: 'enable' | 'resume' | 'pause'
+  project: string
+  run: string
+  time: number
+  next: number | null
+  sent: number | null
+  attempt: { time: number; status: 'queued' | 'sent' | 'unknown'; ref: string } | null
+  report: { time: number; text: string; ref: string } | null
+}
+export type Runde = { status: WechselFehler | 'overlap' | 'foreign' } |
+  (Stundenstand & ({ status: 'preview'; karte: string } | { status: 'done' }))
+declare module 'orca' {
+  interface PluginRequests {
+    'runde.plan': { input: { fokus: string }; output: Runde }
+    'runde.anwenden': { input: { fokus: string; karte: string }; output: Runde }
+  }
+}
