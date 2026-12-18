@@ -1,4 +1,6 @@
-# Entwicklung mit Orca · 0.8.0
+# Orca Engineering Workflow · 0.9.0
+
+[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.9.0)
 
 ## Mit einem Satz beginnen
 
@@ -12,9 +14,13 @@ Die [Grundsätze](GRUNDSAETZE.md) gelten auch beim Einstieg über das Plugin. Di
 
 ## Mit dem Plugin beginnen
 
-1. Entpacke die ZIP lokal. Installiere in Orca unter **Settings → Plugins → Install plugin → Local folder** den gesamten entpackten Ordner mit `orca-plugin.json`. Auf dem Mac kannst du den Ordner im Finder auswählen und seinen Pfad mit ⌥⌘C kopieren. Prüfe vor der Freigabe [Zugriff und Wirkung](plugin/README.md#zugriff).
-2. Öffne rechts **Projektlage → Ausprobieren** und wähle **Zähler bauen**. Die Ansicht prüft dreizehn Paketdateien und zeigt eine Beispielverteilung ohne Agentenstart.
+1. Öffne in Orca **Plugins → Plugin-Einstellungen → Katalogquellen**. Füge `https://github.com/deruhu/orca-vorgehen.git` mit Git-Referenz `main` hinzu. Suche unter **Alle** nach **Orca Engineering Workflow** von **deruhu**. Prüfe [Zugriff und Wirkung](plugin/LIESMICH.md#zugriff) und installiere das Plugin. Für Updates aus dem Katalog kannst du die automatische Aktualisierung von Plugins in Orca einschalten. Ein bestehender Projektlauf bleibt bis zum vereinbarten Wechsel an seine Fassung gebunden.
+2. Öffne rechts **Project Overview → Ausprobieren** und wähle **Zähler bauen**. Die Ansicht prüft sechzehn Paketdateien und zeigt eine Beispielverteilung ohne Agentenstart.
 3. Öffne dein Projekt in Orca. Wähle **Projekt einrichten** für ein neues Vorhaben oder **Weiterarbeiten** für ein begonnenes Projekt. Unter **Meine Absicht (optional)** kannst du dein Ziel direkt mitgeben. Prüfe den Ordner, wähle einen zugelassenen Agenten und starte die Sitzung. Wechsle ins neue Agenten-Terminal.
+
+Bei deutscher Orca-Sprache zeigt die Seitenleiste **Projektlage** auf Deutsch, sonst auf Englisch. Der feste Titel bleibt **Project Overview**. Die Leitung spricht mit dir in deiner bevorzugten Sprache und schreibt Unterlagen in der Projektsprache. Dein Wortlaut bleibt erhalten.
+
+**Lokale Installation aus der ZIP** · Entpacke die ZIP lokal. Installiere in Orca unter **Settings → Plugins → Install plugin → Local folder** den gesamten entpackten Ordner mit `orca-plugin.json`. Auf dem Mac kannst du den Ordner im Finder auswählen und seinen Pfad mit ⌥⌘C kopieren. Prüfe vor der Freigabe [Zugriff und Wirkung](plugin/LIESMICH.md#zugriff).
 
 Auch wenn jemand anderes das Projekt begonnen hat und es noch keine Orca-Einrichtung gibt, genügt etwa
 
@@ -78,7 +84,7 @@ im Paket allein belegt dessen Herkunft nicht.
 ## Den nächsten Auftrag verteilen
 
 Das [Lagebild](LAGE.md) zeigt offene Aufträge und Entscheidungen, die letzte Empfehlung
-und den Datenstand. Die optionale [Orca-Seitenleiste Projektlage](plugin/README.md)
+und den Datenstand. Die optionale [Orca-Seitenleiste Projektlage](plugin/LIESMICH.md)
 bereitet aus einer freien Aufgabe einen Vorschlag für die Leitung vor.
 Beide nutzen denselben lokal erzeugten Stand. Die Leitung prüft Eignung, Trennung von
 Bau und Prüfung sowie die verfügbaren Kontingente erneut, bevor sie einen Auftrag startet.

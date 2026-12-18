@@ -1,16 +1,16 @@
 {
   "manifestVersion": 2,
   "id": "projektlage",
-  "name": "Projektlage",
-  "version": "0.8.0",
-  "description": "Ein Projekt einrichten oder mit eigener Absicht weiterführen. Zeigt Aufträge, Entscheidungen und freie Kapazität.",
+  "name": "Orca Engineering Workflow",
+  "version": "0.9.0",
+  "description": "Start or resume a software project. Track requirements, tasks, decisions and available capacity in Project Overview.",
   "engines": { "orca": ">=1.4.312" },
   "execution": "trusted-worker",
   "pluginApi": 1,
   "main": "plugin/src/worker.ts",
   "contributes": {
     "panels": [
-      { "id": "lage", "title": "Projektlage", "icon": "layers", "entry": "plugin/src/panel.tsx", "ui": "components" }
+      { "id": "lage", "title": "Project Overview", "icon": "layers", "entry": "plugin/src/panel.tsx", "ui": "components" }
     ]
   },
   "capabilities": [{ "kind": "workspace:read" }, { "kind": "agent:launch" }]

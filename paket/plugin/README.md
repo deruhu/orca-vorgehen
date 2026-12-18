@@ -1,52 +1,38 @@
-# Projektlage · 0.8.0
+# Project Overview
 
-Das Plugin folgt den [Grundsätzen für Softwareentwicklung](../GRUNDSAETZE.md). Mit dem [einmalig bereitgestellten Einstieg](../EINSTIEG.md) genügt später auch ohne Seitenleiste „Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.“
+[Deutsch](LIESMICH.md) · [Install Orca Engineering Workflow](../README.md#install-from-the-public-catalog)
 
-## Einmal installieren
+Open **Project Overview** in Orca Desktop. The panel follows Orca's locale. German variants such as `de-CH` show **Projektlage** inside the panel. The catalog name and sidebar title stay in English.
 
-In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.8.0` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
+## First use
 
-## Einstieg
+- **Try it** checks 16 startup files against the packaged checksums. Choose **Build the counter**, inspect the assignment and select **Exit**. This demo uses fictional data and launches no agent.
+- **Set up project** starts a conversation about the first useful change. Review the proposed work and choose whether to enable the local snapshot.
+- **Continue** also works for a project created outside Orca. Enter what to preserve and what to change in **My intent (optional)**. The agent starts read-only with your intent. Leave it blank to request status and refresh approved measurements and views.
 
-- **Ausprobieren** gleicht dreizehn fest vorgegebene Dateien mit den Prüfsummen im Paket ab und zeigt eine erfundene Aufgabe. Wähle **Zähler bauen** und danach **Beenden**. Die Probe braucht weder Python noch einen KI-Anbieter. Sie prüft keine Agentenverbindung. Die ausführliche [Offline-Selbstprobe](../LIESMICH.md) ist separat verfügbar.
-- **Projekt einrichten** öffnet die Auswahl für die Leitung. Prüfe den Projektpfad und wähle einen eingerichteten, erlaubten Agenten. Die Liste zeigt mögliche Agenten. Auch nicht installierte Agenten erscheinen in der Liste. Ob der gewählte Agent startet, siehst du im Terminal. Erst der Startknopf beauftragt Orca, ein neues Agenten-Terminal mit dem Einrichtungsdialog zu öffnen. Wechsle dorthin. Wenn das Ziel klar ist, empfiehlt die Leitung direkt eine erste nutzbare Handlung und fragt vor dem Schreiben nach deiner Zustimmung. Erlaube das lokale Lagebild, wenn du den Projektstand hier sehen möchtest.
-- **Weiterarbeiten** eignet sich auch für ein von anderen begonnenes Projekt ohne bisherige Orca-Einrichtung. Trage unter **Meine Absicht (optional)** ein, was bleiben und was sich ändern soll. Die Leitung prüft den Bestand und empfiehlt eine erste Änderung samt Gegenprobe. Ohne Eingabe ruft sie den Stand ab und aktualisiert bereits freigegebene Messungen und Ansichten.
+Check the workspace, choose an authorized and installed agent, then select **Start session**. The list includes agents that might be unavailable. A selection expires after five minutes. Canceling or switching projects discards your input. Only starting the session sends the text, up to 1,000 characters, to the agent. Its provider may store it. Enter only information you can share.
 
-Beide Einstiege erlauben bis zu 1.000 Zeichen. Beim Abbrechen oder Projektwechsel verwirft das Plugin die Eingabe. Erst der Startknopf übergibt den Wortlaut an den gewählten Agenten. Seine Sitzung und sein Anbieter können ihn speichern. Gib nur Inhalte ein, die du mit ihm teilen darfst. Die Auswahl gilt fünf Minuten. Der Start ist auf den aktuell ausgewählten lokalen Arbeitsbereich begrenzt. Ein bestätigter Terminalstart ist noch keine Rückmeldung des Agenten.
+Switch to the terminal to continue. Only the lead starts here. Check existing terminals before retrying an unconfirmed start. The worker can identify only sessions it started itself. A terminal opening does not confirm that the agent responded.
 
-Mit Absicht beginnt die Sitzung lesend. Frühere Ziele bleiben mit ihrer Herkunft erhalten. Vor Änderungen prüfst du die Vorschau und entscheidest, ob du die Ergänzung oder die erstmalige Einrichtung erlaubst. Eine bestehende Leitung behält ihren Lauf. Bei einer älteren Paketfassung erst den Wechsel klären. Wenn das Agenten-Terminal bereits offen ist, arbeite dort weiter. Scheitert der Start oder bleibt seine Bestätigung aus, prüfe die offenen Terminals, bevor du es erneut versuchst.
+## Read the snapshot
 
-## Absicht und Anforderungen
+Have the lead generate a [local snapshot](../OPERATIONS.md) on the same machine and user account, then select **Reload**. The view shows pending systems engineering work, the independent check against intent, tasks, decisions and available capacity. Missing evidence needs investigation. The lead checks the current sources again before assigning affected work.
 
-Mit **Projekt einrichten** und **Weiterarbeiten** startest du jeweils nur die Leitung. Sie organisiert die freigegebenen Rollen. Im aktuellen lokalen Lagebild siehst du den Stand.
+Select a ready task and copy the proposal to the lead. Use the reference in brackets to distinguish identical titles. The lead checks eligibility, independence and quotas again. Selection alone never assigns work. A snapshot over 15 minutes old, a future timestamp or missing task or decision data blocks the proposal. Changing projects clears it. Older snapshots can contain German recommendations and warnings. Refresh them using the version bound to that project.
 
-- **SysEng offen** · Die eigene Fachsitzung muss die aktuelle Anforderung ableiten oder ihre Arbeit belegen.
-- **Abgleich offen** · Eine andere Rolle vergleicht die Ableitung mit dem ursprünglichen Ziel. Sie prüft auch jede Anforderung auf ihre Herkunft.
-- **Klärung nötig** oder **Abgleich nicht belegt** · Die Leitung prüft die offenen Punkte. Betroffene Bauarbeiten warten. Auch eine ältere Ansicht ohne Nachweis zeigt diesen vorsichtigen Stand.
-- **Unabhängig abgeglichen** · Die passenden Abschlussmeldungen liegen vor. Jede Lieferung wird anschließend unabhängig am Produkt geprüft. Die Leitung probiert den Nutzerfall selbst aus.
+Weekly and short-term usage are percentages. Available and reserved weekly quota use percentage points. Estimated capacity is the number of sessions that could run concurrently until the weekly reset. Missing observations remain unknown.
 
-Der Stand bezieht sich auf den Zeitpunkt der letzten Aktualisierung. Bei Änderungen prüft die Leitung die Unterlagen vor dem betroffenen Bau erneut. Du brauchst keine Kennungen einzutragen.
+## Permissions
 
-## Aufgaben und Kapazität
+- `workspace:read` provides metadata about the project, workspace and terminals. The worker uses it to check the selected local project and the sessions it opened.
+- `agent:launch` also permits remote starts and session resumption in Orca. This plugin uses it to start your chosen local agent. An agent may transmit project data to its provider and consume quota.
+- A `trusted-worker` is a Node process with the current user's privileges. Orca does not restrict its file access to the project. This worker reads specific package files and the aggregate JSON snapshot keyed by the SHA-256 digest of the exact workspace ID. It runs no shell commands, makes no network requests of its own and saves no persistent settings.
 
-1. Öffne das Zielprojekt in Orca. Lass die Leitung dort das lokale Lagebild aktualisieren. Werkzeug und Plugin müssen auf demselben Rechner unter demselben Benutzer laufen.
-2. Drücke **Neu laden**. Nach einer Vergabe oder Stundenrunde zuerst das Lagebild erneuern. Bei einem Stand aus der Zukunft, bei mehr als 15 Minuten Alter oder fehlenden Auftrags- oder Entscheidungsdaten bleiben Empfehlung und Vorschlag aus.
-3. Wähle unter **Nächste Vergabe** eine freie, bereite Aufgabe. Bei gleichen Titeln vergleiche den Bezug in eckigen Klammern. Ohne eindeutigen Bezug bleiben diese Aufgaben gesperrt. Die Empfehlung gilt nur für die markierte Aufgabe.
-4. Kopiere den Vorschlag für die Leitung. Vor dem Start Eignung und Sperren neu prüfen. Die Aufgabenauswahl vergibt keine Arbeit. Bei einem Projektwechsel verschwinden Auswahl und Entwurf.
+## Updates
 
-**Kapazität** zeigt den Verbrauch der Woche und des Kurzfensters in Prozent, freie und reservierte Wochenpunkte in Pkt. Die Tragfähigkeit schätzt, wie viele Sitzungen bis zum Ende des Wochenfensters gleichzeitig laufen könnten. **Offen** bedeutet, dass ein Wert fehlt.
+Orca's **Update plugins automatically** setting applies to catalog installations. For a local folder use a fresh release folder and review the change in Orca. Keep any package used by existing projects available at its verified path. If it is missing, restore the verified version before resuming. See [standalone skill updates](../ENTRY.md).
 
-Das Lagebild bleibt bei Schema 1. Bei `frei: false` ist die Aufgabe gesperrt. Fehlt `frei`, zählen wie bisher Bereitschaft und fehlende Besetzung. Der optionale `bezug` besteht aus zehn kleinen Hexziffern. Bei älteren Lagebildern bleiben eindeutig benannte Aufgaben wählbar.
-
-## Zugriff
-
-Orca verlangt eine Freigabe. `workspace:read` erlaubt unter anderem Projekt-, Arbeitsbereichs- und Terminalmetadaten. Das Plugin prüft damit den Fokus, die lokale Zuordnung und bereits von ihm geöffnete Terminals. Neu gegenüber 0.4.0 ist `agent:launch`. Diese Orca-Berechtigung umfasst grundsätzlich auch entfernte Agenten und die Wiederaufnahme einer Sitzung. Projektlage nutzt sie nur für den gewählten lokalen Start. Die Sitzung läuft mit den Einstellungen des gewählten Agenten. Er kann Projektinhalte an seinen Anbieter übertragen und Kontingent verbrauchen. Gib den Start nur für dafür zugelassene Projekte frei. Ein `trusted-worker` läuft als eigener Node-Prozess mit den Rechten des lokalen Benutzers. Orca beschränkt seinen Dateizugriff technisch nicht auf diese Ansicht.
-
-Der Worker bildet selbst den SHA-256-Hash der exakten Arbeitsbereichskennung und liest dazu ausschließlich die aggregierte JSON-Datei von `lage.py`. Der Worker liest für den Einstieg zusätzlich fest benannte Dateien im eigenen Paket. Er startet keine Shell-Befehle, verbindet sich selbst mit keinem Netzwerk und speichert keine dauerhaften Einstellungen. Die Startsperre erkennt nur Sitzungen, die der laufende Worker selbst geöffnet hat. Prüfe deshalb zuerst die offenen Terminals. Für die Zuordnung eines bestehenden Laufs prüft die Sitzung zusätzlich die Übergabe und die Laufübersicht. Die Seitenleiste übernimmt automatisch das helle oder dunkle Orca-Design.
-
-## Lokal prüfen
-
-Im Paketordner mit einer vollständigen Orca-CLI ausführen. Die Tests verwenden erfundene Daten und ein temporäres Verzeichnis.
+To check the unpacked plugin with a full Orca CLI, run these commands from the package root.
 
 ```sh
 orca plugin test . --json

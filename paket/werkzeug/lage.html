@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="de">
+<html lang="$lang">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>$projekt · Projektübersicht</title>
+<title>$projekt · $uebersicht</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light;--papier:#f4f4ef;--karte:#fff;--linie:#dce1dc;--text:#142f30;--grau:#55696a;--petrol:#086d65;--akzent:#c3efdf;--alarm:#98400e;--hell:#ffebcd}
@@ -50,20 +50,20 @@ footer{padding:18px 3px}footer span{font-size:.8rem}
 <body>
 <main>
 <header>
-<div class="marke"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="26" height="26" rx="8"/><path d="M9 22v-6m7 6V9m7 13v-9"/></svg>Projektübersicht</div>
-<time>Datenstand $zeit</time>
+<div class="marke"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="26" height="26" rx="8"/><path d="M9 22v-6m7 6V9m7 13v-9"/></svg>$uebersicht</div>
+<time>$stand $zeit</time>
 </header>
 <h1>$projekt</h1>
-<p id="fachstand" hidden><strong>Absicht und Anforderungen</strong> · $abgleich</p>
-<div class="schritt"><div><small>Nächste Vergabe</small><p id="rat" hidden>$empfehlung</p><noscript>Für die Empfehlung den aktuellen Stand in Orca prüfen.</noscript></div></div>
-<p class="warn" id="alter" hidden>Älter als 15 Minuten oder abweichende Uhrzeit. Vor der Vergabe das Lagebild aktualisieren.</p>
+<p id="fachstand" hidden><strong>$absicht</strong> · $abgleich</p>
+<div class="schritt"><div><small>$vergabe</small><p id="rat" hidden>$empfehlung</p><noscript>$skript</noscript></div></div>
+<p class="warn" id="alter" hidden>$warnung</p>
 $hinweis
 <div class="spalten">
-<section><div class="titel"><h2>Aufträge</h2><small>$offen offen · $fertig erledigt</small></div><ul>$auftraege</ul></section>
-<section><div class="titel"><h2>Entscheidungen</h2><small>$anzahl offen</small></div><ol>$entscheidungen</ol></section>
+<section><div class="titel"><h2>$jobs</h2><small>$offen $ausstehend · $fertig $erledigt</small></div><ul>$auftraege</ul></section>
+<section><div class="titel"><h2>$fragen</h2><small>$anzahl $ausstehend</small></div><ol>$entscheidungen</ol></section>
 </div>
-<section><div class="titel"><h2>Kontingente</h2><small>Woche · genutzt, reserviert und frei</small></div><div class="budgets">$budgets</div></section>
-<footer><span>Lokale Momentaufnahme · vor der Vergabe Eignung und Sperren prüfen</span><span>Verbrauch und aktive Sitzungen je gemeinsamem Budget</span></footer>
+<section><div class="titel"><h2>$kontingente</h2><small>$woche</small></div><div class="budgets">$budgets</div></section>
+<footer><span>$lokal</span><span>$gemeinsam</span></footer>
 </main>
 <script>
 function aktualitaet() {

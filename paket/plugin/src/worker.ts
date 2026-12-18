@@ -33,10 +33,23 @@ function messwert(wert: unknown) {
   return wert === null ? null : zahl(wert)
 }
 
+function hinweisliste(wert: unknown) {
+  pruefe(Array.isArray(wert) && wert.length <= 40)
+  return wert.map(h => text(h))
+}
+
+function empfehlung(wert: unknown) {
+  return wert === '' ? '' : text(wert, 4096)
+}
+
+function sperre(wert: unknown) {
+  return wert === null ? null : text(wert)
+}
+
 // Nur die Felder des Lagebildes dürfen an die Oberfläche gelangen.
 function auszug(d: Record<string, unknown>): Lage {
   const { auftraege = null, entscheidungen = null, budgets, hinweise } = d
-  pruefe(d.schema === 1 && Array.isArray(hinweise) && hinweise.length <= 40)
+  pruefe(d.schema === 1)
   pruefe(auftraege === null || (Array.isArray(auftraege) && auftraege.length <= 300))
   pruefe(entscheidungen === null || (Array.isArray(entscheidungen) && entscheidungen.length <= 100))
   pruefe(budgets === null || (Array.isArray(budgets) && budgets.length <= 40))
@@ -48,8 +61,7 @@ function auszug(d: Record<string, unknown>): Lage {
   pruefe(Number.isFinite(new Date(zeit).getTime()))
   const lage: Lage = {
     ...(d.abgleich === undefined ? {} : {
-      abgleich: typeof d.abgleich === 'string' && Object.hasOwn(fachstand, d.abgleich)
-        ? d.abgleich as keyof typeof fachstand : 'unbekannt'
+      abgleich: fachstand.find(code => code === d.abgleich) ?? 'unbekannt'
     }),
     projekt: text(d.projekt, 200), zeit,
     auftraege: auftraege?.map(a => ({
@@ -65,10 +77,13 @@ function auszug(d: Record<string, unknown>): Lage {
       name: text(b.name, 100), aktiv: b.aktiv === null ? null : anzahl(b.aktiv),
       woche: messwert(b.woche), kurz: messwert(b.kurz), reserve: messwert(b.reserve),
       frei: messwert(b.frei), tragfaehig: messwert(b.tragfaehig),
-      sperre: b.sperre === null ? null : text(b.sperre)
+      sperre: sperre(b.sperre),
+      ...(b.sperre_en === undefined ? {} : { sperre_en: sperre(b.sperre_en) })
     })) ?? null,
-    empfehlung: d.empfehlung === '' ? '' : text(d.empfehlung, 4096),
-    hinweise: hinweise.map(h => text(h))
+    empfehlung: empfehlung(d.empfehlung),
+    ...(d.empfehlung_en === undefined ? {} : { empfehlung_en: empfehlung(d.empfehlung_en) }),
+    hinweise: hinweisliste(hinweise),
+    ...(d.hinweise_en === undefined ? {} : { hinweise_en: hinweisliste(d.hinweise_en) })
   }
   pruefe(Buffer.byteLength(JSON.stringify(lage)) <= 128 * 1024)
   return lage

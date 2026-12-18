@@ -51,8 +51,9 @@ def text(wert):
 
 
 def eingabe(d):
-    fordere(set(d) == set(FELDER + ["grenzen", "last", "lagebild", "vorhanden", "auftrag"]),
+    fordere(set(d) - {"sprache"} == set(FELDER + ["grenzen", "last", "lagebild", "vorhanden", "auftrag"]),
             "Felder des Interviews mit EINRICHTUNG.md abgleichen.")
+    fordere(d.get("sprache", "de") in ("de", "en"), "Als Projektsprache genau de oder en angeben.")
     for feld in FELDER:
         if feld == "aussage":
             wert = d[feld]
@@ -84,6 +85,25 @@ def eingabe(d):
 
 
 def entwerfen(d, quellen, frueher=None):
+    englisch = d.get("sprache", "de") == "en"
+    namen = ({"absicht": "Intent", "umfang": "Scope", "architektur": "Architecture",
+              "pruefung": "Acceptance", "uebergabe": "Handover", "bau": "Implementation task"}
+             if englisch else {"pruefung": "Prüfung", "uebergabe": "Übergabe"})
+    verweise = "\n".join("- " + namen.get(k, k.capitalize()) + " · `" + pfad + "`"
+                         for k, pfad in quellen.items() if k != "einstieg")
+    absicht = ("# Intent · " if englisch else "# Absicht · ") + d["ziel"] + "\n\n"
+    if frueher:
+        absicht += (f"Previous intent · `{frueher}` (relative to this file). The original is preserved.\n\n"
+                    if englisch else
+                    f"Bisherige Absicht · `{frueher}` (relativ zu dieser Datei). Das Original bleibt erhalten.\n\n")
+    # Der Wortlaut bleibt einschließlich Zeilenumbrüchen ein eigener, wörtlicher Block.
+    zaun = "~" * max(3, 1 + max(map(len, re.findall(r"~+", d["aussage"])), default=0))
+    absicht += f"## {d['datum']} · {d['quelle']}\n\n{zaun}\n{d['aussage']}\n{zaun}\n"
+    vorlage = englische_unterlagen if englisch else deutsche_unterlagen
+    return vorlage(d, quellen, verweise, absicht)
+
+
+def deutsche_unterlagen(d, quellen, verweise, absicht):
     g = d["grenzen"]
     a = d["auftrag"]
     titel = d["ziel"]
@@ -94,15 +114,6 @@ def entwerfen(d, quellen, frueher=None):
     zugriff = ("Schreibbereiche für den Bau · " + (", ".join(g["schreiben"]) or "keine")
                + "\n\nGeschützt · " + (", ".join(g["geschuetzt"]) or "keine weiteren Angaben")
                + "\n\nDienste · {dienste}\n\nKosten · {kosten}\n\nAbnahme · {abnahme}".format(**g))
-    namen = {"pruefung": "Prüfung", "uebergabe": "Übergabe"}
-    verweise = "\n".join("- " + namen.get(k, k.capitalize()) + " · `" + pfad + "`"
-                         for k, pfad in quellen.items() if k != "einstieg")
-    absicht = "# Absicht · " + titel + "\n\n"
-    if frueher:
-        absicht += f"Bisherige Absicht · `{frueher}` (relativ zu dieser Datei). Das Original bleibt erhalten.\n\n"
-    # Der Wortlaut bleibt einschließlich Zeilenumbrüchen ein eigener, wörtlicher Block.
-    zaun = "~" * max(3, 1 + max(map(len, re.findall(r"~+", d["aussage"])), default=0))
-    absicht += f"## {d['datum']} · {d['quelle']}\n\n{zaun}\n{d['aussage']}\n{zaun}\n"
     return {
         "einstieg": f"""# {titel}
 
@@ -234,6 +245,160 @@ halte Fortschritt mit `task-update --note` fest und melde einmal `worker_done`.
     }
 
 
+def englische_unterlagen(d, quellen, verweise, absicht):
+    g = d["grenzen"]
+    a = d["auftrag"]
+    titel = d["ziel"]
+    trennung = ("Implementation and verification require different providers." if g["trennung"]
+                else "Always use separate sessions for implementation and verification, "
+                     "with different providers whenever possible.")
+    erfolg = "{nutzer} · {handlung}\n\nSuccess criterion · {soll}".format(**d)
+    probe = "Start · {start}\n\nExpected result · {soll}\n\nCounterexample · {gegenprobe}".format(**d)
+    zugriff = ("Write access for implementation · " + (", ".join(g["schreiben"]) or "none")
+               + "\n\nProtected · " + (", ".join(g["geschuetzt"]) or "no further details")
+               + "\n\nServices · {dienste}\n\nCosts · {kosten}\n\nAcceptance decision · {abnahme}".format(**g))
+    return {
+        "einstieg": f"""# {titel}
+
+{erfolg}
+
+{probe}
+
+## Before starting work
+
+Read the applicable project rules and the handover. Use “vorgehen stand” to check the project mapping.
+With the skill installed, say “Follow our standard software development process.”
+The following paths are relative to this file.
+
+{verweise}
+
+## Responsibilities
+
+The lead preserves the original wording and assigns a separate SysEng session.
+Another role checks the requirements against the intent in both directions.
+When resuming, first read the handover, the requirements and their rationale, and the recorded review.
+Before each launch, check role assignments, suitability, permission and remaining capacity.
+
+{zugriff}
+
+{trennung}
+""",
+        "absicht": absicht,
+        "umfang": f"""# First delivery · {titel}
+
+{erfolg}
+
+## Deriving the requirements
+
+This is the lead’s initial proposal. In a separate session, SysEng adds the requirements here,
+traces them to `{quellen['absicht']}`, states assumptions and describes the expected
+behavior and a counterexample. Record the review by another role in the handover.
+
+{zugriff}
+
+Leave later deliveries open until the first test has been evaluated.
+""",
+        "architektur": f"""# Architecture · {titel}
+
+## Current state
+
+{d['bestand']}
+
+## Process and boundaries
+
+{d['aufbau']}
+""",
+        "pruefung": f"""# Acceptance · {titel}
+
+{probe}
+
+{trennung} Compare the related feature with the baseline as well.
+{a['nachbarfunktion']}
+Incorrect behavior, risk of data damage or loss, and missing required functionality block delivery.
+Whenever the intent or a requirement is new or changes, a role other than the authors checks
+that every statement is fully covered and each requirement is justified.
+State assumptions explicitly. Record both directions of the review, findings and open points.
+Refer only substantive ambiguities that affect the outcome for a decision. Include a recommendation.
+For each version, an independent session verifies the product against the requirements and
+architecture, including the counterexample, the related feature and data preservation.
+After corrections, recheck only the changes. The lead personally validates the result
+using the original user scenario. If the intended benefit is missing, return the issue to SysEng.
+A simulation provides evidence only for what it tested.
+Record the current state, evidence and open questions.
+Final acceptance decision · {g['abnahme']}
+""",
+        "uebergabe": f"""# Handover · {d['datum']}
+
+{titel}
+
+## Baseline
+
+{d['bestand']}
+
+Start · {d['start']}
+
+The first delivery and its acceptance are pending.
+
+## Resuming work
+
+Use “vorgehen stand” to check the local run and open tasks.
+First read the intent in `{quellen['absicht']}`, the scope in `{quellen['umfang']}`
+and the supporting sources listed in `projekt.json`. Find the latest requirements and
+their rationale in the scope or, if the original is protected, in the designated SysEng supplement.
+Record its location here. The separate SysEng session and independent review are pending at setup.
+For each change, update this handover with the responsible role, result, source location
+and open points. Use abgleich.py to check the current evidence.
+Reuse unchanged source material across sessions and versions.
+Before the first implementation task, confirm permitted roles, approvals and quotas.
+The draft task is in `{quellen['bau']}`.
+
+{erfolg}
+""",
+        "bau": f"""# 01-bau · {titel}
+
+Baseline on {d['datum']} · {a['ausgang']}
+Workspace · {a['arbeitsplatz']}
+How to save the work · {a['sicherung']}
+Report · {a['bericht']}
+
+{erfolg}
+
+## Sources and boundaries
+
+The following paths are relative to this task file.
+
+- Intent · `../{quellen['absicht']}`
+- SysEng and requirements · `../{quellen['umfang']}`
+- Acceptance criteria · `../{quellen['pruefung']}`
+- Architecture · `../{quellen['architektur']}`
+- Handover · `../{quellen['uebergabe']}`
+
+{d['bestand']}
+
+{d['aufbau']}
+
+{zugriff}
+
+{trennung} The lead confirms role assignments and the workspace before assigning the task.
+
+## Verification and delivery
+
+Assign this draft for implementation only after SysEng derives the requirements and
+another role independently reviews the current requirements against the intent.
+First check the handover and run abgleich.py --bau.
+Inspect the existing code and document the gap before making changes. Implement only the agreed action.
+
+{probe}
+
+Related feature · {a['nachbarfunktion']}
+
+Save a runnable version in the agreed location.
+Report its location, how to start it, expected and actual results, evidence and remaining work.
+Ask questions via `question`, record progress with `task-update --note` and send `worker_done` once.
+"""
+    }
+
+
 def original(wurzel, relativ):
     teile = relativ.split("/")
     last.pruefe(text(relativ) and "\\" not in relativ and not PureWindowsPath(relativ).anchor)
@@ -329,6 +494,8 @@ def plan(d):
             "Der Name koordination ist belegt. Bestand abgleichen.")
     projekt = dict(kurzname=d["kurzname"], paket=last.VERSION, grenzen=d["grenzen"], quellen=quellen,
                    fachquellen=[frueher] if frueher else [])
+    if "sprache" in d:
+        projekt["sprache"] = d["sprache"]
     dateien = {"projekt.json": kodiert(projekt)}
     for rolle, inhalt in entwerfen(d, quellen, frueher).items():
         if rolle not in bestand or (rolle == "absicht" and frueher):

@@ -67,8 +67,10 @@ Vor einer Weitergabe die angezeigten Daten überprüfen. Keine automatische Ver�
 
 ## Seitenleiste einschalten
 
-Für den einfachen Einstieg direkt [Projektlage installieren](plugin/README.md). Bereits in Projektlage gestartete Sitzungen überspringen die Installation. Bei Einrichtung per CLI zeigt die Leitung vor der Installation das Ergebnis von
-`orca plugin inspect "PAKET" --json` und die [Rechte des Plugins](plugin/README.md).
+Bei `sprache: en` in der Projektzuordnung ist die HTML-Ansicht englisch. Bei `de` und bei fehlender Angabe bleibt sie deutsch. Die JSON-Datei enthält zusätzlich `sprache`, `empfehlung_en`, `hinweise_en` und je Budget `sperre_en`. Die Seitenleiste wählt die Fassung nach der Orca-Sprache. In älteren Ansichten können die vorhandenen deutschen Meldungen stehen bleiben. Titel und Fragen bleiben im Wortlaut.
+
+Für den einfachen Einstieg direkt [Projektlage installieren](plugin/LIESMICH.md). Bereits in Projektlage gestartete Sitzungen überspringen die Installation. Bei Einrichtung per CLI zeigt die Leitung vor der Installation das Ergebnis von
+`orca plugin inspect "PAKET" --json` und die [Rechte des Plugins](plugin/LIESMICH.md).
 Die angeforderten Orca-Berechtigungen umfassen `workspace:read` und `agent:launch`. Der lokale Hintergrundprozess
 läuft mit den Dateirechten des Benutzers. Unterstützt wird die gemeinsame lokale Nutzung
 von Werkzeug und Plugin auf demselben Rechner. Ohne eindeutige Fokuskennung kann das
@@ -77,7 +79,7 @@ Panel leer bleiben. Dann die HTML-Datei verwenden.
 Nur auf Wunsch und nach Prüfung der konkreten Rechte den entpackten Ordner über
 `orca plugin install "PAKET" --json` installieren. Die Freigabe in Orca bleibt
 bei der verantwortlichen Person. Keine bestehende Installation ungefragt ersetzen.
-Danach im Projekt die rechte Seitenleiste **Projektlage** öffnen, bei Bedarf
+Danach im Projekt die rechte Seitenleiste **Project Overview** (Projektlage) öffnen, bei Bedarf
 **Neu laden** wählen und eine bereite Aufgabe auswählen. Die Leitung erhält den
 Vorschlag erst, wenn die Person ihn übergibt. Neu laden liest die letzte lokale
 Datei. Den Stand aktualisiert die Leitung oder die optionale Stundenrunde.

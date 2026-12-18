@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 QUELLEN = ("einstieg", "absicht", "umfang", "architektur", "pruefung", "uebergabe", "bau")
 
 
@@ -81,7 +81,7 @@ def arbeitsort():
     return arbeit
 
 
-def zuordnung(ohne_absender=False):
+def zuordnung(ohne_absender=False, *, mit_sprache=False):
     lokales_ziel()
     wurzel = Path.cwd().resolve()
     quelle = wurzel / "koordination" / "projekt.json"
@@ -114,7 +114,9 @@ def zuordnung(ohne_absender=False):
     pruefe(stand["consumer_generation"] == lokal["generation"] and not stand.get("legacy"))
     if jetzt is not None:
         pruefe(jetzt["consumer_generation"] == lokal["generation"])
-    return ordner, lokal
+    sprache = projekt.get("sprache", "de")
+    pruefe(sprache in ("de", "en"))
+    return ordner, dict(lokal, sprache=sprache) if mit_sprache else lokal
 
 
 def konfiguration(lokal):
@@ -219,11 +221,12 @@ def verteilung(lokal, punkte):
     return ergebnis
 
 
-def empfehlung(lokal, werte, geeignet, weiter=None, bau=None, pflicht=False):
+def empfehlung(lokal, werte, geeignet, weiter=None, bau=None, pflicht=False, *, englisch=False):
     budgets = lokal["budgets"]
     if (not geeignet or not set(geeignet) <= budgets.keys()
             or (pflicht and not bau) or (bau and bau not in budgets)):
-        return "Eignung oder Anbieter ungeklärt. Keine Vergabe."
+        return ("Eligibility or provider unknown. Do not assign work." if englisch else
+                "Eignung oder Anbieter ungeklärt. Keine Vergabe.")
     offen = [n for n in geeignet if not werte[n]["sperre"]]
     hinweis = ""
     if bau:
@@ -231,13 +234,15 @@ def empfehlung(lokal, werte, geeignet, weiter=None, bau=None, pflicht=False):
         if andere or pflicht:
             offen = andere
         else:
-            hinweis = "Gleicher Anbieter, getrennt und nacheinander prüfen. "
+            hinweis = ("Same provider. Use separate sessions and review after the build. " if englisch else
+                       "Gleicher Anbieter, getrennt und nacheinander prüfen. ")
     if not offen:
-        return "Pausieren. Kein freies zulässiges Budget."
+        return "Pause. No eligible budget available." if englisch else "Pausieren. Kein freies zulässiges Budget."
     if weiter in offen:
         offen = [weiter]
     elif weiter:
-        hinweis += "Kontinuität derzeit nicht möglich. Vor einem Wechsel Wartezeit prüfen. "
+        hinweis += ("Continuity unavailable. Check the wait time before switching. " if englisch else
+                    "Kontinuität derzeit nicht möglich. Vor einem Wechsel Wartezeit prüfen. ")
 
     # Eine fehlende Wochenrate ist kein Beleg für ein schwächeres Budget.
     # Bei dünner Messlage nur einen kurzen Versuch erlauben. Keine Rate erfinden.
@@ -261,15 +266,25 @@ def empfehlung(lokal, werte, geeignet, weiter=None, bau=None, pflicht=False):
                          and spielraum(n) > spielraum(best)]
             if unsicher:
                 kandidat = max(unsicher, key=spielraum)
+                if englisch:
+                    return (hinweis + f"{best} cannot sustain a full session. {kandidat} has more weekly "
+                            "capacity. Check its short-term quota before assigning work.")
                 return (hinweis + best + " trägt weniger als eine Sitzung. Vor der Vergabe "
                         "das Kurzfenster von " + kandidat + " mit mehr Wochenspielraum prüfen.")
     if not valide:
-        hinweis += "Kurzfenster unbestätigt. Vor dem Start erneut prüfen. "
+        hinweis += ("Short-term quota unconfirmed. Check again before starting. " if englisch else
+                    "Kurzfenster unbestätigt. Vor dem Start erneut prüfen. ")
     if best:
         if valide:
-            return hinweis + best + " bevorzugen."
+            return hinweis + (f"Prefer {best}." if englisch else best + " bevorzugen.")
+        if englisch:
+            return (hinweis + f"{best} has the strongest weekly capacity. "
+                    "Assign at most one small approved task, then check again.")
         return (hinweis + best + " hat die bevorzugte Wochenkapazität. "
                 "Höchstens einen kleinen freigegebenen Auftrag, danach neu prüfen.")
+    if englisch:
+        return (hinweis + f"Capacity unknown. Assign at most one small task to {frei} "
+                "within the approved budget, then check again.")
     return (hinweis + "Tragfähigkeit unbekannt. Höchstens einen kleinen Auftrag an "
             + frei + " im freigegebenen Kostenrahmen, danach neu prüfen.")
 

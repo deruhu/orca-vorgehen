@@ -1,0 +1,47 @@
+# Orca Engineering Workflow
+
+[Deutsch](LIESMICH.md) · [Download 0.9.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.9.0) · [Engineering principles](GRUNDSAETZE.md)
+
+Turn a software idea into a first testable change, or pick up a project someone else started. Tell the lead what you want to keep and what should change. For example,
+
+> Keep the full list of library loans. Let me filter it to show only books that are still out.
+
+The lead checks the existing project and recommends a first step with a way to test it. You see the proposed files, roles, costs and services before approving setup. A separate systems engineering session derives requirements. Another reviewer checks them against your words. Project Overview shows what is still open and who should act next.
+
+## Install from the public catalog
+
+Use Orca Desktop 1.4.312 or later with Git. The catalog is public. You can try the demo without an AI account.
+
+1. Open **Plugins → Plugin settings → Catalog sources…** and add the Git URL `https://github.com/deruhu/orca-vorgehen.git` with ref `main`.
+2. In **All**, find **Orca Engineering Workflow** by **deruhu**. Review the [permissions](plugin/README.md#permissions) and install it. The trusted worker runs with your local user privileges.
+3. Open **Project Overview → Try it → Build the counter**. You should see a proposed assignment without starting an agent or changing your project.
+
+For real work, open a local project, choose **Set up project** or **Continue**, and optionally enter your intent. Choose an authorized agent and select **Start session**. Switch to the new terminal. If a lead is already working on this project, continue in that terminal.
+
+For a local installation, unpack `orca-vorgehen-0.9.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](plugin/README.md) explains access, task selection and updates.
+
+## Start with one sentence
+
+The plugin is optional. Give a trusted session the [one-time setup guide](ENTRY.md) from the unpacked ZIP. In a new session, say either
+
+> Follow our standard software development process.
+
+> Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.
+
+You can also give a session the [full skill](skills/entwicklung-mit-orca/SKILL.md) directly. Ask for `vorgehen init --plan` to preview setup or `vorgehen stand --lesen` to resume read-only.
+
+## Languages and upgrades
+
+The panel uses German for German Orca locales and English otherwise. The fixed plugin and panel titles stay in English. The lead follows your preferred conversation language. Project documents follow the project's language. English and German templates preserve quoted intent in its original language. Technical commands and file paths stay the same.
+
+A catalog update replaces the plugin. The separately provisioned skill and existing project bindings have their own upgrade steps. Keep the previous package available for bound projects. An existing run stays on its verified version until you approve a project move.
+
+## Tools and checks
+
+Use a configured agent and the local Orca CLI for project work. The helpers use Python 3.8 or later with the standard library. See [guided setup](SETUP.md) and [snapshots, quotas and optional services](OPERATIONS.md). To check a fresh unpacked package with fictional data, run this from its root.
+
+```sh
+python3 -I -B -X utf8 optional/selbstprobe.py
+```
+
+On Windows you can use `py -3`. The offline check verifies the package files and exercises the helpers. Verify the source separately. The check cannot confirm your provider connection or the behavior of your desktop installation.

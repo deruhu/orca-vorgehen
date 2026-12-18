@@ -20,6 +20,15 @@ export const beispiel: Lage = {
   ],
   empfehlung: 'Blau bevorzugen.', hinweise: []
 }
+export const buecher: Lage = {
+  projekt: 'Book list', abgleich: 'offen', zeit: Date.now(), erledigte: 0,
+  entscheidungen: ['Which loans should the filter show?'],
+  auftraege: [{ titel: 'Filter outstanding loans', zustand: 'ready', besetzung: null, auswahl: true, bezug: 'ab12000003' }],
+  budgets: [{ name: 'Blue', aktiv: 1, woche: 45, kurz: 12, reserve: 10, frei: 45, tragfaehig: 1, sperre: null, sperre_en: null }],
+  empfehlung: 'Für „Filter outstanding loans“ (ab12000003) Blue bevorzugen.',
+  empfehlung_en: 'For “Filter outstanding loans” (ab12000003) Prefer Blue.',
+  hinweise: [], hinweise_en: []
+}
 export const bisher = { ...beispiel }
 delete bisher.abgleich
 export const gleich = [
@@ -36,6 +45,7 @@ function probe(lage: Lage, theme: 'light' | 'dark' = 'dark') {
 export default defineCheck({
   hell: probe(beispiel, 'light'),
   dunkel: probe(beispiel),
+  buecher: probe(buecher),
   fachauftrag: probe({ ...beispiel, abgleich: 'syseng' }),
   unabhaengig: probe({ ...beispiel, abgleich: 'offen' }),
   befund: probe({ ...beispiel, abgleich: 'klaeren' }),

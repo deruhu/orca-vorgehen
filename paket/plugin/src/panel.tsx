@@ -1,9 +1,26 @@
 import {
-  atom, read, set, on, host, plugin, Badge, Box, Button, Callout, Collapsible,
+  atom, read, set, on, env, host, plugin, Badge, Box, Button, Callout, Collapsible,
   EmptyState, Heading, IconButton, RelativeTime, Row, Select, Separator,
   Spinner, Stack, Text, Textarea, type PanelContext
 } from 'orca'
-import { absichtsfehler, fachstand, leitungen, type Antwort, type Auftrag, type Budget, type Lage, type Pruefung, type Start, type Weg } from './protokoll'
+import { absichtsfehler, leitungen, maxAbsicht, type Antwort, type Auftrag, type Budget, type Lage, type Pruefung, type Sprache, type Start, type Weg } from './protokoll'
+import { de, en } from './texte'
+
+function sprache(): Sprache {
+  return /^de(?:-|$)/i.test(env.locale) ? 'de' : 'en'
+}
+
+function texte() {
+  return sprache() === 'de' ? de : en
+}
+
+function format() {
+  // Regionale Formate erhalten. Für andere Oberflächensprachen gilt Englisch.
+  if (/^(de|en)(-|$)/i.test(env.locale)) {
+    try { return Intl.getCanonicalLocales(env.locale)[0] } catch { /* ungültiges Sprachkürzel */ }
+  }
+  return sprache() === 'de' ? 'de-DE' : 'en-US'
+}
 
 const stand = atom<Antwort | null>(null)
 const wahl = atom('-')
@@ -65,7 +82,7 @@ async function starten() {
   let antwort: Start
   try {
     antwort = await plugin.request('start.leitung', {
-      karte: s.karte, agent: auswahl, ...(text.trim() ? { absicht: text } : {})
+      karte: s.karte, agent: auswahl, sprache: sprache(), ...(text.trim() ? { absicht: text } : {})
     }, { timeoutMs: 30000 })
   } catch { antwort = { status: 'unklar' } }
   if (nr !== folge) return
@@ -79,38 +96,31 @@ async function starten() {
   if (nr === folge) set(schritt, antwort)
 }
 
-const hinweis = {
-  paket: ['Paket unvollständig', 'Installiere den vollständigen entpackten Ordner. Die Anleitung und die Werkzeuge müssen zur gleichen Fassung gehören.'],
-  ort: ['Projekt erneut wählen', 'Öffne das gewünschte Projekt lokal und wähle den Einstieg erneut. Die Auswahl gilt fünf Minuten.'],
-  aktiv: ['Leitung schon gestartet', 'Sieh im Projekt nach dem offenen Agenten-Terminal. Es wurde keine zweite Sitzung gestartet.'],
-  unklar: ['Start nicht bestätigt', 'Prüfe zuerst die offenen Terminals und den gewählten Agenten. Es erfolgt kein automatischer zweiter Versuch.'],
-  gestartet: ['Sitzung geöffnet', 'Wechsle ins neue Agenten-Terminal im Projekt. Sobald die Leitung das Lagebild erstellt hat, lade es hier neu.']
-}
-
 function dialog(s: Schritt) {
+  const t = texte()
   if (s.status === 'probe' || s.status === 'pruefen' || s.status === 'startet') {
-    return <Spinner label={s.status === 'startet' ? 'Leitung startet …' : 'Paket wird geprüft …'} />
+    return <Spinner label={s.status === 'startet' ? t.startet : t.pruefen} />
   }
   if (s.status === 'beispiel') {
     const demo: Lage = {
-      projekt: 'Kleiner Zähler', zeit: Date.now(), erledigte: 0, entscheidungen: [],
-      auftraege: [{ titel: 'Zähler bauen', zustand: 'ready', besetzung: null, auswahl: true }],
-      budgets: [{ name: 'Blau', aktiv: 0, woche: 30, kurz: 0, reserve: 10, frei: 60, tragfaehig: 2, sperre: null }],
-      empfehlung: 'Blau kann den Zähler bauen. Die Prüfung bleibt unabhängig.', hinweise: []
+      projekt: t.demoTitel, zeit: Date.now(), erledigte: 0, entscheidungen: [],
+      auftraege: [{ titel: t.demoAufgabe, zustand: 'ready', besetzung: null, auswahl: true }],
+      budgets: [{ name: t.demoName, aktiv: 0, woche: 30, kurz: 0, reserve: 10, frei: 60, tragfaehig: 2, sperre: null }],
+      empfehlung: t.demoEmpfehlung, hinweise: []
     }
     return (
       <Stack gap="md">
         <Row justify="between" align="center" wrap>
-          <Badge tone="accent">Beispiel</Badge>
-          <Button size="sm" variant="ghost" onPress={zurueck}>Beenden</Button>
+          <Badge tone="accent">{t.demo}</Badge>
+          <Button size="sm" variant="ghost" onPress={zurueck}>{t.beenden}</Button>
         </Row>
-        <Heading>Kleiner Zähler</Heading>
-        <Text tone="success">13 Paketdateien geprüft</Text>
+        <Heading>{t.demoTitel}</Heading>
+        <Text tone="success">{t.geprueft}</Text>
         {abgleich('passt', false)}
-        <Text>Wähle „Zähler bauen“. Du siehst, wer den Auftrag übernehmen könnte. Alle Projektdaten sind erfunden.</Text>
+        <Text>{t.anleitung}</Text>
         {vergabe(demo, kandidaten(demo.auftraege!), '', true)}
         {kapazitaet(demo.budgets![0], 0)}
-        <Text muted size="sm">Kein Agent gestartet. Dein Projekt bleibt unverändert.</Text>
+        <Text muted size="sm">{t.demoEnde}</Text>
       </Stack>
     )
   }
@@ -120,59 +130,61 @@ function dialog(s: Schritt) {
     const fehler = absichtsfehler(text)
     return (
       <Stack gap="md">
-        <Heading>{s.weg === 'einrichten' ? 'Projekt einrichten' : 'Weiterarbeiten'}</Heading>
+        <Heading>{s.weg === 'einrichten' ? t.einrichten : t.stand}</Heading>
         <Box border background="card" radius="md" padding="md" gap="sm">
-          <Text weight="semibold">Lokales Projekt</Text>
+          <Text weight="semibold">{t.lokal}</Text>
           <Text size="sm">{s.ort}</Text>
         </Box>
-        <Textarea key={s.karte} label="Meine Absicht (optional)" value={text} rows={3}
-          placeholder="Was soll bleiben, was möchtest du als Nächstes können?"
+        <Textarea key={s.karte} label={t.absicht} value={text} rows={3}
+          placeholder={t.platzhalter}
           invalid={!!fehler} onChange={v => { if (read(schritt) === s) set(absicht, v) }} />
-        {fehler && <Text tone="warning">{fehler}</Text>}
+        {fehler && <Text tone="warning">{fehler === 'laenge' ? t.laenge(maxAbsicht.toLocaleString(format())) : t.steuerzeichen}</Text>}
         <Text size="sm">{s.weg === 'einrichten'
-          ? 'Die Leitung empfiehlt einen ersten Schritt. Vor der Einrichtung siehst du die Vorschau.'
+          ? t.vorschau
           : text.trim()
-            ? 'Die Leitung prüft, was schon da ist, und schlägt eine passende Änderung vor. Bis zu deiner Zustimmung liest sie nur.'
-            : 'Ohne Eingabe zeigt die Leitung den Stand und aktualisiert freigegebene Messungen und Ansichten.'}</Text>
-        <Text muted size="sm">SysEng formuliert die Anforderungen. Eine zweite Rolle prüft sie gegen deine Absicht. Hier startest du nur die Leitung.</Text>
-        <Select label="Leitung" value={read(agent)} onChange={v => set(agent, v)}
-          options={[{ value: '-', label: 'Agent wählen …' }, ...leitungen.map(([value, label]) => ({ value, label }))]} />
-        <Text size="sm">Leitung schon aktiv? Nutze deren Sitzung. Wähle sonst einen eingerichteten, erlaubten Agenten. Beim Start erhält er deine Eingabe und Projektzugriff. Dabei können Daten an den Anbieter gehen und Kosten entstehen.</Text>
+            ? t.aenderung
+            : t.ohneEingabe}</Text>
+        <Text muted size="sm">{t.rollen}</Text>
+        <Select label={t.leitung} value={read(agent)} onChange={v => set(agent, v)}
+          options={[{ value: '-', label: t.agent }, ...leitungen.map(([value, label]) => ({ value, label }))]} />
+        <Text size="sm">{t.zugriff}</Text>
         <Button icon="bot" variant="solid" tone="accent" disabled={!name || !!fehler} onPress={starten}>
-          {name ? 'Mit ' + name + ' starten' : 'Sitzung starten'}
+          {name ? t.mitAgent(name) : t.start}
         </Button>
-        <Button variant="ghost" onPress={zurueck}>Abbrechen</Button>
+        <Button variant="ghost" onPress={zurueck}>{t.abbrechen}</Button>
       </Stack>
     )
   }
-  const [titel, text] = hinweis[s.status]
+  const titel = t[s.status]
+  const text = t[`${s.status}Info`]
   return (
     <Stack gap="md">
       <Callout title={titel} tone={s.status === 'gestartet' ? 'success' : 'warning'}><Text>{text}</Text></Callout>
       {s.status === 'unklar' && !!read(absicht) && (
-        <Textarea label="Meine Absicht vor dem Neuladen kopieren" rows={3} value={read(absicht)} />
+        <Textarea label={t.kopieren} rows={3} value={read(absicht)} />
       )}
-      <Button icon="refresh" onPress={() => laden()}>Neu laden</Button>
+      <Button icon="refresh" onPress={() => laden()}>{t.laden}</Button>
     </Stack>
   )
 }
 
 function willkommen() {
+  const t = texte()
   return (
     <Stack gap="md">
       <Row justify="between" align="center" wrap>
-        <Heading>Dein Projekt</Heading>
-        <IconButton label="Neu laden" icon="refresh" variant="ghost" onPress={() => laden()} />
+        <Heading>{t.titel}</Heading>
+        <IconButton label={t.laden} icon="refresh" variant="ghost" onPress={() => laden()} />
       </Row>
       <Box background="card" border radius="md" padding="md" gap="sm">
-        <Text weight="semibold">Zum ersten Mal hier?</Text>
-        <Text>Teste die Verteilung mit einem Beispiel. Ohne KI, ohne Änderungen am Projekt.</Text>
-        <Button icon="play" variant="solid" tone="accent" onPress={ausprobieren}>Ausprobieren</Button>
+        <Text weight="semibold">{t.willkommen}</Text>
+        <Text>{t.ausprobierenInfo}</Text>
+        <Button icon="play" variant="solid" tone="accent" onPress={ausprobieren}>{t.ausprobieren}</Button>
       </Box>
-      <Button icon="rocket" variant="outline" onPress={() => vorbereiten('einrichten')}>Projekt einrichten</Button>
-      <Text muted size="sm">Die Leitung empfiehlt dir einen ersten Schritt und erklärt kurz, warum er sich lohnt.</Text>
-      <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>Weiterarbeiten</Button>
-      <Text muted size="sm">Auch für Projekte, die andere begonnen haben. Gib deine Absicht mit oder rufe den Stand ab.</Text>
+      <Button icon="rocket" variant="outline" onPress={() => vorbereiten('einrichten')}>{t.einrichten}</Button>
+      <Text muted size="sm">{t.einrichtenInfo}</Text>
+      <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>{t.stand}</Button>
+      <Text muted size="sm">{t.standInfo}</Text>
     </Stack>
   )
 }
@@ -228,60 +240,58 @@ export function setup(ctx: PanelContext) {
   return () => { folge++; clearTimeout(frist) }
 }
 
-const meldung = {
-  fokus: ['Arbeitsbereich auswählen', 'Öffne das lokale Projekt in Orca. Ohne eindeutige Kennung bleibt die Übersicht leer.'],
-  fehlt: ['Noch kein Lagebild', 'Lass die Leitung im aktiven Arbeitsbereich nach „stand“ das Paketwerkzeug lage.py ausführen. Lade die Ansicht danach neu.'],
-  fremd: ['Zuordnung stimmt nicht', 'Die Datei gehört zu einem anderen Arbeitsbereich. Lass die Leitung lage.py im aktiven Projekt erneut ausführen.'],
-  fehler: ['Lagebild nicht lesbar', 'Prüfe, ob der Worker verfügbar ist. Lass die Leitung mit lage.py eine gültige Datei für dieses Projekt erzeugen.']
-}
-
 function zeitpunkt(ms: number) {
-  return new Date(ms).toLocaleString('de-DE', {
+  return new Date(ms).toLocaleString(format(), {
     day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
   })
 }
 
 function wert(n: number | null, einheit: string) {
-  return n === null ? 'offen' : n.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' ' + einheit
+  if (n === null) return texte().offen
+  const abstand = einheit === '%' && sprache() === 'en' ? '' : ' '
+  return n.toLocaleString(format(), { maximumFractionDigits: 2 }) + abstand + einheit
 }
 
 function kapazitaet(b: Budget, i: number) {
+  const t = texte()
+  const sperre = sprache() === 'en' ? b.sperre_en ?? b.sperre : b.sperre
   const fehlt = [
-    b.aktiv === null && 'Aktive Sitzungen zählen.',
-    (b.woche === null || b.reserve === null || b.frei === null) && 'Wochenkontingent und Laufzeit prüfen.',
-    b.kurz === null && 'Kurzfenster prüfen.',
-    b.tragfaehig === null && 'Für die Tragfähigkeit Messreihe prüfen.'
+    b.aktiv === null && t.zaehlen,
+    (b.woche === null || b.reserve === null || b.frei === null) && t.kontingent,
+    b.kurz === null && t.kurzfenster,
+    b.tragfaehig === null && t.messreihe
   ].filter(Boolean).join(' ')
   return (
     <Stack key={String(i)} gap="xs">
       <Row justify="between" align="center" wrap>
-        <Text weight="semibold">{b.name} <Text muted>· {b.aktiv === null ? 'Last offen' : b.aktiv + ' aktiv'}</Text></Text>
-        <Badge tone={b.sperre ? 'danger' : (b.frei ?? 0) > 0 ? 'success' : 'neutral'}>
-          {b.frei === null ? 'Rest offen' : wert(b.frei, 'Pkt.') + ' frei'}
+        <Text weight="semibold">{b.name} <Text muted>· {b.aktiv === null ? t.lastOffen : b.aktiv.toLocaleString(format()) + ' ' + t.aktivZahl}</Text></Text>
+        <Badge tone={sperre ? 'danger' : (b.frei ?? 0) > 0 ? 'success' : 'neutral'}>
+          {b.frei === null ? t.restOffen : wert(b.frei, t.punkte) + ' ' + t.frei}
         </Badge>
       </Row>
-      {b.sperre && <Text tone="danger">Gesperrt · {b.sperre}</Text>}
+      {sperre && <Text tone="danger">{t.gesperrt} · {sperre}</Text>}
       <Text muted size="xs">
-        {['Woche ' + wert(b.woche, '%'), 'Kurz ' + wert(b.kurz, '%'), 'Reserve ' + wert(b.reserve, 'Pkt.')].join(' · ')}
+        {[t.woche + ' ' + wert(b.woche, '%'), t.kurz + ' ' + wert(b.kurz, '%'), t.reserve + ' ' + wert(b.reserve, t.punkte)].join(' · ')}
       </Text>
-      <Text size="sm">Tragfähigkeit · {wert(b.tragfaehig, b.tragfaehig === 1 ? 'Sitzung' : 'Sitzungen')}</Text>
+      <Text size="sm">{t.tragfaehig} · {wert(b.tragfaehig, b.tragfaehig === 1 ? t.sitzung : t.sitzungen)}</Text>
       {fehlt && <Text muted size="xs">{fehlt}</Text>}
     </Stack>
   )
 }
 
-const status: Record<string, string> = {
-  ready: 'Bereit', dispatched: 'Vergeben', pending: 'Wartet', blocked: 'Blockiert',
-  failed: 'Fehlgeschlagen', completed: 'Erledigt'
-}
 function auftrag(a: Auftrag, i: number) {
+  const t = texte()
+  const status: Record<string, string> = {
+    ready: t.ready, dispatched: t.dispatched, pending: t.pending,
+    blocked: t.blocked, failed: t.failed, completed: t.completed
+  }
   const kritisch = a.zustand === 'blocked' || a.zustand === 'failed'
   return (
     <Stack key={String(i)} gap="xs">
       <Text weight="medium">{a.titel}</Text>
       <Text size="sm" tone={kritisch ? 'warning' : 'neutral'} muted={!kritisch}>
-        {Object.hasOwn(status, a.zustand) ? status[a.zustand] : 'Status offen'}
-        {a.frei === false && a.zustand === 'ready' ? ' · nicht frei' : ''}
+        {Object.hasOwn(status, a.zustand) ? status[a.zustand] : t.statusOffen}
+        {a.frei === false && a.zustand === 'ready' ? ' · ' + t.nichtFrei : ''}
         {a.besetzung ? ' · ' + a.besetzung : ''}
       </Text>
     </Stack>
@@ -318,29 +328,31 @@ function kandidaten(alle: Auftrag[]) {
 }
 
 function bezeichnung(a: Auftrag, kurz = false) {
-  const titel = kurz ? kurztitel(a) : '„' + a.titel + '“'
+  const titel = kurz ? kurztitel(a) : texte().zitat(a.titel)
   return a.bezug ? '[' + a.bezug + '] ' + titel : titel
 }
 
 function abgleich(status: Lage['abgleich'], veraltet: boolean) {
-  const [titel, text] = fachstand[status ?? 'unbekannt']
+  const t = texte()
+  const [titel, text] = t.fachstand[status ?? 'unbekannt']
   return (
     <Stack gap="xs">
       <Row justify="between" align="center" wrap>
-        <Text weight="semibold">Absicht und Anforderungen</Text>
+        <Text weight="semibold">{t.abgleich}</Text>
         <Badge tone={veraltet ? 'neutral' : status === 'passt' ? 'success' : 'warning'}>
-          {veraltet ? 'Stand erneuern' : titel}
+          {veraltet ? t.erneuern : titel}
         </Badge>
       </Row>
-      <Text size="sm" muted>{veraltet ? 'Das Lagebild ist nicht aktuell.' : text}</Text>
+      <Text size="sm" muted>{veraltet ? t.veraltet : text}</Text>
     </Stack>
   )
 }
 
 function vergabe(d: Lage, auswahl: ReturnType<typeof kandidaten>, warnung: string, demo = false) {
+  const t = texte()
   if (warnung) return (
     <Callout tone="warning" title={warnung} icon="warning">
-      <Text>Lagebild erneuern und neu laden. Bis dahin bleiben Empfehlung und Vorschlag aus.</Text>
+      <Text>{t.warnung}</Text>
     </Callout>
   )
   const { wahlbar, mehrdeutig, mitBezug } = auswahl
@@ -348,100 +360,112 @@ function vergabe(d: Lage, auswahl: ReturnType<typeof kandidaten>, warnung: strin
   const ziel = wahlbar[Number(wert)]
   const markiert = d.auftraege?.filter(a => a.auswahl) ?? []
   const empfohlen = markiert.length === 1 && wahlbar.includes(markiert[0]) ? markiert[0] : undefined
+  const englisch = sprache() === 'en' && d.empfehlung_en !== undefined
   const rat = empfohlen && (!ziel || ziel === empfohlen)
-    ? d.empfehlung || 'Keine Empfehlung hinterlegt.'
-    : 'Für diese Aufgabe zuerst geeignete Rollen und Reserven prüfen.'
+    ? (englisch ? d.empfehlung_en : d.empfehlung) || t.leer
+    : t.eignung
   // Der kopierbare Vorschlag nennt die Aufgabe bereits mit ihrem eindeutigen Bezug.
-  const anfang = ziel?.bezug ? 'Für „' + ziel.titel + '“ (' + ziel.bezug + ') ' : ''
+  const anfang = ziel?.bezug
+    ? (englisch ? 'For ' + en.zitat(ziel.titel) : 'Für ' + de.zitat(ziel.titel)) + ' (' + ziel.bezug + ') '
+    : ''
   const hinweis = anfang && rat.startsWith(anfang) ? rat.slice(anfang.length) : rat
-  const kurz = hinweis && hinweis.length <= 200 ? hinweis : 'Bitte die vollständige Empfehlung im Lagebild prüfen.'
+  const kurz = hinweis && hinweis.length <= 200 ? hinweis : t.vollstaendig
   const vorschlag = ziel && [
-    'Vorschlag für ' + bezeichnung(ziel) + ' (Stand ' + zeitpunkt(d.zeit) + ').',
-    kurz, 'Vor dem Start Eignung und Sperren neu prüfen. Vor dem betroffenen Bau den aktuellen unabhängigen Abgleich belegen.'
+    t.vorschlag + ' ' + bezeichnung(ziel) + ' (' + t.zeitKopie + ' ' + zeitpunkt(d.zeit) + ').',
+    kurz, t.startPruefen, t.nachweis
   ].join(' ')
   return (
     <Box background="card" border radius="md" padding="md" gap="sm">
-      <Heading level={2}>Nächste Vergabe</Heading>
-      {mitBezug && <Text size="sm">Gleiche Titel anhand des Bezugs in Klammern unterscheiden.</Text>}
-      {mehrdeutig && <Text tone="warning">Gleiche Titel ohne eindeutigen Bezug. Diese Aufgaben umbenennen oder Lagebild mit Bezug erneuern.</Text>}
+      <Heading level={2}>{t.vergabe}</Heading>
+      {mitBezug && <Text size="sm">{t.mitBezug}</Text>}
+      {mehrdeutig && <Text tone="warning">{t.mehrdeutig}</Text>}
       {wahlbar.length ? (
         <Stack gap="sm">
-          <Select label="Offene Aufgabe" value={wert} onChange={v => set(wahl, v)}
-            options={[{ value: '-', label: 'Aufgabe wählen …' }, ...wahlbar.map((a, i) => ({
+          <Select label={t.aufgabe} value={wert} onChange={v => set(wahl, v)}
+            options={[{ value: '-', label: t.wahl }, ...wahlbar.map((a, i) => ({
               value: String(i), label: (i + 1) + '. ' + bezeichnung(a, true)
             }))]} />
-          {!ziel && empfohlen && <Text muted size="sm">Empfehlung für {bezeichnung(empfohlen)}</Text>}
-          <Text weight="medium">{ziel || empfohlen ? rat : 'Aufgabe wählen und Eignung prüfen.'}</Text>
-          {!demo && vorschlag && <Textarea key={wert} label="Vorschlag für die Leitung" value={vorschlag} rows={6} />}
-          <Text muted size="sm">{demo ? (ziel ? 'Beispiel erfolgreich. Es wird kein Auftrag vergeben.' : 'Wähle die offene Aufgabe aus.') : vorschlag
-            ? 'Text markieren und kopieren. Es wird nichts gesendet.'
-            : 'Vor dem Start Eignung und Sperren neu prüfen.'}</Text>
+          {!ziel && empfohlen && <Text muted size="sm">{t.empfehlung} {bezeichnung(empfohlen)}</Text>}
+          <Text weight="medium">{ziel || empfohlen ? rat : t.auswaehlen}</Text>
+          {!demo && vorschlag && <Textarea key={wert} label={t.entwurf} value={vorschlag} rows={6} />}
+          <Text muted size="sm">{demo ? (ziel ? t.erfolg : t.demoWahl) : vorschlag
+            ? t.kopie
+            : t.startPruefen}</Text>
         </Stack>
-      ) : !mehrdeutig && <Text muted>Keine freie Aufgabe ist bereit. Auftragsstand prüfen.</Text>}
+      ) : !mehrdeutig && <Text muted>{t.keineAufgabe}</Text>}
     </Box>
   )
 }
 
 export default function Panel() {
+  const t = texte()
   const s = read(schritt)
   if (s) return dialog(s)
   const a = read(stand)
-  if (!a) return <Spinner label="Lagebild wird gelesen …" />
+  if (!a) return <Spinner label={t.lesen} />
   if (a.status === 'fehlt') return willkommen()
   if (a.status !== 'ok') {
-    const [titel, info] = meldung[a.status]
+    const titel = t[a.status]
+    const info = t[`${a.status}Info`]
     return (
       <EmptyState title={titel} description={info} icon={a.status === 'fehler' ? 'warning' : 'layers'}>
-        <Button icon="play" onPress={ausprobieren}>Ausprobieren</Button>
-        <Button icon="refresh" onPress={() => laden()}>Neu laden</Button>
+        <Button icon="play" onPress={ausprobieren}>{t.ausprobieren}</Button>
+        <Button icon="refresh" onPress={() => laden()}>{t.laden}</Button>
       </EmptyState>
     )
   }
   const d = a.lage
   const alter = Date.now() - d.zeit
-  const warnung = read(zukunft) || alter < 0 ? 'Stand liegt in der Zukunft'
-    : read(abgelaufen) || alter > dauer ? 'Stand älter als 15 Minuten'
-    : d.auftraege === null ? 'Auftragsdaten fehlen'
-    : d.entscheidungen === null ? 'Entscheidungsdaten fehlen' : ''
+  const warnung = read(zukunft) || alter < 0 ? t.zukunft
+    : read(abgelaufen) || alter > dauer ? t.alt
+    : d.auftraege === null ? t.auftraegeFehlen
+    : d.entscheidungen === null ? t.entscheidungenFehlen : ''
   const alle = d.auftraege ?? []
   const auswahl = kandidaten(alle)
   const { wahlbar } = auswahl
   const aktiv = alle.filter(x => x.zustand === 'dispatched')
   const rest = alle.filter(x => (warnung || !wahlbar.includes(x)) && !aktiv.includes(x))
   const fragen = d.entscheidungen
+  const hinweise = sprache() === 'en' ? d.hinweise_en ?? d.hinweise : d.hinweise
   return (
     <Stack gap="md">
       <Stack gap="xs">
         <Row align="center" justify="between">
-          <Box shrink minWidth={0}><Heading>{d.projekt}</Heading></Box>
-          <IconButton label="Neu laden" icon="refresh" variant="ghost" onPress={() => laden()} />
+          <Box shrink minWidth={0}>
+            <Text muted size="sm">{t.titel}</Text>
+            <Heading>{d.projekt}</Heading>
+          </Box>
+          <IconButton label={t.laden} icon="refresh" variant="ghost" onPress={() => laden()} />
         </Row>
-        <Text muted size="sm">Stand {zeitpunkt(d.zeit)} · <RelativeTime at={d.zeit} /></Text>
+        <Text muted size="sm">
+          {t.zeit} {zeitpunkt(d.zeit)}
+          {/^(de|en)(-|$)/i.test(env.locale) && <Text muted size="sm"> · <RelativeTime at={d.zeit} /></Text>}
+        </Text>
         {d.auftraege !== null && <Row gap="xs" wrap>
-          <Badge tone="accent">{aktiv.length} laufend</Badge>
-          {!warnung && <Badge>{wahlbar.length} wählbar</Badge>}
-          {d.erledigte !== null && <Badge>{d.erledigte} erledigt</Badge>}
+          <Badge tone="accent">{aktiv.length.toLocaleString(format())} {t.laufend}</Badge>
+          {!warnung && <Badge>{wahlbar.length.toLocaleString(format())} {t.waehlbar}</Badge>}
+          {d.erledigte !== null && <Badge>{d.erledigte.toLocaleString(format())} {t.erledigt}</Badge>}
         </Row>}
       </Stack>
       {abgleich(d.abgleich, read(zukunft) || alter < 0 || read(abgelaufen) || alter > dauer)}
-      <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>Weiterarbeiten</Button>
-      {fragen === null ? <Text tone="warning">Entscheidungsdaten fehlen.</Text>
-        : fragen.length ? <Callout tone="warning" icon="flag" title={'Zu entscheiden · ' + fragen.length}>
+      <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>{t.stand}</Button>
+      {fragen === null ? <Text tone="warning">{t.entscheidungenFehlen}.</Text>
+        : fragen.length ? <Callout tone="warning" icon="flag" title={t.entscheidungen + ' · ' + fragen.length.toLocaleString(format())}>
           {fragen.map((f, i) => <Text key={String(i)}>{fragen.length > 1 ? (i + 1) + '. ' : ''}{f}</Text>)}
-        </Callout> : <Text muted>Keine offenen Entscheidungen.</Text>}
-      {d.hinweise.map((h, i) => <Text key={'h' + i} tone="warning">{h}</Text>)}
+        </Callout> : <Text muted>{t.keineEntscheidungen}</Text>}
+      {hinweise.map((h, i) => <Text key={'h' + i} tone="warning">{h}</Text>)}
       {vergabe(d, auswahl, warnung)}
       <Stack gap="sm">
-        <Heading level={2}>Kapazität</Heading>
-        {d.budgets === null ? <Text tone="warning">Budgetdaten fehlen. Kontingente neu abfragen.</Text>
-          : d.budgets.length ? d.budgets.map(kapazitaet) : <Text muted>Keine Budgets hinterlegt.</Text>}
+        <Heading level={2}>{t.kapazitaet}</Heading>
+        {d.budgets === null ? <Text tone="warning">{t.budgetsFehlen}</Text>
+          : d.budgets.length ? d.budgets.map(kapazitaet) : <Text muted>{t.keineBudgets}</Text>}
       </Stack>
       <Separator />
       <Stack gap="sm">
-        <Heading level={2}>Laufende Aufträge</Heading>
-        {d.auftraege === null ? <Text tone="warning">Auftragsdaten fehlen.</Text>
-          : aktiv.length ? aktiv.map(auftrag) : <Text muted>Keine laufenden Aufträge.</Text>}
-        {rest.length > 0 && <Collapsible title={'Weitere Aufgaben · ' + rest.length}>
+        <Heading level={2}>{t.auftraege}</Heading>
+        {d.auftraege === null ? <Text tone="warning">{t.auftraegeFehlen}.</Text>
+          : aktiv.length ? aktiv.map(auftrag) : <Text muted>{t.keineAuftraege}</Text>}
+        {rest.length > 0 && <Collapsible title={t.weitere + ' · ' + rest.length.toLocaleString(format())}>
           {rest.map(auftrag)}
         </Collapsible>}
       </Stack>

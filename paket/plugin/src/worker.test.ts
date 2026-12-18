@@ -25,7 +25,23 @@ test('Nur die eigene reguläre Datei, Fokus zweimal prüfen, Zusatzdaten verwerf
     assert.deepEqual(await lesen(), { status: 'fehlt' })
     await writeFile(datei, JSON.stringify(daten))
     assert.deepEqual(await lesen(), { status: 'ok', fokus, lage: beispiel })
-    const ansicht = await mount(panel, { host })
+    const erweitert = {
+      empfehlung_en: 'Prefer Blau.', hinweise_en: ['Missing measurement.'],
+      budgets: [{ ...beispiel.budgets![0], sperre_en: null }, { ...beispiel.budgets![1], sperre_en: 'Awaiting approval' }]
+    }
+    await writeFile(datei, JSON.stringify({ ...daten, ...erweitert, empfehlung_en: 'Prefer\tBlau.', zusatz_en: 'hidden' }))
+    assert.deepEqual(await lesen(), { status: 'ok', fokus, lage: { ...beispiel, ...erweitert } })
+    for (const falsch of [
+      { empfehlung_en: null }, { empfehlung_en: 7 }, { empfehlung_en: 'x'.repeat(4097) },
+      { hinweise_en: null }, { hinweise_en: 'Text' }, { hinweise_en: [false] }, { hinweise_en: Array(41).fill('x') },
+      { hinweise_en: ['x'.repeat(1025)] },
+      ...[7, '', 'x'.repeat(1025)].map(sperre_en => ({ budgets: [{ ...beispiel.budgets![0], sperre_en }] }))
+    ]) {
+      await writeFile(datei, JSON.stringify({ ...daten, ...falsch }))
+      assert.deepEqual(await lesen(), { status: 'fehler' })
+    }
+    await writeFile(datei, JSON.stringify(daten))
+    const ansicht = await mount(panel, { locale: 'de', host })
     try {
       assert.ok(ansicht.find({ text: 'Atelier' }))
       await ansicht.select({ label: 'Offene Aufgabe' }, '1')

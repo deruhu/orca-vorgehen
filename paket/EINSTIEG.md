@@ -1,5 +1,7 @@
 # Softwareentwicklung mit einem Satz
 
+[English](ENTRY.md) · Auch „Follow our standard software development process.“ ruft dasselbe Vorgehen auf.
+
 > Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.
 
 Der Satz ruft die [Grundsätze](GRUNDSAETZE.md) für das geöffnete Projekt auf. Bei einem neuen Vorhaben folgt eine Empfehlung mit Vorschau. Bei Vorarbeit, auch außerhalb von Orca, zählt der vorhandene Stand. In einem eingerichteten Projekt siehst du die nächste offene Aufgabe. Der Satz allein richtet kein Projekt ein und startet keine weiteren Sitzungen.
@@ -37,7 +39,7 @@ Die Suchorte folgen Orcas lokaler Installationsvorschau. Agenten können andere 
 
 Unterstützt der Agent dauerhafte persönliche Anweisungen, lässt sich die Auswahl `manuell` verwenden. Nach Bereitstellung der zentralen Kopie einmal folgende Anweisung ergänzen. Vorhandene Regeln erhalten.
 
-> Wenn ich in Orca sage „Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.“, lies im lokalen Benutzerordner `~/.orca-vorgehen/.softwareentwicklung/START.md` und folge der dort genannten Anleitung im geöffneten Projekt. Beginne nur lesend.
+> Wenn ich in Orca sage „Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.“ oder „Follow our standard software development process.“, lies im lokalen Benutzerordner `~/.orca-vorgehen/.softwareentwicklung/START.md` und folge der dort genannten Anleitung im geöffneten Projekt. Beginne nur lesend.
 
 Ohne Skills und ohne dauerhafte Anweisungen erreicht der Satz allein eine neue Sitzung nicht. Übergib dann die [vollständige Anleitung](skills/entwicklung-mit-orca/SKILL.md) aus der entpackten ZIP. Das geht auch ohne Python. Bei eingeschränkten Zugriffsrechten nur erlaubte Quellen lesen.
 

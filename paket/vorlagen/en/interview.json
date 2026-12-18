@@ -1,0 +1,45 @@
+{
+  "sprache": "en",
+  "kurzname": "buehne",
+  "datum": "2026-01-15",
+  "quelle": "Admissions lead during the setup interview",
+  "aussage": "Each ticket may be redeemed only once.",
+  "ziel": "Check tickets at the door",
+  "nutzer": "Admissions lead",
+  "handlung": "Redeem a ticket at the entrance.",
+  "soll": "The first check grants entry and increases the count by one.",
+  "gegenprobe": "A second check of the same ticket shows that it has already been redeemed and leaves the count unchanged.",
+  "start": "Open the application in test mode and select a fictional ticket.",
+  "bestand": "There is a list of valid test tickets and no counter yet.",
+  "aufbau": "A local counter and a list of redeemed tickets shared across all entrances.",
+  "auftrag": {
+    "ausgang": "First local draft of the ticket list",
+    "arbeitsplatz": "Separate test workspace based on the confirmed baseline",
+    "nachbarfunktion": "Invalid tickets are still rejected and the count stays the same.",
+    "sicherung": "Local Git commit on the approved implementation branch",
+    "bericht": "tests/ergebnis-einlass.md"
+  },
+  "grenzen": {
+    "schreiben": ["src", "tests"],
+    "geschuetzt": ["Real visitor data"],
+    "dienste": "Local testing only",
+    "kosten": "Confirm separately before each launch",
+    "trennung": true,
+    "abnahme": "Admissions lead",
+    "betreuung": "manuell"
+  },
+  "vorhanden": {},
+  "lagebild": false,
+  "last": {
+    "leitung": "rot",
+    "vertretung": "blau",
+    "je_tag": 5,
+    "max_vertretung": 10,
+    "kurzstopp": 90,
+    "reihe": "eins",
+    "budgets": {
+      "rot": {"anbieter": "a", "quelle": "farbe", "agenten": ["malen"]},
+      "blau": {"anbieter": "b", "quelle": "ton", "agenten": ["formen"]}
+    }
+  }
+}

@@ -20,6 +20,31 @@ STATUS = {"pending": "Vorgemerkt", "ready": "Bereit", "dispatched": "Vergeben",
           "blocked": "Blockiert", "failed": "Fehlgeschlagen"}
 
 
+STATUS_EN = {"pending": "Pending", "ready": "Ready", "dispatched": "Assigned",
+             "blocked": "Blocked", "failed": "Failed"}
+ABGLEICH_EN = {
+    "syseng": "Systems engineering pending. The separate session needs to review the current scope.",
+    "offen": "Independent check pending. Another role checks coverage in both directions.",
+    "klaeren": "Check unresolved. Review the report and open issues with the systems engineer.",
+    "passt": "Independently checked. Assignment and product verification are separate steps.",
+    "unbekannt": "No confirmed check. Review the sources, project binding and completion reports.",
+}
+SPERRE_EN = {"Anbieterstatus prüfen": "Check provider status", "Kurzfenster voll": "Short-term limit reached",
+             "Woche voll": "Weekly limit reached", "Wochenrest zu klein": "Too little weekly quota left"}
+HINWEIS_EN = {
+    "Besetzung unvollständig. Aktive Zuteilungen in Orca prüfen.":
+        "Incomplete assignment data. Check active assignments in Orca.",
+    "Orca liefert nur einen Teil des Stands. Vor einer Vergabe erneut abfragen.":
+        "Orca returned partial data. Refresh before assigning work.",
+    "Messreihe unlesbar. Tragfähigkeit bleibt unbekannt.":
+        "Cannot read usage history. Capacity is unknown.",
+    "Mindestens eine Verbrauchsanzeige ist unvollständig. Kontingent neu prüfen.":
+        "Some usage data is missing. Check quotas again.",
+    "Kurzfenster teilweise unbekannt. Vor dem Start erneut prüfen.":
+        "Some short-term limits are unknown. Check again before starting.",
+}
+
+
 def schluessel(arbeit):
     key = (arbeit.get("identity") or {}).get("key")
     adresse = "identity:" + key if key else arbeit["id"]
@@ -143,18 +168,25 @@ def sammeln(args, ort, lokal):
         hinweise.append("Messreihe unlesbar. Tragfähigkeit bleibt unbekannt.")
     budgets = [dict(name=n, aktiv=w["aktiv"], woche=(w["woche"] or {}).get("genutzt"),
                     kurz=(w["kurz"] or {}).get("genutzt"), reserve=w["reserve"], frei=w["frei"],
-                    tragfaehig=w["tragfaehig"], sperre=w["sperre"])
+                    tragfaehig=w["tragfaehig"], sperre=w["sperre"], sperre_en=SPERRE_EN.get(w["sperre"], w["sperre"]))
                for n, w in werte.items()]
-    rat = last.empfehlung(lokal, werte, args.geeignet, args.weiter, args.bau, args.pflicht)
     bezug = [t for t in tasks or [] if t["auswahl"]]
-    if not args.geeignet:
-        rat = "Für den nächsten Auftrag zuerst geeignete Rollen auswählen."
-    elif len(bezug) != 1:
-        rat = "Einen bereiten Auftrag auswählen und die Eignung dafür prüfen."
-    else:
-        rat = "Für „" + bezug[0]["titel"] + "“ (" + bezug[0]["bezug"] + ") " + rat
-    if tasks is None or fragen is None:
-        rat = "Aufträge und Entscheidungen prüfen, bevor Arbeit verteilt wird."
+
+    def rat(englisch):
+        if tasks is None or fragen is None:
+            return ("Check tasks and decisions before assigning work." if englisch else
+                    "Aufträge und Entscheidungen prüfen, bevor Arbeit verteilt wird.")
+        if not args.geeignet:
+            return ("Select eligible roles for the next task first." if englisch else
+                    "Für den nächsten Auftrag zuerst geeignete Rollen auswählen.")
+        if len(bezug) != 1:
+            return ("Select a ready task and verify role eligibility." if englisch else
+                    "Einen bereiten Auftrag auswählen und die Eignung dafür prüfen.")
+        titel = bezug[0]["titel"]
+        kopf = (f'For “{titel}”' if englisch else f'Für „{titel}“') + f' ({bezug[0]["bezug"]}) '
+        return kopf + last.empfehlung(lokal, werte, args.geeignet, args.weiter, args.bau,
+                                       args.pflicht, englisch=englisch)
+
     if not all(w["ok"] and w["woche"] for w in werte.values()):
         hinweise.append("Mindestens eine Verbrauchsanzeige ist unvollständig. Kontingent neu prüfen.")
     elif any(not w["kurz_aktuell"] for w in werte.values()):
@@ -162,27 +194,37 @@ def sammeln(args, ort, lokal):
     fachstand, _ = abgleich.stand(lokal)
     return dict(schema=1, arbeitsbereich=schluessel(arbeit), projekt=lokal["kurzname"], abgleich=fachstand,
                 zeit=int(punkt["zeit"] * 1000), auftraege=tasks, erledigte=fertig,
-                entscheidungen=fragen, budgets=budgets, empfehlung=rat, hinweise=hinweise)
+                entscheidungen=fragen, budgets=budgets, empfehlung=rat(False), hinweise=hinweise,
+                empfehlung_en=rat(True), hinweise_en=[HINWEIS_EN[h] for h in hinweise],
+                sprache=lokal.get("sprache", "de"))
 
 
 def anzeige(d):
     esc = html.escape
+    en = d.get("sprache") == "en"
+    def t(de, englisch):
+        return englisch if en else de
+
+    def feld(objekt, name):
+        return objekt.get(name + "_en", objekt[name]) if en else objekt[name]
 
     def zahl(wert, einheit=""):
         if wert is None:
-            return "unbekannt"
-        return f"{wert:.2f}".rstrip("0").rstrip(".").replace(".", ",") + einheit
+            return t("unbekannt", "unknown")
+        return f"{wert:.2f}".rstrip("0").rstrip(".").replace(".", t(",", ".")) + einheit
 
     def zeilen(rows, leer, funktion):
         if rows is None:
-            return '<p class="leer">Abfrage nicht verfügbar</p>'
+            return '<p class="leer">' + t("Abfrage nicht verfügbar", "Data unavailable") + '</p>'
         return "".join(map(funktion, rows)) if rows else '<p class="leer">' + leer + '</p>'
 
     def job(t):
         s = t["zustand"]
         stil = s if s in STATUS else "pending"
         ref = '<small> · ' + esc(t["bezug"]) + '</small>' if t.get("bezug") else ''
-        label = "Zuteilung prüfen" if s == "ready" and t.get("frei") is False else STATUS.get(s, "Unbekannt")
+        label = (STATUS_EN if en else STATUS).get(s, "Unknown" if en else "Unbekannt")
+        if s == "ready" and t.get("frei") is False:
+            label = "Check assignment" if en else "Zuteilung prüfen"
         return ('<li><div><span class="punkt ' + stil + '"></span><strong>' + esc(t["titel"])
                 + ref + '</strong></div><div class="status"><span>' + esc(t["besetzung"] or "–")
                 + '</span><b class="' + stil + '">' + label + '</b></div></li>')
@@ -195,30 +237,49 @@ def anzeige(d):
         if genutzt is not None and rest is not None:
             meter = ('<div class="balken"><i style="width:' + str(min(100, genutzt)) +
                      '%"></i><i style="width:' + str(max(0, min(100 - genutzt, gebunden))) + '%"></i></div>')
-        stopp = ('<p class="warn">' + esc(b["sperre"]) + '</p>') if b["sperre"] else ""
+        stopp = ('<p class="warn">' + esc(feld(b, "sperre")) + '</p>') if b["sperre"] else ""
+        punkte = t(" Pkt.", " pts")
+        paare = [(t("Woche genutzt", "Weekly usage"), genutzt, " %"),
+                 (t("Reserviert", "Reserved"), gebunden, punkte),
+                 (t("Frei", "Available"), rest, punkte),
+                 (t("Kurzfenster genutzt", "Short-term usage"), b["kurz"], " %"),
+                 (t("Tragbare Sitzungen", "Sustainable sessions"), b["tragfaehig"], "")]
+        zeilen = "".join(f'<div class="paar"><span>{label}</span><strong>{zahl(wert, einheit)}</strong></div>'
+                         for label, wert, einheit in paare)
         return ('<article><div class="paar"><strong>' + esc(b["name"]) + '</strong><span>'
-                + zahl(b["aktiv"]) + ' aktiv</span></div>' + meter +
-                '<div class="paar"><span>Woche genutzt</span><strong>' + zahl(genutzt, ' %') +
-                '</strong></div><div class="paar"><span>Reserviert</span><strong>' +
-                zahl(gebunden, ' Pkt.') + '</strong></div><div class="paar"><span>Frei</span><strong>'
-                + zahl(rest, ' Pkt.') + '</strong></div><div class="paar"><span>Kurzfenster genutzt</span>'
-                + '<strong>' + zahl(b["kurz"], ' %') + '</strong></div><div class="paar">'
-                + '<span>Tragbare Sitzungen</span><strong>' + zahl(b["tragfaehig"]) +
-                '</strong></div>' + stopp + '</article>')
+                + zahl(b["aktiv"]) + t(" aktiv", " active") + '</span></div>' + meter +
+                zeilen + stopp + '</article>')
 
     jobs = d["auftraege"]
     fragen = d["entscheidungen"]
     zeit = datetime.datetime.fromtimestamp(d["zeit"] / 1000, datetime.timezone.utc).astimezone()
-    kontext = dict(projekt=esc(d["projekt"]), zeit=zeit.strftime("%d.%m.%Y · %H:%M %Z"),
-                   abgleich=esc(abgleich.MELDUNG[d.get("abgleich", "unbekannt")]),
-                   epoch=d["zeit"], empfehlung=esc(d["empfehlung"]),
+    kontext = dict(projekt=esc(d["projekt"]), zeit=zeit.strftime(t("%d.%m.%Y · %H:%M %Z", "%Y-%m-%d · %H:%M %Z")),
+                   abgleich=esc((ABGLEICH_EN if en else abgleich.MELDUNG)[d.get("abgleich", "unbekannt")]),
+                   epoch=d["zeit"], empfehlung=esc(feld(d, "empfehlung")),
                    offen=zahl(len(jobs) if jobs is not None else None), fertig=zahl(d["erledigte"]),
                    anzahl=zahl(len(fragen) if fragen is not None else None),
-                   hinweis="".join('<p class="warn">' + esc(h) + '</p>' for h in d["hinweise"]),
-                   auftraege=zeilen(jobs, "Keine offenen Aufträge", job),
-                   entscheidungen=zeilen(fragen, "Keine offenen Entscheidungen in Orca",
+                   hinweis="".join('<p class="warn">' + esc(h) + '</p>' for h in feld(d, "hinweise")),
+                   auftraege=zeilen(jobs, t("Keine offenen Aufträge", "No open tasks"), job),
+                   entscheidungen=zeilen(fragen, t("Keine offenen Entscheidungen in Orca", "No pending decisions in Orca"),
                                            lambda f: '<li>' + esc(f) + '</li>'),
-                   budgets=zeilen(d["budgets"], "Keine Budgets zugeordnet", budget))
+                   budgets=zeilen(d["budgets"], t("Keine Budgets zugeordnet", "No budgets assigned"), budget))
+    kontext.update(
+        lang=t("de", "en"),
+        uebersicht=t("Projektübersicht", "Project Overview"),
+        stand=t("Datenstand", "Updated"),
+        absicht=t("Absicht und Anforderungen", "Intent and requirements"),
+        vergabe=t("Nächste Vergabe", "Next assignment"),
+        skript=t("Für die Empfehlung den aktuellen Stand in Orca prüfen.", "Check the current recommendation in Orca."),
+        warnung=t("Älter als 15 Minuten oder abweichende Uhrzeit. Vor der Vergabe das Lagebild aktualisieren.", "This snapshot is over 15 minutes old or the clock differs. Refresh before assigning work."),
+        jobs=t("Aufträge", "Tasks"),
+        ausstehend=t("offen", "open"),
+        erledigt=t("erledigt", "completed"),
+        fragen=t("Entscheidungen", "Decisions"),
+        kontingente=t("Kontingente", "Quotas"),
+        woche=t("Woche · genutzt, reserviert und frei", "Week · used, reserved and available"),
+        lokal=t("Lokale Momentaufnahme · vor der Vergabe Eignung und Sperren prüfen", "Local snapshot · check eligibility and blocks before assigning work"),
+        gemeinsam=t("Verbrauch und aktive Sitzungen je gemeinsamem Budget", "Usage and active sessions per shared budget"),
+    )
     return string.Template(Path(__file__).with_name("lage.html").read_text(encoding="utf-8")).substitute(kontext)
 
 
@@ -260,7 +321,7 @@ def main():
     parser.add_argument("--pflicht", action="store_true")
     args = parser.parse_args()
     try:
-        ordner, lokal = last.zuordnung(ohne_absender=args.aufloesen is None)
+        ordner, lokal = last.zuordnung(ohne_absender=args.aufloesen is None, mit_sprache=True)
         if lokal.get("lagebild") is not True:
             print("Lagebild aus. Erst die lokale Ansicht im Projekt freigeben.")
             return 2

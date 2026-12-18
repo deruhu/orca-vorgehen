@@ -1,6 +1,6 @@
 import { assert, mockHost, mount, test } from 'orca/testing'
 import * as panel from './panel'
-import { beispiel, bisher, fokus, gleich, ohneBezug, kontext, results } from './panel.check.ts'
+import { beispiel, bisher, buecher, fokus, gleich, ohneBezug, kontext, results } from './panel.check.ts'
 import type { Antwort } from './protokoll'
 
 const daten: Antwort = { status: 'ok', fokus, lage: beispiel }
@@ -10,7 +10,7 @@ const auswahl = { label: 'Offene Aufgabe' }
 for (const theme of ['light', 'dark'] as const) {
   test(theme + ' · nur freie, bereite Aufgaben zur Wahl', async () => {
     const host = mockHost({ results, requests: { 'lage.lesen': daten } })
-    const v = await mount(panel, { host, theme })
+    const v = await mount(panel, { locale: 'de', host, theme })
     try {
       assert.deepEqual(v.warnings, [])
       assert.ok(v.find({ text: 'Druckformat festlegen' }))
@@ -45,7 +45,7 @@ for (const theme of ['light', 'dark'] as const) {
 
 test('Wechsel und Fokusverlust löschen Auswahl und Daten, auch bei alter Antwort', async () => {
   const host = mockHost({ results, requests: { 'lage.lesen': daten } })
-  const v = await mount(panel, { host })
+  const v = await mount(panel, { locale: 'de', host })
   try {
     await v.select(auswahl, '0')
     const neu = { ...kontext, workspaceId: 'identity:stift' }
@@ -61,7 +61,7 @@ test('Wechsel und Fokusverlust löschen Auswahl und Daten, auch bei alter Antwor
 
 test('Keine Kennung, keine Ansicht', async () => {
   const host = mockHost({ results: { 'workspace.readContext': null }, requests: { 'lage.lesen': daten } })
-  const v = await mount(panel, { host })
+  const v = await mount(panel, { locale: 'de', host })
   try {
     assert.ok(v.find({ label: 'Arbeitsbereich auswählen' }))
     assert.equal(v.find(auswahl), null)
@@ -74,7 +74,7 @@ test('Fachstand aus dem Lagebild, auch ohne Nachweis in älteren Ansichten', asy
     ['passt', 'Unabhängig abgeglichen']] as const) {
     const lage = abgleich ? { ...beispiel, abgleich } : bisher
     const host = mockHost({ results, requests: { 'lage.lesen': { ...daten, lage } } })
-    const v = await mount(panel, { host })
+    const v = await mount(panel, { locale: 'de', host })
     try {
       assert.ok(JSON.stringify(v.tree()).includes(titel), titel)
       assert.equal(JSON.stringify(v.tree()).includes('Unabhängig abgeglichen'), abgleich === 'passt')
@@ -93,7 +93,7 @@ test('Der kopierbare Vorschlag erhält die Warnung auch bei langem Auftragsnamen
   assert.ok(empfehlung.length > 200 && text.length <= 200)
   const lage = { ...beispiel, empfehlung, auftraege: [{ ...beispiel.auftraege![2], titel, bezug }] }
   const host = mockHost({ results, requests: { 'lage.lesen': { ...daten, lage } } })
-  const v = await mount(panel, { host })
+  const v = await mount(panel, { locale: 'de', host })
   try {
     await v.select(auswahl, '0')
     const entwurf = String(v.valueOf(feld))
@@ -106,7 +106,7 @@ for (const minuten of [-16, 5]) {
   test('Zeitabweichung ' + minuten + ' Minuten unterdrückt Empfehlung und Entwurf', async () => {
     const lage = { ...beispiel, zeit: Date.now() + minuten * 60000 }
     const host = mockHost({ results, requests: { 'lage.lesen': { ...daten, lage } } })
-    const v = await mount(panel, { host })
+    const v = await mount(panel, { locale: 'de', host })
     try {
       assert.ok(v.find({ label: minuten < 0 ? /älter als 15/ : /Zukunft/ }))
       assert.equal(v.find(auswahl), null)
@@ -132,7 +132,7 @@ test('Späte Antwort eines früheren Abrufs bleibt auch nach Rückkehr verworfen
     }
     return daten
   } } })
-  const v = await mount(panel, { host })
+  const v = await mount(panel, { locale: 'de', host })
   try {
     const erster = v.press({ label: 'Neu laden' })
     await start
@@ -150,7 +150,7 @@ test('Späte Antwort eines früheren Abrufs bleibt auch nach Rückkehr verworfen
 test('Bezug unterscheidet Titel und bindet die Empfehlung an genau eine Aufgabe', async () => {
   const lage = { ...beispiel, auftraege: gleich }
   const host = mockHost({ results, requests: { 'lage.lesen': { ...daten, lage } } })
-  const v = await mount(panel, { host })
+  const v = await mount(panel, { locale: 'de', host })
   try {
     assert.deepEqual(v.find(auswahl)?.props.options, [
       { value: '-', label: 'Aufgabe wählen …' },
@@ -178,7 +178,7 @@ for (const [art, paar] of [
   test('Gleiche Titel bleiben gesperrt, andere wählbar · ' + art, async () => {
     const lage = { ...beispiel, auftraege: [...paar, { titel: 'Binden', zustand: 'ready', besetzung: null }] }
     const host = mockHost({ results, requests: { 'lage.lesen': { ...daten, lage } } })
-    const v = await mount(panel, { host })
+    const v = await mount(panel, { locale: 'de', host })
     try {
       assert.ok(JSON.stringify(v.tree()).includes('ohne eindeutigen Bezug'))
       assert.ok(!JSON.stringify(v.tree()).includes(beispiel.empfehlung))
@@ -195,7 +195,7 @@ for (const [art, paar] of [
 test('Wechsel zwischen Projekten und Neuladen verwerfen Auswahl, Bezug und Rat', async () => {
   let aktuell = { ...daten, lage: { ...beispiel, auftraege: gleich } } as Antwort
   const host = mockHost({ results, requests: { 'lage.lesen': () => aktuell } })
-  const v = await mount(panel, { host })
+  const v = await mount(panel, { locale: 'de', host })
   try {
     await v.select(auswahl, '1')
     await v.emit('workspace.changed', { context: kontext })
@@ -235,7 +235,7 @@ test('Wechsel zwischen Projekten und Neuladen verwerfen Auswahl, Bezug und Rat',
 
 test('Nach genau 15 Minuten bleibt die Wahl gültig, eine Millisekunde später verschwindet sie', async () => {
   const host = mockHost({ results, requests: { 'lage.lesen': daten } })
-  const v = await mount(panel, { host })
+  const v = await mount(panel, { locale: 'de', host })
   const jetzt = Date.now
   try {
     await v.select(auswahl, '1')
@@ -260,11 +260,89 @@ test('300 bereite Aufgaben mit Bezug passen in die Auswahl', async () => {
   }))
   const lage = { ...beispiel, auftraege }
   const host = mockHost({ results, requests: { 'lage.lesen': { ...daten, lage } } })
-  const v = await mount(panel, { host })
+  const v = await mount(panel, { locale: 'de', host })
   try {
     await v.select(auswahl, '299')
     assert.ok(String(v.valueOf(feld)).includes(auftraege[299].bezug))
     assert.deepEqual(v.errors, [])
     assert.deepEqual(v.warnings, [])
   } finally { await v.unmount() }
+})
+
+for (const [locale, deutsch] of [['de-AT', true], ['DE-de', true], ['en-US', false], ['en-GB', false], ['fr-FR', false]] as const) {
+  test(locale + ' · Oberfläche und Vorschlag folgen Orca, manuelle Projektdaten bleiben erhalten', async () => {
+    const lage = {
+      ...beispiel, abgleich: 'offen' as const, erledigte: 1234,
+      empfehlung_en: 'Prefer Blau.', hinweise: ['Messung fehlt.'], hinweise_en: ['Missing measurement.'],
+      budgets: [{ ...beispiel.budgets![1], sperre_en: 'Awaiting approval' }]
+    }
+    const host = mockHost({ results, requests: { 'lage.lesen': { ...daten, lage } } })
+    const v = await mount(panel, { host, locale })
+    try {
+      const baum = JSON.stringify(v.tree())
+      const format = locale === 'fr-FR' ? 'en-US' : locale
+      const de = ['Projektlage', 'Abgleich offen', 'Blau bevorzugen.', 'Messung fehlt.', 'Wartet auf Freigabe',
+        'Woche 62 %', '0,83 Sitzungen']
+      const en = ['Project Overview', 'Alignment review pending', 'Prefer Blau.', 'Missing measurement.', 'Awaiting approval',
+        'Weekly 62%', '0.83 sessions']
+      assert.ok(baum.includes(lage.erledigte.toLocaleString(format)))
+      for (const wort of deutsch ? de : en) assert.ok(baum.includes(wort), wort)
+      for (const wort of deutsch ? en : de) assert.ok(!baum.includes(wort), wort)
+      for (const wort of ['Atelier', 'Druckformat festlegen', 'Farben prüfen', 'Rot']) assert.ok(baum.includes(wort))
+      await v.select({ label: deutsch ? 'Offene Aufgabe' : 'Open task' }, '1')
+      const kopie = String(v.valueOf({ label: deutsch ? 'Vorschlag für die Leitung' : 'Proposal for the lead' }))
+      const zeit = new Date(lage.zeit).toLocaleString(format, {
+        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      })
+      assert.ok(kopie.includes(zeit))
+      assert.ok(kopie.includes(deutsch ? '„Papier wählen“' : '“Papier wählen”'))
+      assert.ok(kopie.includes(deutsch ? lage.empfehlung : lage.empfehlung_en))
+      assert.ok(kopie.includes(deutsch ? 'unabhängigen Abgleich' : 'independent alignment review'))
+      assert.deepEqual(v.errors, [])
+      assert.deepEqual(v.warnings, [])
+    } finally { await v.unmount() }
+  })
+}
+
+test('Englische Übersicht übernimmt bei altem Stand die bisherigen Texte unverändert', async () => {
+  const lage = { ...bisher, hinweise: ['Unterlagen prüfen.'] }
+  const host = mockHost({ results, requests: { 'lage.lesen': { ...daten, lage } } })
+  const v = await mount(panel, { host })
+  try {
+    const baum = JSON.stringify(v.tree())
+    for (const text of ['No review on record', 'Unterlagen prüfen.', 'Wartet auf Freigabe', beispiel.empfehlung])
+      assert.ok(baum.includes(text))
+    await v.select({ label: 'Open task' }, '1')
+    assert.ok(String(v.valueOf({ label: 'Proposal for the lead' })).includes(beispiel.empfehlung))
+  } finally { await v.unmount() }
+})
+
+test('Veraltete englische Übersicht sperrt die Empfehlung samt Kopie', async () => {
+  const lage = { ...beispiel, zeit: Date.now() - 16 * 60000, empfehlung_en: 'Prefer Blau.' }
+  const host = mockHost({ results, requests: { 'lage.lesen': { ...daten, lage } } })
+  const v = await mount(panel, { host, locale: 'en' })
+  try {
+    assert.ok(v.find({ label: /over 15 minutes/ }))
+    assert.ok(v.find({ text: 'Refresh required' }))
+    assert.equal(v.find({ label: 'Open task' }), null)
+    assert.equal(v.find({ label: 'Proposal for the lead' }), null)
+    assert.ok(!JSON.stringify(v.tree()).includes(lage.empfehlung_en))
+  } finally { await v.unmount() }
+})
+
+test('Bücherliste · gleicher offener Abgleich und englischer Auftrag in beiden Ansichten', async () => {
+  for (const locale of ['en', 'de']) {
+    const host = mockHost({ results, requests: { 'lage.lesen': { ...daten, lage: buecher } } })
+    const v = await mount(panel, { host, locale })
+    try {
+      assert.ok(v.find({ text: locale === 'de' ? 'Abgleich offen' : 'Alignment review pending' }))
+      assert.ok(v.find({ text: 'Which loans should the filter show?' }))
+      await v.select({ label: locale === 'de' ? 'Offene Aufgabe' : 'Open task' }, '0')
+      const text = String(v.valueOf(locale === 'de' ? feld : { label: 'Proposal for the lead' }))
+      assert.equal(text.split('Filter outstanding loans').length, 2)
+      assert.equal(text.split('ab12000003').length, 2)
+      assert.ok(text.includes(locale === 'de' ? 'Blue bevorzugen.' : 'Prefer Blue.'))
+      assert.equal(host.callsOf('agent.launch').length, 0)
+    } finally { await v.unmount() }
+  }
 })

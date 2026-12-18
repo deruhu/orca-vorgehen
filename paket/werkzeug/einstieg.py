@@ -81,6 +81,12 @@ def paketdaten(paket):
 
 
 def verweis(version, summe):
+    # Compare a managed pointer against the exact format used by its own version.
+    if fassungen.nummer(version) >= (0, 9, 0):
+        return (f"# Orca Engineering Workflow · {version}\n\n"
+                f"Read `~/{BASIS}/{version}/skills/{NAME}/SKILL.md` and follow the requested mode.\n"
+                "Preserve existing project bindings. If versions differ, stay read-only.\n\n"
+                f"SHA-256 of SHA256SUMS · {summe}\n").encode()
     return (f"# Softwareentwicklung · {version}\n\n"
             f"Lies `~/{BASIS}/{version}/skills/{NAME}/SKILL.md` und beachte die beauftragte Betriebsart.\n"
             "Behalte bestehende Projektbindungen bei. Bei abweichendem Stand nur lesen.\n\n"

@@ -1,9 +1,9 @@
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import { beispiel, kontext, fokus } from './panel.check.ts'
 import * as main from './worker'
-import { paketprobe } from './start'
+import { auftrag, paketprobe } from './start'
 
-test('Die dreizehn Dateien für den Einstieg sind Teil der Installation', async () => {
+test('Die sechzehn Dateien für den Einstieg sind Teil der Installation', async () => {
   assert.equal(await paketprobe(), true)
 })
 
@@ -27,7 +27,7 @@ async function bereit(worker: Awaited<ReturnType<typeof mountWorker>>, weg: Weg 
   if (v.status !== 'bereit') throw Error(v.status)
   assert.equal(v.ort, ort.path)
   assert.equal(v.weg, weg)
-  return { karte: v.karte, agent: 'codex' }
+  return { karte: v.karte, agent: 'codex', sprache: 'de' as const }
 }
 
 for (const weg of ['einrichten', 'stand'] as const) {
@@ -97,10 +97,10 @@ test('Ausprobieren prüft das Paket und zeigt die Beispielaufgabe auch ohne Proj
   const host = mockHost({ results: { 'workspace.readContext': null }, requests: {
     'lage.lesen': { status: 'fokus' }, 'start.probe': { ok: true }
   } })
-  const v = await mount(panel, { host })
+  const v = await mount(panel, { locale: 'de', host })
   try {
     await v.press({ text: 'Ausprobieren' })
-    assert.ok(v.find({ text: '13 Paketdateien geprüft' }))
+    assert.ok(v.find({ text: '16 Paketdateien geprüft' }))
     await v.select({ label: 'Offene Aufgabe' }, '0')
     assert.ok(v.find({ text: /Beispiel erfolgreich/ }))
     assert.equal(v.find({ label: 'Vorschlag für die Leitung' }), null)
@@ -120,7 +120,7 @@ test('Einrichten im Panel erfordert Wahl und Klick, Fokuswechsel verwirft die Au
     'start.vorschau': input => w.request('start.vorschau', input),
     'start.leitung': input => w.request('start.leitung', input)
   } })
-  const v = await mount(panel, { host: oberflaeche })
+  const v = await mount(panel, { locale: 'de', host: oberflaeche })
   try {
     await v.press({ text: 'Projekt einrichten' })
     await v.select({ label: 'Leitung' }, 'codex')
@@ -149,7 +149,7 @@ for (const mitLage of [false, true]) {
       'start.vorschau': input => worker.request('start.vorschau', input),
       'start.leitung': input => worker.request('start.leitung', input)
     } })
-    const v = await mount(panel, { host: oberflaeche })
+    const v = await mount(panel, { locale: 'de', host: oberflaeche })
     try {
       await v.press({ text: 'Weiterarbeiten' })
       assert.ok(v.find({ text: /Ohne Eingabe/ }))
@@ -186,7 +186,7 @@ test('Abbruch und Projektwechsel verwerfen die Absicht. Leere Eingabe behält de
     'start.vorschau': input => w.request('start.vorschau', input),
     'start.leitung': input => w.request('start.leitung', input)
   } })
-  const v = await mount(panel, { host: o })
+  const v = await mount(panel, { locale: 'de', host: o })
   try {
     await v.press({ text: 'Weiterarbeiten' })
     await v.type(feld, absicht)
@@ -251,7 +251,7 @@ test('Bei unklarem Start bleibt die Absicht nur im bestätigten Projekt kopierba
       return { status: 'unklar' }
     }
   } })
-  const v = await mount(panel, { host })
+  const v = await mount(panel, { locale: 'de', host })
   try {
     for (const gleicherOrt of [true, false]) {
       await v.press({ text: 'Weiterarbeiten' })
@@ -272,4 +272,81 @@ test('Bei unklarem Start bleibt die Absicht nur im bestätigten Projekt kopierba
     assert.deepEqual(v.errors, [])
     assert.deepEqual(v.warnings, [])
   } finally { await v.unmount() }
+})
+
+test('Starttexte wahren Gesprächssprache, Projektsprache, Wortlaut und Auftragsgrenzen', () => {
+  for (const weg of ['einrichten', 'stand'] as const) {
+    for (const eingabe of [undefined, absicht]) {
+      const de = auftrag(weg, 'de', eingabe)
+      const en = auftrag(weg, 'en', eingabe)
+      for (const regel of ['bevorzugte Sprache', 'Projektsprache', 'Originalwortlaut unverändert',
+        'Übersetzungen getrennt', 'eigene SysEng-Sitzung', 'unabhängigem Abgleich']) assert.ok(de.includes(regel))
+      for (const regel of ['preferred language', 'project language', 'original wording verbatim',
+        'label translations separately', 'only this package', 'verified bound version', 'separate SysEng session', 'other than the authors',
+        'both directions', 'before any affected implementation', 'uninvolved session', 'lead personally validates',
+        JSON.stringify(resolve('skills/entwicklung-mit-orca/SKILL.md'))]) assert.ok(en.includes(regel), regel)
+      if (eingabe) {
+        assert.ok(en.includes('read-only') && en.includes('never as approval') && en.includes('vorgehen weiterführen'))
+        assert.ok(en.endsWith(JSON.stringify({ absicht })))
+        assert.ok(de.endsWith(JSON.stringify({ absicht })))
+      } else {
+        assert.ok(en.includes(weg === 'einrichten' ? 'vorgehen init' : 'vorgehen stand'))
+        assert.ok(en.includes(weg === 'einrichten' ? 'explicit approval' : 'previously approved'))
+      }
+    }
+  }
+})
+
+for (const [locale, deutsch] of [['de-CH', true], ['en-GB', false], ['ja-JP', false]] as const) {
+  test(locale + ' · Demo, Eingabeprüfung und Übergabe des normierten Sprachcodes', async () => {
+    let anfrage: unknown
+    const host = mockHost({ results: { 'workspace.readContext': kontext }, requests: {
+      'lage.lesen': { status: 'fehlt' }, 'start.probe': { ok: true },
+      'start.vorschau': ({ weg }) => ({ status: 'bereit', weg, karte: 'karte', ort: ort.path, fokus }),
+      'start.leitung': input => { anfrage = input; return { status: 'unklar' } }
+    } })
+    const v = await mount(panel, { host, locale })
+    try {
+      assert.ok(v.find({ text: deutsch ? 'Projektlage' : 'Project Overview' }))
+      await v.press({ text: deutsch ? 'Ausprobieren' : 'Try it' })
+      assert.ok(v.find({ text: deutsch ? '16 Paketdateien geprüft' : '16 package files verified' }))
+      await v.select({ label: deutsch ? 'Offene Aufgabe' : 'Open task' }, '0')
+      assert.ok(v.find({ text: deutsch ? /Blau kann den Zähler/ : /Blue can build the counter/ }))
+      await v.press({ text: deutsch ? 'Beenden' : 'Exit' })
+      await v.press({ text: deutsch ? 'Weiterarbeiten' : 'Continue' })
+      const eingabe = { label: deutsch ? 'Meine Absicht (optional)' : 'My intent (optional)' }
+      await v.select({ label: deutsch ? 'Leitung' : 'Lead' }, 'codex')
+      const start = { text: deutsch ? 'Mit Codex starten' : 'Start with Codex' }
+      await v.type(eingabe, 'a'.repeat(1001))
+      assert.ok(v.find({ text: deutsch ? /1’000 Zeichen/ : /1,000 characters/ }))
+      assert.equal(v.find(start)?.disabled, true)
+      await v.type(eingabe, 'a\tb', { replace: true })
+      assert.ok(v.find({ text: deutsch ? /Steuerzeichen/ : /control characters/ }))
+      assert.equal(v.find(start)?.disabled, true)
+      await v.type(eingabe, absicht, { replace: true })
+      assert.equal(anfrage, undefined)
+      await v.press(start)
+      assert.deepEqual(anfrage, { karte: 'karte', agent: 'codex', sprache: deutsch ? 'de' : 'en', absicht })
+      assert.equal(v.valueOf({ label: deutsch ? 'Meine Absicht vor dem Neuladen kopieren' : 'Copy my intent before reloading' }), absicht)
+      assert.deepEqual(v.errors, [])
+      assert.deepEqual(v.warnings, [])
+    } finally { await v.unmount() }
+  })
+}
+
+test('Der Worker akzeptiert nur de und en und startet mit englischem Auftrag samt Originaltext', async () => {
+  const host = umgebung()
+  const w = await mountWorker(main, { host })
+  try {
+    for (const sprache of [undefined, null, 'de-DE', 'en ', 'fr', ['en'], 7]) {
+      const anfrage = { ...await bereit(w), sprache: sprache as never }
+      assert.equal((await w.request('start.leitung', anfrage)).status, 'ort')
+    }
+    assert.equal(host.callsOf('agent.launch').length, 0)
+    const anfrage = await bereit(w, 'stand')
+    assert.equal((await w.request('start.leitung', { ...anfrage, sprache: 'en', absicht })).status, 'gestartet')
+    assert.deepEqual(host.callsOf('agent.launch'), [
+      { workspaceId: fokus, agent: 'codex', prompt: auftrag('stand', 'en', absicht) }
+    ])
+  } finally { await w.deactivate() }
 })

@@ -1,0 +1,492 @@
+# Operating Orca Engineering Workflow
+
+The [English skill](skills/entwicklung-mit-orca/SKILL.md) governs the lead session.
+Use [SETUP.md](SETUP.md) for a first run and the [README](README.md) and
+[plugin guide](plugin/README.md) for installation and access. Keep commands,
+technical keys and required message subjects exact. Summarize results in the
+user's preferred language. Keep project documents in the project language.
+
+Manual oversight is the default. Start a handover with **`vorgehen stand --lesen`**.
+The lead handles the commands and IDs. Each optional service requires explicit
+consent. Leave unspecified options off.
+
+| What the lead needs | Where to start |
+| --- | --- |
+| Resume without changing anything | [Check the binding and status](#before-running-a-tool) |
+| Estimate capacity for an assignment | [Map budgets](#map-the-project-and-budgets) and [check usage](#check-usage-and-select-a-budget) |
+| Verify that a change is ready to build | [Check the requirements](#check-the-requirements-before-implementation) |
+| Show tasks and decisions | [Refresh the local snapshot](#refresh-the-local-snapshot) |
+| Schedule measurements, reminders or hourly checks | [Set up optional oversight](#set-up-optional-oversight) |
+| Consult a linked knowledge base | [Check the local link](#use-a-linked-knowledge-base) |
+| Review a newer package | [Compare versions](#compare-versions-and-plan-a-change) |
+
+## Before running a tool
+
+Work on the project machine in the **exact local project root**. Use the verified
+package outside the project. Replace `PAKET` with its absolute path and other
+placeholders with confirmed values. Pass each path or selector as one argument.
+Use a trusted CLI search path and a verified Python 3.8 or later. The examples use
+`python3 -I -B -X utf8` for isolated imports, no bytecode files and UTF-8 output.
+On Windows, `py -3` or `python` may be appropriate. The tools need a directly
+executable `orca.exe` there. If only a batch wrapper such as `orca.cmd` is available,
+use the manual steps in the skill, including for setup, snapshots and oversight.
+
+Check local command support with `orca --version` and `orca agent-context --json`.
+Verify commands, usage and flags before each operation. Consult local help where
+needed. Follow skill sections 1, 4 and 7 for the following checks.
+
+```text
+orca worktree current --json
+orca orchestration run-current --full --json
+orca orchestration run-show --id "LAUF" --full --json
+orca orchestration task-list --run "LAUF" --json
+orca orchestration worker-list --run "LAUF" --json
+orca orchestration inbox --terminal "run:LAUF" --json
+orca orchestration gate-list --run "LAUF" --json
+```
+
+1. Read the rules, handover and permitted sources. For a configured project,
+   consult only the private entry matching `kurzname` in `koordination/projekt.json`.
+   Check the canonical project path, local host, workspace identity, package path,
+   origin and version. Use the verified bound version even if a newer one is installed.
+2. Verify `LAUF` from the records. Compare run ID, objective, generation and lead.
+   `run-current` describes only this session. An unbound session can inspect a
+   documented run. Never infer a run from a directory name, take over leadership
+   or create a replacement during a status check. If anything conflicts, report
+   verified facts only and reconcile manually.
+3. Check tasks and actual dispatches separately. Follow pagination and increase
+   inbox limits as needed. Check replies with `orca orchestration inbox --run "LAUF" --full --json`
+   and message references. A partial inbox cannot establish whether a question is
+   unanswered. Leave incomplete results unknown. Never acknowledge mail or run
+   `check` during status inspection.
+4. Report the last verified runnable version, location, start and test, the next
+   action and obstacle, run and lead, active work and owners, messages, questions,
+   decisions, requirements and review status, quotas, reserves and recommendation.
+   Say whether you only read data or recorded one local measurement.
+
+Planning writes nothing and skips the usage tool. In read-only status mode use
+only `stand --lesen` for usage and skip snapshot generation. Never measure an
+unknown project. For a normal status check with a verified binding, take one
+measurement, then refresh any approved snapshot and check for updates if selected.
+
+## Map the project and budgets
+
+After approval, keep `.orca-vorgehen/KURZNAME/ort.json` in the user's private
+local home directory outside repositories and synchronized project folders.
+Use real directories without redirection. [Guided setup](SETUP.md) creates this
+file. For manual setup follow skill section 4. The example shows the mapping
+fields with fictional values. Replace the placeholders from verified results.
+For the interview, put only the fields from `leitung` through `budgets` in `last`.
+
+```json
+{
+  "kurzname": "karten",
+  "pfad": "ABSOLUTE PROJECT DIRECTORY",
+  "paketpfad": "ABSOLUTE PACKAGE DIRECTORY",
+  "arbeitsbereich": "WORKSPACE IDENTITY",
+  "lauf": "RUN",
+  "ziel": "Sort cards",
+  "generation": 1,
+  "leitung": "rot",
+  "vertretung": "blau",
+  "je_tag": 5,
+  "max_vertretung": 10,
+  "kurzstopp": 90,
+  "reihe": "eins",
+  "budgets": {
+    "rot": {"anbieter": "a", "quelle": "farbe", "agenten": ["malen"]},
+    "blau": {"anbieter": "b", "quelle": "ton", "agenten": ["formen"]}
+  }
+}
+```
+
+- Match `pfad` to the canonical project root. For `arbeitsbereich` use
+  `result.worktree.identity.key` from `worktree current`. For a plain folder
+  without that key, use `instance:` followed by `result.worktree.instanceId`.
+  Without either, leave the mapping unresolved. Map `lauf`, `ziel` and
+  `generation` to `result.run.id`, `objective` and `consumer_generation` from
+  `run-show --full`. Keep approval details, roles, trial results and dispatch
+  receipts locally. Retain only necessary identifiers. Never store credentials
+  or raw responses.
+- Use one neutral lowercase name per **shared quota**. Group all programs using
+  that quota in `agenten`. Assign each agent once. Reuse the same anonymous
+  `anbieter` for the same provider even across different budgets. If separation
+  is uncertain, treat the budgets as shared.
+- Each `quelle` names a distinct key in `result.rateLimits`. The tool reads
+  `weekly` and `session`, each with `usedPercent` and `resetsAt` in milliseconds.
+  Use a unique placeholder such as `ohne-blau` for missing data. Treat different
+  windows as unknown until their meaning is verified. Never map by personal
+  account details.
+- Set `leitung` and `vertretung` to the lead and backup budgets. They can coincide.
+  Use `null` for no backup. The example reserves five weekly percentage points
+  per remaining day for the lead, the same up to ten total for the backup, and
+  stops at 90% short-term usage. Apply approved project values.
+- A verified budget mapping suffices for the first approved role trial. Require
+  a successful trial before real work. After a leadership change, recheck
+  generation, lead and backup. Start a new `reihe` after subscription, source or
+  grouping changes.
+
+## Check usage and select a budget
+
+**Never expose the raw response from `orca account list --json` in chat, terminal
+output, logs or files.** Use only the approved usage windows and validity information
+from `result.rateLimits`. Choose one call for the current purpose.
+
+```text
+python3 -I -B -X utf8 "PAKET/werkzeug/last.py" stand --lesen --geeignet rot blau
+python3 -I -B -X utf8 "PAKET/werkzeug/last.py" stand --geeignet rot blau
+python3 -I -B -X utf8 "PAKET/werkzeug/last.py" vergabe --geeignet rot blau --weiter rot
+python3 -I -B -X utf8 "PAKET/werkzeug/last.py" vergabe --geeignet rot blau --bau rot --pflicht
+python3 -I -B -X utf8 "PAKET/werkzeug/last.py" messen
+```
+
+- `stand --lesen` leaves the history unchanged. A normal `stand`, each `vergabe`
+  attempt and a standalone `messen` record one point in `messung-REIHE.jsonl`
+  beside `ort.json` when successful. `messen` creates no schedule. For this
+  measurement and snapshot generation, an explicit `no_active_sender_terminal`
+  from `run-current` is acceptable only if project, workspace and run match
+  independently. Exit code 2 requires reporting the problem and checking manually.
+  Never assign automatically or retry blindly.
+- Before **every** launch, including a trial, check approval, ownership, eligibility,
+  independence, cost, available slots, existing tasks and active dispatches. Run
+  `vergabe` once for that launch. For trials use only the separately approved trial
+  budget. List only permitted, equally suitable candidates in agreed fallback
+  order after `--geeignet`. Without candidates leave the assignment open.
+- For verification, `--bau` gives the implementation budget even when it is
+  ineligible for verification. Exclude blocked budgets first. Prefer a different
+  provider and require one with `--pflicht`. If sharing is permitted and necessary,
+  disclose it and verify afterwards in a fresh session. Then use `--weiter` for
+  documented continuity. If unavailable, check the wait before switching.
+  A recommendation grants no launch permission. Follow skill section 6.
+
+Each measurement stores the time, usage, resets, validity and working session
+count per budget. Counts come from `orca agent list --state working --json`
+across all projects on this Orca host, without storing session titles or IDs.
+Usage elsewhere can inflate the estimated rate. Inspect damaged history and start
+a new series if needed.
+
+### How the recommendation works
+
+1. **Check limits.** An explicit provider status other than `ok` blocks a budget
+   until resolved. Missing data remains unknown. Block short-window usage at or
+   above `kurzstopp`, a full week or less than one free weekly percentage point.
+   Recheck before starting. Pause when no eligible budget is available.
+2. **Reserve weekly capacity.** For a current weekly window, use the remaining
+   hours until reset, with a minimum of 0.1. The lead reserve is
+   `je_tag × remaining hours / 24` percentage points. Cap the equivalent backup
+   reserve at `max_vertretung`. Add both on a shared budget.
+   Free points equal `max(0, 100 − used − reserve)`.
+3. **Estimate consumption.** Over the last 72 hours, multiply each interval's
+   hours by the previous working session count. Skip missing or invalid readings
+   and gaps over 15 minutes for both time and usage. Never bridge gaps. Count
+   increases in weekly usage. If usage falls or the reset moves later by more
+   than one hour, count the new reading from zero. Require at least one session-hour
+   and five points before computing `rate = points consumed / session-hours`.
+4. **Compare candidates.** Prefer current weekly and short windows with valid
+   counts, then usable weekly data. The highest `free points / rate / remaining hours`
+   estimates the most concurrent sessions sustainable until reset. Missing rates
+   mean unknown capacity. When the best measured budget supports less than one
+   session, compare alternatives, including idle budgets, using
+   `free points / remaining hours / (working sessions + 1)`. If an unmeasured
+   budget has more room, propose one small approved trial there. Use the same
+   fallback when all rates are missing and the agreed order when no figures exist.
+5. **Handle uncertainty.** A weekly rate remains useful when the provider omits
+   the short window. Recheck that window before launch, including for an alternative
+   with more weekly capacity. Without confirmed short-term clearance or a usable
+   rate, limit work to one small approved attempt and measure again. If that
+   fallback lacks approval, clarify it first. Never override a known block.
+
+**Without Python or a safe CLI invocation**, use the same verified mappings and
+a local in-memory filter that captures stdout internally. Return only the four
+numeric window values and validity per approved budget. Never capture a transcript.
+If safe filtering is unavailable, skip the query and leave all usage unknown.
+Apply the same limits, reserves and selection rules. Without history, mark rate
+and capacity unknown and report “read-only, no history” in the conversation language.
+
+## Check the requirements before implementation
+
+Follow skill section 5a for new or changed intent or requirements. These checks
+are read-only, work without a snapshot and never start tasks.
+
+```text
+python3 -I -B -X utf8 "PAKET/werkzeug/abgleich.py"
+python3 -I -B -X utf8 "PAKET/werkzeug/abgleich.py" --kennung
+python3 -I -B -X utf8 "PAKET/werkzeug/abgleich.py" --bau
+```
+
+The tool compares the [mapped sources](SETUP.md#preserve-existing-sources) with
+completion reports in the verified run. After its final edit, the dedicated SysEng
+session uses the exact `--kennung` line as its report subject. The lead runs the
+first command again to obtain the exact `Abgleich` task title. An uninvolved
+reviewer checks that every statement is covered faithfully and every requirement
+has a source. The positive subject is `Abgleich passt`. Otherwise use `Abgleich offen`.
+
+The reports must come from distinct sessions for the same source material.
+The tool excludes identifiable reporters on completed SysEng tasks in the run.
+Old plain-text reports provide no automatic evidence. Check actual independence
+yourself, including earlier contributors and cancelled assignments. Read the
+reasoning, verify the findings in both directions and record ownership and open
+points in the handover.
+
+Run `--bau` again immediately before the affected implementation. Only code 0
+confirms matching reports for that check. Resolve gaps or contradictions first.
+For an unavailable tool or a documented earlier procedure, follow the full manual
+evidence check in section 5a. Other independent work can continue. Each delivered
+version still needs independent product verification and the lead's own validation
+against the original user scenario.
+
+## Refresh the local snapshot
+
+Preview the contents and storage location first. Only with explicit approval set
+`"lagebild": true` at the top level of private `ort.json`. In the verified project,
+refresh after a normal status check and after dispatch. Skip refresh in read-only
+mode. Choose the first command for an overview or the second for a specific
+verification task.
+
+```text
+python3 -I -B -X utf8 "PAKET/werkzeug/lage.py"
+python3 -I -B -X utf8 "PAKET/werkzeug/lage.py" --aufgabe "AUFGABE" --geeignet rot blau --bau rot --pflicht
+```
+
+Replace `AUFGABE` with the confirmed ID of the ready task. Use the same eligibility,
+continuity and provider rules as for [budget selection](#check-usage-and-select-a-budget).
+A recommendation applies only to that task. Recheck for a different selection.
+Without a specific selection the view calls for a role check.
+
+The snapshot reads tasks, active dispatches, pending decisions and current budget
+windows without appending another measurement. It includes the requirements
+review status at collection time and omits the report bodies. Check inbox
+questions separately. Give the user the printed HTML path for local offline use.
+
+- Under `.orca-vorgehen/ansichten/` in the user's home, each workspace has an
+  HTML file and matching JSON. The filename stem is the SHA-256 hash of the
+  workspace identifier used by the plugin. The files include the project name,
+  short task and decision texts, roles, usage and recommendation. Keep them
+  private, use neutral titles and questions free of personal data or credentials,
+  and review before sharing. Never publish automatically.
+- The HTML uses the project language. The **Orca Engineering Workflow** plugin
+  shows **Projektlage** with German controls for Orca locales `de` and `de-*`.
+  Other or unknown locales use **Project Overview** with English controls.
+  The catalog name and fixed sidebar title stay in English. Locale changes preserve the project
+  text, run and open review.
+- For sidebar permissions and access see the [plugin guide](plugin/README.md).
+  Use the tool and plugin under the same local user on the same machine. If the
+  workspace focus is unclear and the panel stays empty, use the HTML file.
+  Reloading the sidebar reads the last saved file. The lead or approved hourly
+  check generates a new one. Refresh before using a different run at the same location.
+- Both views hide recommendations for timestamps in the future or older than
+  15 minutes. The browser requires JavaScript to display a recommendation.
+  An error, unclear mapping or missing approval can leave an older file visible.
+  Never dispatch based on stale or incomplete data.
+
+The user can select a ready task and pass its suggestion to the lead. Selection
+alone grants no approval. Each open task has a short reference to distinguish
+identical titles. Resolve `BEZUG` in the same project and run, separately from
+refreshing the snapshot.
+
+```text
+python3 -I -B -X utf8 "PAKET/werkzeug/lage.py" --aufloesen BEZUG
+```
+
+This read-only call returns the ID only for a unique task that is still free.
+The tool reads dispatches page by page. A changed assignment or incomplete list
+can block selection. Never match by title alone. Recheck content, eligibility,
+decisions, approval and cost under skill section 6.
+
+To turn the snapshot off, disable the hourly check and sidebar, set `lagebild`
+to `false` and remove the two verified local files only if requested.
+
+## Set up optional oversight
+
+After setup, explain each selected option's working directory, run, timing,
+files, costs, data access and rollback. For reminders also cover the provider,
+model, short notification session and the possibility of waking the lead.
+Automatic startup rules and hooks may expose data to a provider. Stay manual if
+access, isolation or cost limits are unclear. Automation must never take over a
+binding, acknowledge mail or assign project work.
+
+After consent, add the following object as `betrieb` in private `ort.json`.
+Copy the first three values from the verified mapping. Replace the fictional
+values. Enable only approved options with `true`. Omit unused paths. For reminders,
+`meldebudget` must match the verified notification provider's budget.
+
+```json
+{
+  "arbeitsbereich": "WORKSPACE IDENTITY",
+  "lauf": "RUN",
+  "generation": 1,
+  "messen": false,
+  "wecker": false,
+  "meldebudget": "rot",
+  "stunde": false,
+  "wissen": false,
+  "regeldatei": "ABSOLUTE RULES FILE",
+  "eingang": "ABSOLUTE INTAKE DIRECTORY"
+}
+```
+
+Stop on a remote target, mapping mismatch or leadership change. Recheck and
+obtain approval for changes. Only prechecks may accept the explicit
+`no_active_sender_terminal` response to `run-current` here. Both `melden` and
+`einstieg` need their own session context.
+
+### Choose and test the precheck
+
+Replace `karten` with the verified short name. Use one mode per call. The first
+three examples use `--lesen` to avoid writing a measurement, snapshot, reservation
+or message. For the hourly check this verifies only the mapping and options.
+The last command runs the separate offline tests.
+
+```text
+python3 -I -B -X utf8 "PAKET/werkzeug/betrieb.py" karten messen --lesen
+python3 -I -B -X utf8 "PAKET/werkzeug/betrieb.py" karten wecker --lesen
+python3 -I -B -X utf8 "PAKET/werkzeug/betrieb.py" karten stunde --lesen
+python3 -I -B -X utf8 "PAKET/optional/test_betrieb.py"
+```
+
+For approved live checks omit `--lesen`.
+
+| Mode | Effect |
+| --- | --- |
+| `messen` | Calls `last.py messen` once. Usage can remain unknown. |
+| `wecker` | Includes that measurement. Schedule it in place of `messen`. Checks only decision gates for a reason to notify the lead. |
+| `stunde` | Requires separate snapshot consent and top-level `"lagebild": true`. Measures once and calls `lage.py`. Offset this schedule from the reminder. The lead reads `betrieb-stunde.txt`, runs `vorgehen stand --lesen` and performs the indicated check personally. |
+
+For these three prechecks, **1** means normal completion without a model call,
+**2** means blocked or uncertain. Only **0 from `wecker`** permits a notification
+session. Live checks save the latest short result and UTC time in
+`betrieb-MODUS.txt` beside `ort.json`. Check manually after errors, timeouts,
+missing or stale reports. A measurement or reservation may already exist.
+
+### Handle a reminder once
+
+Verify the local response format of `orca orchestration gate-list --run LAUF --full --json`.
+Require a complete `result.gates` list, unique `id` values, matching `run_id` and
+`status` of either `pending` without resolution or `resolved`. Treat other formats as
+unresolved. Check questions through the full inbox and reply references separately.
+
+1. The precheck reserves new decisions together under the exclusive `wecker.lock`.
+   The journal `wecker.jsonl` holds timestamps, steps and hashes. Explicitly approve
+   the short notification attempt even when no long-term rate is available.
+   Both lead and notification budgets need a fresh measurement, known activity,
+   valid weekly and short windows and no block.
+2. Only the fresh, unbound notification session runs this command **once** for
+   a valid reservation.
+
+   ```text
+   python3 -I -B -X utf8 "PAKET/werkzeug/betrieb.py" karten melden
+   ```
+
+   It rechecks the reason and budgets, records the attempt before sending, then
+   uses `orca orchestration send --to run:LAUF --type handoff` for a fixed reminder
+   without decision contents. Verify receipt in the run.
+3. Reservations expire after five minutes. On failure, a lingering lock or uncertain
+   delivery, pause the schedule and reconcile mail and history manually. Never
+   retry automatically. Remove only verified orphan locks. Preserve the journal
+   for the run.
+
+### Create a disabled schedule and verify it
+
+Check local schemas and help for `automations create` and `edit`. Check existing
+receipts and similar schedules first. If you cannot verify the scheduled working
+directory, arguments or sender, use direct calls only. After approval, create
+the schedule disabled. The example uses a five-minute reminder.
+
+```text
+orca automations create --name "Card reminder" --workspace "path:PROJEKT" --trigger "*/5 * * * *" --provider "AGENT" --fresh-session --precheck "PRUEFBEFEHL" --precheck-timeout 180 --prompt "MELDEAUFTRAG" --disabled --json
+orca automations show "ID" --json
+```
+
+- Replace `PROJEKT` and `AGENT` with the approved project path and provider.
+  Pass the entire verified precheck **without** `--lesen` as one text argument
+  for `PRUEFBEFEHL`. Quote absolute interpreter and package paths for the local
+  command syntax.
+- For `MELDEAUFTRAG` give the verified full `melden` command with the instruction
+  “Run only this command exactly once. No other access, takeover or retry.”
+  For measurement or hourly schedules, use a distinct name, the corresponding
+  precheck and “Exit immediately without doing anything.” These schedules also
+  require a provider. An hourly trigger could be `--trigger "2 * * * *"`.
+- Save the receipt locally. Show the stored mapping, timing, commands, provider
+  and disabled state. Check with `--lesen` and the offline tests. **Never test
+  with Run now or `automations run`.** Both bypass the precheck. Enable only
+  after confirmation of the preview.
+
+Use the appropriate command for each action. These are separate operations.
+
+| Action | Command |
+| --- | --- |
+| Enable | `orca automations edit "ID" --enabled --json` |
+| Inspect recent runs | `orca automations runs --id "ID" --limit 5 --json` |
+| Pause | `orca automations edit "ID" --disabled --json` |
+| Remove after separate approval | `orca automations remove "ID" --json` |
+
+Errors can also appear as `skipped_precheck`. Read the local short results.
+To pause, disable, confirm with `show`, reconcile active invocations and turn off
+the corresponding local option. Removal deletes the schedule history too.
+Delete only your own verified files after approval. Preserve shared measurements,
+snapshots and project documents.
+
+## Use a linked knowledge base
+
+Only the authorized local lead uses this option. Respect exclusions on every
+return. Without an explicit reference, skip it. With approval, set `wissen` in
+`betrieb` and give canonical absolute local paths without redirection for
+`regeldatei` and `eingang`. Keep the rules file outside the intake directory and
+private paths out of the project. The project startup rule can point to the skill.
+
+```text
+python3 -I -B -X utf8 "PAKET/werkzeug/betrieb.py" karten einstieg
+```
+
+Run this via the skill at each startup. It checks file and directory metadata
+without reading the rules or intake contents. Code 0 returns a fixed notice.
+The lead then reads only the approved rules file and follows its exclusions
+for submitting decisions, new facts and completed results. Never read intake
+entries or forward material automatically to agents. Planning writes nothing.
+Code 2, conflicting paths or unreadable rules leave the integration off.
+
+No hook registration is needed. With separate approval, a verified project-local
+session-start hook restricted to the lead may use the command as an argument list.
+Orca status hooks under `agent hooks` provide no such registration. If workers,
+automations and the lead cannot be isolated, use the skill alone. To undo, remove
+your startup rule, switch off `wissen` and remove both paths from `betrieb`.
+Leave the knowledge base intact.
+
+## Compare versions and plan a change
+
+Only if requested, store an explicitly chosen, locally synchronized directory as
+the absolute path `aktualisierungen` in private `ort.json`. Using the bound package,
+compare read-only after normal status checks or on request.
+
+```text
+python3 -I -B -X utf8 "PAKET/werkzeug/fassungen.py" "LOCAL SYNC DIRECTORY"
+```
+
+The tool finds `orca-vorgehen-X.Y.Z.zip` in that directory or one level below,
+compares version numbers numerically and checks the newest candidate's internal
+checksums. It lists added, changed and removed files and local differences at
+known paths. Verify origin separately. Matching internal checksums alone cannot
+establish trust. Multiple copies of the newest candidate return code 2.
+Resolve unclear sources, invalid archives and local conflicts before proceeding.
+Report only a newer version or a specific problem.
+
+1. Show the affected steps and offer an upgrade preview. A new central entry
+   point or plugin leaves existing project bindings intact. A project bound to
+   0.8.0 continues with that verified package, its existing German documents
+   and its open work unless the user explicitly approves a change. If the bound
+   directory is missing, offer to restore the same verified version first.
+2. After approval, switch between assignments. Agree on pausing affected
+   schedules. Extract to a **new directory** without overwriting old or additional
+   files. Review format changes and plugin permissions. Update the private package
+   path, `paket` in `koordination/projekt.json`, any optional skill copy and command
+   paths in approved schedules together.
+3. If the old version lacks `fachquellen`, list all additional authoritative
+   sources in the preview and add the field after consent. Use `[]` when intent
+   and scope are complete. Verify earlier manual reviews against the originals
+   under skill section 5a. Retain reports, decisions, project text, the run and
+   measurement history.
+4. Verify with `vorgehen stand --lesen`. If verification fails, restore the previous
+   paths and version entries and report the discrepancies. Preview any change
+   to the shared entry point separately as described in the [entry guide](ENTRY.md).
+   Agents share that reference. Changing it leaves the installed sidebar and
+   existing project bindings unchanged.
