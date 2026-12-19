@@ -1,12 +1,16 @@
 # Orca Engineering Workflow
 
-[Deutsch](paket/LIESMICH.md) · [Download 0.15.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.15.0) · [Engineering principles](paket/GRUNDSAETZE.md)
+[Deutsch](paket/LIESMICH.md) · [Download 0.16.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.16.0) · [Engineering principles](paket/GRUNDSAETZE.md)
 
 Turn a software idea into a first testable change, or pick up a project someone else started. Tell the lead what you want to keep and what should change. For example,
 
 > Keep the full list of library loans. Let me filter it to show only books that are still out.
 
 The lead checks the existing project and recommends a first step with a way to test it. You see the proposed files, roles, costs and services before approving setup. A separate systems engineering session derives requirements. Another reviewer checks them against your words. Project Overview shows what is still open and who should act next.
+
+## Architecture
+
+Open **Architecture** next to Roadmap and select a part. Switch between Function, Logic and Technology to inspect the same part. Follow a dependency to see where a change matters. The details link goals to evidence for the relevant build. Open a question in Overview to see the affected work. Independent tasks can continue within the agreed permissions.
 
 ## Install from the public catalog
 
@@ -22,7 +26,7 @@ Turn on [Work independently](paket/plugin/README.md#work-independently) to let y
 
 For a project without an Orca run, choose **Set up project** or **Continue**, and optionally enter your intent. Choose an authorized agent and select **Start session**. Claude Code and Codex default to **Chat**. Select **Terminal** if preferred. To continue in an existing session, use [Show prompt to copy](paket/plugin/README.md#chat-or-terminal) without launching another agent.
 
-For a local installation, unpack `orca-vorgehen-0.15.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](paket/plugin/README.md) explains access, task selection and updates.
+For a local installation, unpack `orca-vorgehen-0.16.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](paket/plugin/README.md) explains access, task selection and updates.
 
 ## Already working on a project?
 
