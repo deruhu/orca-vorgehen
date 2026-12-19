@@ -1,6 +1,6 @@
 # Orca Engineering Workflow
 
-[Deutsch](LIESMICH.md) · [Download 0.12.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.12.0) · [Engineering principles](GRUNDSAETZE.md)
+[Deutsch](LIESMICH.md) · [Download 0.13.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.13.0) · [Engineering principles](GRUNDSAETZE.md)
 
 Turn a software idea into a first testable change, or pick up a project someone else started. Tell the lead what you want to keep and what should change. For example,
 
@@ -18,7 +18,7 @@ Use Orca Desktop 1.4.312 or later with Git. The catalog is public. You can try t
 
 For real work, open a local project, choose **Set up project** or **Continue**, and optionally enter your intent. Choose an authorized agent and select **Start session**. Claude Code and Codex default to **Chat**. Select **Terminal** if preferred. To continue in an existing session, use [Show prompt to copy](plugin/README.md#chat-or-terminal) without launching another agent.
 
-For a local installation, unpack `orca-vorgehen-0.12.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](plugin/README.md) explains access, task selection and updates.
+For a local installation, unpack `orca-vorgehen-0.13.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](plugin/README.md) explains access, task selection and updates.
 
 ## Already working on a project?
 
@@ -59,3 +59,7 @@ python3 -I -B -X utf8 optional/selbstprobe.py
 ```
 
 On Windows you can use `py -3`. The offline check verifies the package files and exercises the helpers. Verify the source separately. The check cannot confirm your provider connection or the behavior of your desktop installation.
+
+## From one MVP to the next
+
+Open **Project Overview → Roadmap** to see agreed goals, coverage, the current and next runnable milestone and the checks for each build. The lead maintains the report and continues within the authorized scope. Without the plugin ask for `vorgehen stand`. [Panel guide](plugin/README.md#roadmap)

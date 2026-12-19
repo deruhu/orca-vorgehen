@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.12.0"
+VERSION = "0.13.0"
 QUELLEN = ("einstieg", "absicht", "umfang", "architektur", "pruefung", "uebergabe", "bau")
 
 

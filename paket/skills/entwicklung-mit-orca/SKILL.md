@@ -229,7 +229,7 @@ Use the individual setup steps only when the helper is unsuitable.
 
    ```json
    {
-     "paket": "0.12.0", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
+     "paket": "0.13.0", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
      "quellen": {
        "einstieg": "../README.md", "absicht": "absicht.md", "umfang": "umfang.md",
        "architektur": "architektur.md", "pruefung": "pruefung.md",
@@ -450,6 +450,18 @@ Before each new assignment, recheck the package in the project file and the matc
   Only the authorized lead may read the designated rules file. An explicit exclusion also applies when resuming.
 - If Python is missing, the binding is unconfirmed or an error occurs, explain the gap and check status manually.
   Skip all writes during planning and read-only checks.
+
+### MVP sequence and Roadmap
+
+Use the same sequence in a new project, on takeover and when resuming. Keep the existing roadmap, numbering, releases and decisions. Reconstruct missing history only from the agreed scope and traceable evidence. Include the first roadmap in the usual setup preview and handover. Never require the owner to prepare a plan file, enter a report or repeat their intent.
+
+1. List all agreed goals with stable IDs. Include unmapped goals and gaps. Plan the smallest independently usable, runnable increment as MVP N. Give it a user action, expected result, counterexample, baseline, start instructions and responsible roles. Map each part to its goal and MVP. Keep unapproved ideas outside the count. Identify the next useful increment within scope, or leave it open.
+2. Follow section 5a for new or changed scope and section 6 for assignments. The implementer records a self-check on a specific saved candidate. An independent reviewer verifies that exact build including a related function, counterexample and data retention. Record blocking findings, other findings, location and next check. Keep fixes under the same MVP with new build IDs. Repeat the self-check and obtain a focused independent recheck of the changes. Carry unresolved blockers forward. Never reuse a previous build's pass.
+3. Personally start the resulting version and perform the original user action. Record the observed result, limitations and evidence. If the goal is missed, return it to SysEng. Keep the MVP open on failure, missing evidence or an unresolved blocker.
+4. Save the verified, validated build. When authorized, use an annotated Git tag such as `mvp-<N>` at the exact tested commit. Check the target with `git rev-parse 'mvp-<N>^{commit}'`. Never move an existing tag. Only if remote publication is authorized, push that specific tag and compare the peeled target with `git ls-remote`. Otherwise keep it local. Without authorized Git writes use an approved, recoverable equivalent such as an archive with a verified checksum. Keep recovery and launch instructions in the handover. An unsuccessful save leaves the MVP open.
+5. Record owner acceptance only from explicit evidence. If previously required for this MVP, wait for it before crediting goals or advancing. Otherwise report acceptance separately. After completion immediately plan and proceed with the next in-scope MVP under existing permissions. Reuse unchanged alignment evidence. Never extend the assignment or enable schedules. When no authorized work remains, report what is complete and any gaps.
+6. On setup, each material change, normal status, hourly review and handover, reconcile goals, evidence, current and next MVP, both work steps with roles, blockers, decisions and pending acceptance. In an approved snapshot publish the [lead report](../../OPERATIONS.md#roadmap-reports) yourself. On read-only status only read. With or without the plugin give the same account on `vorgehen stand`. Use the project handover if snapshots are off. State dates and gaps. A saved report documents the lead's assessment. Check the underlying records before acting. Reopen missed scope as a visible gap and plan a corrective MVP.
+
 
 ## Working on later assignments
 

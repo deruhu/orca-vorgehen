@@ -14,6 +14,7 @@ export const fachstand = ['syseng', 'offen', 'klaeren', 'passt', 'unbekannt'] as
 export type Fachstand = typeof fachstand[number]
 export type Sprache = 'de' | 'en'
 export type Lage = {
+  roadmap?: import('./roadmap').Roadmap | null
   fachfragen?: { offen: { id: string; frage: string }[]; danach: string } | null
   abgleich?: Fachstand
   projekt: string

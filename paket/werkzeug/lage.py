@@ -17,6 +17,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import last
 import abgleich
+import roadmap
 
 FEHLER = (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError, RuntimeError)
 EINGABE = 256 * 1024
@@ -116,8 +117,8 @@ def bindung(lokal):
     return dict(projekt=lokal["kurzname"], arbeitsbereich=lokal["arbeitsbereich"], lauf=lokal["lauf"])
 
 
-def fachfragen(ort, lokal):
-    pfad = ort / "fachfragen.json"
+def privat_lesen(ort, lokal, name):
+    pfad = ort / name
     last.dateipruefung(pfad)
     if not pfad.exists():
         return None
@@ -130,7 +131,33 @@ def fachfragen(ort, lokal):
         daten = objekt(quelle)
     for feld, wert in bindung(lokal).items():
         last.pruefe(daten.pop(feld) == wert)
-    return fragensatz(daten)
+    return daten
+
+
+def fachfragen(ort, lokal):
+    d = privat_lesen(ort, lokal, "fachfragen.json")
+    return None if d is None else fragensatz(d)
+
+
+class RoadmapError(ValueError):
+    pass
+
+
+def planstand(ort, lokal):
+    try:
+        return bericht_lesen(ort, lokal)
+    except FEHLER as error:
+        raise RoadmapError() from error
+
+
+def bericht_lesen(ort, lokal):
+    d = privat_lesen(ort, lokal, "roadmap.json")
+    if d is not None:
+        last.pruefe(d.keys() == {"plan", "reported"} and type(d["reported"]) is int
+                    and 0 < d["reported"] < 8640000000000000)
+        roadmap.validate(d["plan"])
+        last.pruefe(d["plan"]["revision"] > 0)
+    return d
 
 
 def liste(kommando, feld, lauf, *args):
@@ -289,7 +316,7 @@ def sammeln(args, ort, lokal):
     fachstand, _ = abgleich.stand(lokal)
     return dict(schema=1, arbeitsbereich=schluessel(arbeit), projekt=lokal["kurzname"], abgleich=fachstand,
                 zeit=int(punkt["zeit"] * 1000), auftraege=tasks, erledigte=fertig,
-                entscheidungen=fragen, fachfragen=fachfragen(ort, lokal),
+                entscheidungen=fragen, fachfragen=fachfragen(ort, lokal), roadmap=planstand(ort, lokal),
                 budgets=budgets, empfehlung=rat(False), hinweise=hinweise,
                 empfehlung_en=rat(True), hinweise_en=[HINWEIS_EN[h] for h in hinweise],
                 sprache=lokal.get("sprache", "de"))
@@ -384,6 +411,11 @@ def anzeige(d):
             kontext["abgleich"] += '<br><strong>' + t(
                 "0 offene Fachfragen gemeldet. Als Nächstes geplant",
                 "0 open project decisions reported. Planned next") + '</strong> · ' + danach
+    if d.get("roadmap"):
+        r = d["roadmap"]
+        stamp = datetime.datetime.fromtimestamp(r["reported"] / 1000, datetime.timezone.utc)
+        kontext["hinweis"] += '<p>Roadmap · ' + stamp.isoformat(timespec="minutes") + '</p>'
+        kontext["hinweis"] += roadmap.html(r["plan"], t)
     kontext.update(
         lang=t("de", "en"),
         uebersicht=t("Projektübersicht", "Project Overview"),
@@ -478,7 +510,7 @@ def ersetzen(dateien):
             rueckweg.pop_all()
 
 
-def schreiben(ordner, daten, meldung_fuer=None):
+def schreiben(ordner, daten, meldung_fuer=None, feld="fachfragen"):
     ziel = ordner.parent / "ansichten"
     last.pruefe(ziel.resolve() == ziel and Path.cwd().resolve() not in ziel.parents
                 and ziel != Path.cwd().resolve() and ziel != ordner)
@@ -490,10 +522,10 @@ def schreiben(ordner, daten, meldung_fuer=None):
     last.pruefe(len(text) <= ANSICHT)
     dateien = {}
     if meldung_fuer is not None:
-        privat = dict(bindung(meldung_fuer), **daten["fachfragen"])
+        privat = dict(bindung(meldung_fuer), **daten[feld])
         inhalt = json.dumps(privat, ensure_ascii=False).encode("utf-8")
         last.pruefe(len(inhalt) <= EINGABE)
-        dateien[ordner / "fachfragen.json"] = inhalt
+        dateien[ordner / (feld + ".json")] = inhalt
     dateien[seite] = anzeige(daten).encode("utf-8")
     dateien[js] = text
     ziel.mkdir(mode=0o700, exist_ok=True)
@@ -505,17 +537,26 @@ def aktualisieren(args, ordner, lokal, meldung):
     with wechselsperre(ordner, warten=True) as eigene_sperre:
         d = sammeln(args, ordner, lokal)
         bestand = d["fachfragen"]
-        if meldung is not None:
+        alt = d["roadmap"]
+        feld = "roadmap" if getattr(args, "roadmap", False) else "fachfragen"
+        if feld == "roadmap":
+            plan = roadmap.update(alt["plan"] if alt else None, meldung)
+            d["roadmap"] = dict(plan=plan, reported=d["zeit"])
+        elif meldung is not None:
             d["fachfragen"] = fortschreiben(bestand, meldung)
         last.pruefe(last.zuordnung(ohne_absender=meldung is None, mit_sprache=True) == (ordner, lokal))
         last.pruefe(fachfragen(ordner, lokal) == bestand)
+        last.pruefe(planstand(ordner, lokal) == alt)
         eigene_sperre()
-        return schreiben(ordner, d, lokal if meldung is not None else None)
+        return schreiben(ordner, d, lokal if meldung is not None else None, feld)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--fragen", action="store_true",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--roadmap", action="store_true", help="Vollständigen MVP-Bericht als UTF-8-JSON auf stdin melden")
+    mode.add_argument("--roadmap-lesen", action="store_true", help="Nur den letzten gebundenen Bericht lesen")
+    mode.add_argument("--fragen", action="store_true",
                         help="Fachfragen über UTF-8-JSON auf stdin melden oder abschließen")
     parser.add_argument("--aufloesen", help="Nur lesen. Eine aktuell freie Aufgabe anhand des Bezugs finden")
     parser.add_argument("--aufgabe", help="Aktuelle Kennung der konkret geprüften bereiten Aufgabe")
@@ -525,22 +566,28 @@ def main():
     parser.add_argument("--pflicht", action="store_true")
     args = parser.parse_args()
     try:
-        ohne_absender = args.aufloesen is None and not args.fragen
+        ohne_absender = args.aufloesen is None and not (args.fragen or args.roadmap)
         ordner, lokal = last.zuordnung(ohne_absender=ohne_absender, mit_sprache=True)
         if lokal.get("lagebild") is not True:
             print("Lagebild aus. Erst die lokale Ansicht im Projekt freigeben.")
             return 2
         last.konfiguration(lokal)
         if args.aufloesen is not None:
-            last.pruefe(not any((args.fragen, args.aufgabe, args.geeignet, args.weiter, args.bau, args.pflicht)))
+            last.pruefe(not any((args.roadmap, args.roadmap_lesen, args.fragen, args.aufgabe, args.geeignet, args.weiter, args.bau, args.pflicht)))
             _, _, frei = auftragsliste(lokal["lauf"])
             kennung = frei[args.aufloesen]
             print("Nur gelesen. Freie Aufgabe", kennung)
             return 0
-        meldung = objekt(sys.stdin.buffer) if args.fragen else None
+        if args.roadmap_lesen:
+            print(json.dumps(planstand(ordner, lokal), ensure_ascii=False))
+            return 0
+        meldung = objekt(sys.stdin.buffer) if args.fragen or args.roadmap else None
         seite = aktualisieren(args, ordner, lokal, meldung)
         print("Lagebild aktualisiert:", seite)
         return 0
+    except RoadmapError:
+        print("Kein bestätigter neuer Stand. Private roadmap.json und Laufbindung prüfen.")
+        return 2
     except FEHLER:
         if args.aufloesen is not None:
             print("Keine eindeutige freie Aufgabe bestätigt. Stand und Zuteilungen neu prüfen.")

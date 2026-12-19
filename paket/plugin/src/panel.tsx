@@ -1,8 +1,9 @@
+import { roadmapTab } from './roadmaptab'
 import { stundendialog, stundentitel } from './stunden'
 import { versionsdialog, versionstext } from './versionsdialog'
 import type { Runde, Wechsel } from './protokoll'
 import {
-  atom, read, set, on, env, host, plugin, Badge, Box, Button, Callout, Collapsible,
+  Tabs, Tab, atom, read, set, on, env, host, plugin, Badge, Box, Button, Callout, Collapsible,
   EmptyState, Heading, IconButton, RelativeTime, Row, Select, Separator,
   Spinner, Stack, Text, Textarea, type PanelContext
 } from 'orca'
@@ -27,6 +28,7 @@ function format() {
 
 const stand = atom<Antwort | null>(null)
 const wahl = atom('-')
+const tab = atom('overview')
 const abgelaufen = atom(false)
 const zukunft = atom(false)
 let folge = 0
@@ -358,6 +360,7 @@ async function laden(erwartet?: string) {
 export function setup(ctx: PanelContext) {
   ctx.subscriptions.push(on('workspace.changed', ({ context }) => {
     const vorher = read(stand)
+    if (vorher?.status !== "ok" || context?.workspaceId !== vorher.fokus) set(tab, "overview")
     // Orca meldet auch umbenannte Terminals im unveränderten Projekt.
     if (context?.workspaceId && (startFokus === context.workspaceId ||
         (vorher?.status === 'ok' && vorher.fokus === context.workspaceId))) return
@@ -625,30 +628,39 @@ export default function Panel() {
         </Row>}
       </Stack>
       {fachfragen(d, alt)}
-      {abgleich(d.abgleich, alt)}
-      {stundenknopf(a.fokus)}
-      {versionsknopf(a.fokus)}
-      <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>{t.stand}</Button>
-      {fragen === null ? <Text tone="warning">{t.entscheidungenFehlen}.</Text>
-        : fragen.length ? <Callout tone="warning" icon="flag" title={t.entscheidungen + ' · ' + fragen.length.toLocaleString(format())}>
-          {fragen.map((f, i) => <Text key={String(i)}>{fragen.length > 1 ? (i + 1) + '. ' : ''}{f}</Text>)}
-        </Callout> : null}
-      {hinweise.map((h, i) => <Text key={'h' + i} tone="warning">{h}</Text>)}
-      {vergabe(d, auswahl, warnung)}
-      <Stack gap="sm">
-        <Heading level={2}>{t.kapazitaet}</Heading>
-        {d.budgets === null ? <Text tone="warning">{t.budgetsFehlen}</Text>
-          : d.budgets.length ? d.budgets.map(kapazitaet) : <Text muted>{t.keineBudgets}</Text>}
-      </Stack>
-      <Separator />
-      <Stack gap="sm">
-        <Heading level={2}>{t.auftraege}</Heading>
-        {d.auftraege === null ? <Text tone="warning">{t.auftraegeFehlen}.</Text>
-          : aktiv.length ? aktiv.map(auftrag) : <Text muted>{t.keineAuftraege}</Text>}
-        {rest.length > 0 && <Collapsible title={t.weitere + ' · ' + rest.length.toLocaleString(format())}>
-          {rest.map(auftrag)}
-        </Collapsible>}
-      </Stack>
+      <Tabs label={t.titel} value={read(tab)} onChange={v => { set(tab, v); set(wahl, '-') }}>
+        <Tab value="overview" label={sprache() === 'de' ? 'Übersicht' : 'Overview'}>
+          <Stack gap="md">
+            {abgleich(d.abgleich, alt)}
+            {stundenknopf(a.fokus)}
+            {versionsknopf(a.fokus)}
+            <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>{t.stand}</Button>
+            {fragen === null ? <Text tone="warning">{t.entscheidungenFehlen}.</Text>
+              : fragen.length ? <Callout tone="warning" icon="flag" title={t.entscheidungen + ' · ' + fragen.length.toLocaleString(format())}>
+                {fragen.map((f, i) => <Text key={String(i)}>{fragen.length > 1 ? (i + 1) + '. ' : ''}{f}</Text>)}
+              </Callout> : null}
+            {hinweise.map((h, i) => <Text key={'h' + i} tone="warning">{h}</Text>)}
+            {vergabe(d, auswahl, warnung)}
+            <Stack gap="sm">
+              <Heading level={2}>{t.kapazitaet}</Heading>
+              {d.budgets === null ? <Text tone="warning">{t.budgetsFehlen}</Text>
+                : d.budgets.length ? d.budgets.map(kapazitaet) : <Text muted>{t.keineBudgets}</Text>}
+            </Stack>
+            <Separator />
+            <Stack gap="sm">
+              <Heading level={2}>{t.auftraege}</Heading>
+              {d.auftraege === null ? <Text tone="warning">{t.auftraegeFehlen}.</Text>
+                : aktiv.length ? aktiv.map(auftrag) : <Text muted>{t.keineAuftraege}</Text>}
+              {rest.length > 0 && <Collapsible title={t.weitere + ' · ' + rest.length.toLocaleString(format())}>
+                {rest.map(auftrag)}
+              </Collapsible>}
+            </Stack>
+          </Stack>
+        </Tab>
+        <Tab value="roadmap" label="Roadmap">
+          {roadmapTab(sprache(), d.roadmap, alt, zeitpunkt)}
+        </Tab>
+      </Tabs>
     </Stack>
   )
 }

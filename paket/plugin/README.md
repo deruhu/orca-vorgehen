@@ -72,3 +72,9 @@ orca plugin check . --json
 orca plugin validate . --json
 orca plugin inspect . --json
 ```
+
+## Roadmap
+
+Open **Project Overview → Roadmap**. The lead reports current and next MVP, who acts next, verified goals and what is missing. Expand the review history to see earlier builds and corrections. Findings and pending owner acceptance appear separately. A goal with several contributions counts once all of them are complete. Unassigned goals stay in the total.
+
+For an existing run, switch the project version first. The lead can bring existing evidence into the [first report](../OPERATIONS.md#roadmap-reports) at the next status check. Old snapshots without a report show no score. The report time can differ from the snapshot time. The tab shows the last report date and warns when the snapshot is stale. The tab reads the same local snapshot and uses no extra permissions.

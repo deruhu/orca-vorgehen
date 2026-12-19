@@ -1,4 +1,4 @@
-# Orca Engineering Workflow · Projektlage · 0.12.0
+# Orca Engineering Workflow · Projektlage · 0.13.0
 
 Das Plugin folgt den [Grundsätzen für Softwareentwicklung](../GRUNDSAETZE.md). Mit dem [einmalig bereitgestellten Einstieg](../EINSTIEG.md) genügt später auch ohne Seitenleiste „Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.“
 
@@ -10,7 +10,7 @@ Wähle im laufenden Projekt **Stündliche Prüfrunde** und prüfe Projekt und La
 
 Siehe auch die [Installation aus dem Katalog](../LIESMICH.md#mit-dem-plugin-beginnen). Die Seitenleiste heißt **Project Overview**. Bei deutscher Orca-Sprache zeigt sie **Projektlage** mit deutschen Bedienelementen. Für die lokale Installation gilt der folgende Weg.
 
-In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.12.0` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
+In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.13.0` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
 
 ## Laufendes Projekt
 
@@ -92,3 +92,9 @@ orca plugin check . --json
 orca plugin validate . --json
 orca plugin inspect . --json
 ```
+
+## Roadmap
+
+Öffne **Projektlage → Roadmap**. Die Leitung zeigt das aktuelle und nächste MVP, die nächsten Schritte mit Zuständigkeit und die belegten Ziele. Unter **Prüfverlauf** stehen frühere Fassungen und Korrekturen. Befunde und deine persönliche Abnahme sind getrennt ausgewiesen. Erst wenn alle Beiträge zu einem Ziel abgeschlossen sind, zählt es einmal. Noch nicht zugeordnete Ziele gehören zur Gesamtzahl.
+
+Bei einem bestehenden Lauf zuerst die Projektversion wechseln. Beim nächsten Stand übernimmt die Leitung belegte Ergebnisse in den [ersten Bericht](../OPERATIONS.md#roadmap-reports). Ohne Bericht bleibt die Erfüllung unbekannt. Beachte dessen Datum. Ein neueres Lagebild kann noch einen älteren Bericht zeigen. Der Tab benötigt keine weiteren Rechte.

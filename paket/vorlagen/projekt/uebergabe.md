@@ -5,6 +5,12 @@
 [Fassung, Sicherungsort, Startweg, zuletzt selbst ausgeführte Handlung und Ergebnis]
 [Prüfergebnis, Abnahme durch wen oder noch offen]
 
+## Roadmap
+
+[Zielkennung, Nutzen, MVP-Nummern, belegte Teilziele und Lücken]
+[Aktuelles und nächstes MVP, aktuelle und nächste Handlung mit Rolle]
+[Fassung, Selbstprüfung, unabhängige Prüfung, Befunde, Korrektur, Nachprüfung, Validierung, Sicherung und Abnahmebedingung]
+
 ## Laufende Arbeit
 
 [Auftrag, Rolle, Bereich, Stand und Fundstelle]

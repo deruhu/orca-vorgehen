@@ -5,6 +5,12 @@
 [Version, where it is saved, how to launch it, last action you performed yourself and result]
 [Verification and validation results, who accepted the version or whether acceptance is pending]
 
+## Roadmap
+
+[Goal ID, outcome, MVP numbers, verified parts and gaps]
+[Current and next MVP, current and next action with role]
+[Build, self-check, independent review, findings, fix, recheck, validation, saved version and acceptance condition]
+
 ## Work in progress
 
 [Assignment, role, area, status and reference]

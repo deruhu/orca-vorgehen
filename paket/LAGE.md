@@ -129,3 +129,7 @@ Bei freigegebener Ansicht meldet die Leitung die tatsächlich gestellten Fragen 
 Die erste Form ergänzt oder aktualisiert anhand der Kennung. Sie ersetzt den Folgeschritt, auch wenn dieser unbekannt und daher leer ist. Die zweite schließt nur die genannten Punkte. Die Leitung prüft jeweils den Erfolg. Der private Stand in `fachfragen.json` gehört zu Projekt, Arbeitsbereich und Lauf. In der Ansicht bedeutet ein fehlendes oder leeres Feld `fachfragen` mit Wert `null` unbekannt. Die Liste `entscheidungen` zählt ausschließlich formale Orca-Sperren. Bei veraltetem Stand keine Entwarnung geben. Beim lesenden Abruf nichts melden.
 
 Im laufenden Projekt zeigt **Projektversion prüfen** die Vorschau an. Ohne Plugin nutzt die Leitung [denselben Helfer](OPERATIONS.md#switch-a-running-project) aus der geprüften Zielfassung und erklärt die Vorschau in der Gesprächssprache. Genau eine Zustimmung gilt für den gezeigten Wechsel. Lauf und Freigabeumfang bleiben erhalten.
+
+## Roadmap
+
+Die Leitung meldet die vollständige Roadmap über `lage.py --roadmap` und liest sie mit `--roadmap-lesen`. Beide Wege prüfen die Projektbindung und die Zustimmung zum Lagebild. Der letzte Bericht bleibt beim normalen Auffrischen erhalten. Übernimm ausschließlich belegte Angaben und vergleiche den Bericht beim Wiedereinstieg mit der Übergabe. Maßgeblich sind die [Felder und das Beispiel](OPERATIONS.md#roadmap-reports). Ein leeres Zielverzeichnis belegt keine Erfüllung. Ohne Lagebild führt die Leitung die Roadmap in der Übergabe.

@@ -1,6 +1,6 @@
-# Orca Engineering Workflow · 0.12.0
+# Orca Engineering Workflow · 0.13.0
 
-[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.12.0)
+[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.13.0)
 
 ## Stündliche Prüfrunde
 
@@ -123,3 +123,7 @@ Eine neue Fassung kann per Kopie, ZIP im synchronisierten Ordner oder aus einer 
 Git-Quelle kommen. Die [Vorschau](LAGE.md#fassungen-vergleichen) ändert nichts.
 Die alte Fassung bleibt bis zum bestätigten Wechsel erhalten.
 `VERSION` benennt den Paketstand. `SHA256SUMS` enthält die Prüfsummen aller anderen Paketdateien.
+
+## Von MVP zu MVP
+
+Unter **Projektlage → Roadmap** siehst du die vereinbarten Ziele, ihre Erfüllung und den Prüfstand der startbaren Fassungen. Die Leitung aktualisiert den Bericht und arbeitet im vereinbarten Umfang weiter. Ohne Plugin genügt „vorgehen stand“. [Zur Anleitung](plugin/LIESMICH.md#roadmap)

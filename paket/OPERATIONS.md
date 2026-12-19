@@ -523,3 +523,38 @@ Orca stores the schedule. The local precheck reserves a single attempt and start
 The lead follows section 8 of the bound skill. Only after checking all five areas, send a sanitized result, gaps and next step in one line of up to 500 characters on standard input to the verified `runde.py --geprueft` command for this reminder. Never include private data. A review is self-reported by the lead. The private project profile stores the pinned package, `runde.json` and history under `runden/`. No chat history is read. Snapshot generation and the older scheduled measurement are separate permissions.
 
 **Pause** disables reminders indefinitely and preserves history. Before switching versions pause the plan in its bound version. Use **Resume** with a fresh preview to reuse the same schedule. If another review or an overlapping hourly plan is detected, inspect Orca Automations with the lead. Manage outside plans where they were created. Do not duplicate or import them. If ownership, handover or state is unclear, stop and reconcile the binding and schedule before changing anything.
+
+## Roadmap reports
+
+The lead maintains the project handover and the **Roadmap** tab. In a verified, approved local view use the following helpers in the project root. With the view off, use the handover alone. On an existing project, finish switching to this release first. Do not copy data between runs.
+
+- Read the last report with `python3 -I -B -X utf8 "$PKG/werkzeug/lage.py" --roadmap-lesen`. This prints JSON with a report time in milliseconds and a `plan`, or `null` if absent.
+- Submit the entire updated **plan** as UTF-8 JSON on standard input to `python3 -I -B -X utf8 "$PKG/werkzeug/lage.py" --roadmap`. Set revision to 0 initially, otherwise retain the revision just read. The helper increments it. After conflict or uncertain outcome read back and reconcile before retrying. Normal refresh preserves the report date. Keep the project language and use short, non-sensitive references. Never include chat transcripts, credentials, personal paths or raw agent identifiers.
+
+Example after the first usable increment, with a second goal partly met and another still unassigned.
+
+```json
+{
+  "revision": 0,
+  "now": "Builder · filter the list",
+  "next": "Independent reviewer · try a returned book",
+  "goals": [
+    {"id":"G1","title":"See all books","parts":[{"mvp":1,"result":"Full list"}]},
+    {"id":"G2","title":"Find open loans","parts":[{"mvp":1,"result":"Mark loans"},{"mvp":2,"result":"Filter open loans"}]},
+    {"id":"G3","title":"Print a list","parts":[]}
+  ],
+  "mvps": [
+    {"n":1,"title":"See the list with loan markers","gate":false,"builds":[
+      {"id":"build-A","test":{"build":"build-A","ok":true,"ref":"Test A"},
+       "review":{"build":"build-A","ok":true,"ref":"Independent report A"},
+       "validation":{"build":"build-A","ok":true,"ref":"Lead walkthrough A"},
+       "saved":"mvp-1"}
+    ]},
+    {"n":2,"title":"Show outstanding loans only","gate":false,"builds":[]}
+  ]
+}
+```
+
+- List **all** agreed goals. Keep IDs and titles stable. Each part describes one MVP's contribution. Group contributions per MVP in increasing order. Add a `gap` string for additional unmet scope. Assign a new part to cover that gap before removing it. Leave unknown work steps as JSON null. Include the role in each known step.
+- Use increasing positive MVP numbers. Only the first incomplete MVP can have work in progress. Start with empty builds. Record a unique immutable build ID, then add checks in order. Each check identifies its exact build and a reference to the result. A failed check requires a `blocker` string. Add non-blocking findings in `note`. Append a corrected build with a new ID and a `fix` string. Its review is the independent recheck if already reviewed. Keep all earlier attempts. Add `saved` only after successful validation and verified recovery. Only include `accepted` with a reference to the owner's explicit decision. Set `gate` true only if owner acceptance was required for this milestone.
+- The private file `roadmap.json` is bound to the project, workspace and run. The report shares the local snapshot lock, size limit and rollback on write failure. Use at most 300 characters per line of text, 300 items per list and 128 KiB for the entire snapshot. Keep full reports in the approved project records. Build references, checks and saved evidence stay attached to their original scope. If records disagree, stop and reconcile with the lead. The software checks structure and consistency. The lead verifies the underlying tests, tags, approvals and role independence.

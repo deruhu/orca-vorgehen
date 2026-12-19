@@ -250,6 +250,12 @@ Stand, Belege und offene Fragen festhalten.
 
 Start · {d['start']}
 
+## Roadmap
+
+Erster Vorschlag · {d['handlung']} · {d['soll']}
+Die Leitung ordnet die vereinbarten Ziele nummerierten, startbaren MVPs zu.
+Hier je Fassung Prüfungen, Befunde, Sicherung, Abnahmebedingungen und nächste Schritte mit Rolle festhalten.
+
 Die erste Lieferung und ihre Abnahme stehen aus.
 
 ## Wiedereinstieg
@@ -402,6 +408,12 @@ Final acceptance decision · {g['abnahme']}
 {d['bestand']}
 
 Start · {d['start']}
+
+## Roadmap
+
+First proposal · {d['handlung']} · {d['soll']}
+The lead maps agreed goals to numbered runnable MVPs.
+Record checks, findings, saved versions, acceptance conditions and next steps with roles for each build.
 
 The first delivery and its acceptance are pending.
 
