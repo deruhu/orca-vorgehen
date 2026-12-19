@@ -1,6 +1,12 @@
-# Orca Engineering Workflow · Projektlage · 0.15.0
+# Orca Engineering Workflow · Projektlage · 0.16.0
 
 Das Plugin folgt den [Grundsätzen für Softwareentwicklung](../GRUNDSAETZE.md). Mit dem [einmalig bereitgestellten Einstieg](../EINSTIEG.md) genügt später auch ohne Seitenleiste „Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.“
+
+## Architektur
+
+Öffne neben der Roadmap **Architektur** und wähle einen Baustein. Wechsle zwischen Funktion, Logik und Technik. Du siehst denselben Baustein mit seinen Anforderungen, Schnittstellen und Prüfbelegen. Folge den Pfeilen zu den Teilen, die eine Änderung betrifft. Wähle in der Übersicht eine offene Frage, um die direkt und indirekt wartenden Aufgaben zu sehen. Unabhängige Arbeit kann im vereinbarten Rahmen weiterlaufen.
+
+Mit **Weiterarbeiten** gleicht die Leitung das Modell im freigegebenen Lagebild ab. Lade die Ansicht nach ihrer Antwort neu. Der optionale [SysML-v2-Austausch](../OPERATIONS.md#local-sysml-v2-exchange) umfasst flache Bausteine und Abhängigkeiten. Der Tab funktioniert ohne Zusatzinstallation.
 
 ## Stündliche Prüfrunde
 
@@ -10,7 +16,7 @@ Wähle im laufenden Projekt **Stündliche Prüfrunde** und prüfe Projekt und La
 
 Siehe auch die [Installation aus dem Katalog](../LIESMICH.md#mit-dem-plugin-beginnen). Die Seitenleiste heißt **Project Overview**. Bei deutscher Orca-Sprache zeigt sie **Projektlage** mit deutschen Bedienelementen. Für die lokale Installation gilt der folgende Weg.
 
-In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.15.0` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
+In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.16.0` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
 
 ## Laufendes Projekt
 
@@ -42,7 +48,7 @@ Die Plugin-Schnittstelle in Orca 1.4.312 öffnet ein Terminal. Für **Chat** ver
 
 Schalte **Selbständig weiterarbeiten** in der Projektlage ein. Die bisherige Leitung bekommt direkt den Auftrag, im vereinbarten Rahmen weiterzumachen. Sie prüft auch offene Fragen einzeln und dokumentiert eigene Entscheidungen mit Begründung. Sie kann etwa die Reihenfolge der Suchergebnisse wählen. Wenn eine Fehlentscheidung gravierende Folgen haben kann oder nur mühsam rückgängig zu machen ist, fragt sie dich mit einer Empfehlung. Dasselbe gilt für deine Vorbehalte. Unabhängige Arbeit geht weiter.
 
-Die Wahl ist anfangs aus und wird lokal je Lauf gespeichert. Ausschalten gilt ab dem nächsten Schritt. Laufende Arbeit, Freigaben, Qualitätsprüfungen, Abnahme und Zeitpläne bleiben erhalten. Für den Schalter brauchst du die Projektfassung 0.15.0. Bei Bedarf **Projektversion prüfen** wählen. Beim Rückweg zu älteren Fassungen ruht die Wahl, bei erneuter Rückkehr gilt sie wieder.
+Die Wahl ist anfangs aus und wird lokal je Lauf gespeichert. Ausschalten gilt ab dem nächsten Schritt. Laufende Arbeit, Freigaben, Qualitätsprüfungen, Abnahme und Zeitpläne bleiben erhalten. Für den Schalter brauchst du die Projektfassung 0.15.0 oder neuer. Bei Bedarf **Projektversion prüfen** wählen. Beim Rückweg zu älteren Fassungen ruht die Wahl, bei erneuter Rückkehr gilt sie wieder.
 
 Beim Umschalten kann kurz ein Absenderterminal erscheinen und die Bearbeitung kann KI-Kontingent verbrauchen. Gespeichert, im Postfach und zugestellt sind verschiedene Zustände. Die Antwort steht im bisherigen Gespräch. Bleibt sie aus, öffne es und bitte die Leitung, die Post und den Schalter zu prüfen. Du kannst im selben Gespräch auch „Selbständiges Weiterarbeiten einschalten“ oder „… ausschalten“ sagen. Danach zeigt **Neu laden** die aktuelle Wahl.
 

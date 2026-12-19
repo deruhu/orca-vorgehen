@@ -64,7 +64,7 @@ def lieferung(paket):
     del bestand["SHA256SUMS"]
     pruefe(len(namen) == len(bestand) and set(namen) == bestand.keys())
     pruefe({"optional/selbstprobe.py", "werkzeug/fassungen.py", "werkzeug/last.py",
-            "werkzeug/abgleich.py", "werkzeug/lage.py", "werkzeug/roadmap.py", "werkzeug/lage.html", "werkzeug/einrichten.py",
+            "werkzeug/abgleich.py", "werkzeug/lage.py", "werkzeug/roadmap.py", "werkzeug/architektur.py", "werkzeug/lage.html", "werkzeug/einrichten.py",
             "vorlagen/interview.json", "VERSION"} <= bestand.keys())
     for zeile, name in zip(zeilen, namen):
         summe = hashlib.sha256(bestand[name].read_bytes()).hexdigest()

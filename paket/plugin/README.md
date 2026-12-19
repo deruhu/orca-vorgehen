@@ -4,11 +4,17 @@
 
 Open **Project Overview** in Orca Desktop. The panel follows Orca's locale. German variants such as `de-CH` show **Projektlage** inside the panel. The catalog name and sidebar title stay in English.
 
+## Architecture
+
+Open **Architecture** next to Roadmap and select a part. Switch between Function, Logic and Technology to inspect the same part. Follow a dependency to see where a change matters. The details link goals to evidence for the relevant build. Open a question in Overview to see the affected work. Independent tasks can continue within the agreed permissions.
+
+Use **Continue** to have the lead refresh the agreed model in the approved local snapshot, then reload. The optional [SysML v2 exchange](../OPERATIONS.md#local-sysml-v2-exchange) covers flat parts and dependencies. No extra software is required for the tab.
+
 ## Work independently
 
 Turn on **Work independently** in Project Overview. The current lead receives a request to continue within scope, revisits open questions individually and records reasons for routine decisions. The lead can choose a sort order, for example. You decide anything critical, hard to reverse or reserved for you. Independent work continues. Switching off ends the delegation from the next step. Ongoing work, prior approvals, reviews, acceptance and schedules stay in place.
 
-The switch starts off. It needs project package 0.15.0. Use **Check project version** if needed. The choice is local to this run. It lies dormant on earlier versions and applies again on return.
+The switch starts off. It needs project package 0.15.0 or later. Use **Check project version** if needed. The choice is local to this run. It lies dormant on earlier versions and applies again on return.
 
 A temporary sender terminal may appear. Work can consume AI quota. Saving, queuing and delivery are separate from the lead’s reply. If needed, reopen the same conversation and ask the lead to check mail and the setting. You can also ask the lead there to turn independent work on or off. Select **Reload** to see a change made in chat.
 

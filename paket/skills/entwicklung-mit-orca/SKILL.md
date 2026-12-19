@@ -229,7 +229,7 @@ Use the individual setup steps only when the helper is unsuitable.
 
    ```json
    {
-     "paket": "0.15.0", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
+     "paket": "0.16.0", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
      "quellen": {
        "einstieg": "../README.md", "absicht": "absicht.md", "umfang": "umfang.md",
        "architektur": "architektur.md", "pruefung": "pruefung.md",
@@ -391,7 +391,7 @@ Report “started” only after confirmed dispatch. Finish `init` with `stand`.
 
 ## 7. Resume with stand
 
-A **Continue** request from Project Overview in the run inbox means `vorgehen stand`. As confirmed lead, answer the user in the existing conversation. Check earlier requests for the same reference, including manual copies, and handle it once. Leave the lead and run in place. Do not start another session, change versions or activate a schedule. Include the hourly review state, roadmap, quality checks and next owners under section 8. Reconcile the approved local reports with the evidence even when the previous snapshot is missing or stale. A delivery receipt is not a review. Without confirmed leadership, use read-only status and explain how to clarify handover.
+A **Continue** request from Project Overview in the run inbox means `vorgehen stand`. As confirmed lead, answer the user in the existing conversation. Check earlier requests for the same reference, including manual copies, and handle it once. Leave the lead and run in place. Do not start another session, change versions or activate a schedule. Include the hourly review state, architecture, roadmap, quality checks and next owners under section 8. Reconcile the approved local reports with the evidence even when the previous snapshot is missing or stale. A delivery receipt is not a review. Without confirmed leadership, use read-only status and explain how to clarify handover.
 
 Read [the operations guide](../../OPERATIONS.md#map-the-project-and-budgets) in the package. Leave the project and Orca unchanged.
 Do not acknowledge messages, run `check` or take over. Read rules, handover and sources as in section 1.
@@ -475,6 +475,14 @@ Use the same sequence in a new project, on takeover and when resuming. Keep the 
 5. Record owner acceptance only from explicit evidence. If previously required for this MVP, wait for it before crediting goals or advancing. Otherwise report acceptance separately. After completion immediately plan and proceed with the next in-scope MVP under existing permissions. Reuse unchanged alignment evidence. Never extend the assignment or enable schedules. When no authorized work remains, report what is complete and any gaps.
 6. On setup, each material change, normal status, hourly review and handover, reconcile goals, evidence, current and next MVP, both work steps with roles, blockers, decisions and pending acceptance. In an approved snapshot publish the [lead report](../../OPERATIONS.md#roadmap-reports) yourself. On read-only status only read. With or without the plugin give the same account on `vorgehen stand`. Use the project handover if snapshots are off. State dates and gaps. A saved report documents the lead's assessment. Check the underlying records before acting. Reopen missed scope as a visible gap and plan a corrective MVP.
 
+
+### Architecture and work that can continue
+
+As lead, maintain one [architecture report](../../OPERATIONS.md#architecture-reports) alongside the roadmap. Start with the smallest useful set of parts grounded in the project. Reconcile the approved local view on setup, changes, partial replies, handover, status and hourly review. With no plugin give the same account in conversation. When snapshots are off keep the mapping in the approved handover. Never require the owner to prepare a model or install a modeler. An optional local structure view can supply the logical parts and dependencies. Verify gaps before replacing a confirmed mapping. Use only material approved for this project.
+
+Trace each open decision through its direct and indirect dependants. State which work is waiting and why, what is independent and ready, what is actually running, and who acts after each answer. In independent mode immediately take the next permitted independent step when the current request authorizes work. Reassess after every answer. A missing link, stale mapping or changed question requires checking that specific scope. Keep other confirmed work moving. Wait across the whole project only when no permitted step remains. Being independent of a question does not make an unfinished prerequisite complete. Track required prior work in the task system and check it before assigning. Status alone never authorizes a launch.
+
+Keep stable IDs across functional, logical and technical views. Connect requirements, interfaces, change effects, tasks and goals. Use the existing checks for each build. Preserve earlier evidence separately when scope or dependencies change. Never apply old credit to new work. Show unknowns explicitly.
 
 ## Working on later assignments
 

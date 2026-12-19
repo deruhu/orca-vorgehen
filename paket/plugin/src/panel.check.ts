@@ -29,6 +29,43 @@ export const buecher: Lage = {
   empfehlung_en: 'For “Filter outstanding loans” (ab12000003) Prefer Blue.',
   hinweise: [], hinweise_en: []
 }
+export const library = {
+  ...buecher, entscheidungen: [],
+  fachfragen: { offen: [{ id: 'Q1', frage: 'Loan period?' }, { id: 'Q2', frage: 'Date format?' }], danach: 'Review' },
+  auftraege: [
+    { titel: 'Compute due date', zustand: 'ready', besetzung: null, frei: false, bezug: 'ab12000001' },
+    { titel: 'Display due date', zustand: 'pending', besetzung: null, frei: false, bezug: 'ab12000002' },
+    ...buecher.auftraege!,
+    { titel: 'Check returns', zustand: 'dispatched', besetzung: 'Blue', bezug: 'ab12000004' }
+  ],
+  roadmap: { reported: Date.now(), plan: {
+    revision: 3, now: 'Check returns', next: 'Review',
+    goals: [{ id: 'G1', title: 'Find loans', parts: [{ mvp: 1, result: 'Exclude returns' }] }],
+    mvps: [{ n: 1, title: 'Open loans', gate: false, builds: [
+      { id: 'A', test: { build: 'A', ok: true, ref: 'A-test' }, blocker: 'Missing return date' },
+      { id: 'B', fix: 'Handle empty field', test: { build: 'B', ok: true, ref: 'B-test' } }
+    ] }]
+  } },
+  architektur: { reported: Date.now(), model: {
+    revision: 2, roadmapRevision: 3,
+    nodes: [
+      { id: 'Date', function: 'Show due date', logic: 'Format date', technology: 'Date field',
+        requirement: 'Show a calendar date', interface: 'Date value', needs: ['Term'], goals: [], tasks: ['ab12000002'] },
+      { id: 'Term', function: 'Calculate due date', logic: 'Add period', technology: 'Calendar',
+        requirement: 'Use loan period', interface: 'Loan date', needs: [], goals: [], tasks: ['ab12000001'] },
+      { id: 'Filter', function: 'Show open loans', logic: 'Exclude returns', technology: 'Local query',
+        requirement: 'Only outstanding books', interface: 'Actual return date', needs: [], goals: ['G1'], tasks: ['ab12000003'] },
+      { id: 'Check', function: 'Check list', logic: 'Compare results', technology: 'Local test',
+        requirement: 'Check empty values', interface: 'Result set', needs: ['Filter'], goals: ['G1'], tasks: ['ab12000004'] }
+    ],
+    decisions: [
+      { id: 'Q1', question: 'Loan period?', reason: 'Calculate date', recommendation: '14 days',
+        owner: 'Librarian', next: 'Set period', blocks: ['Term'] },
+      { id: 'Q2', question: 'Date format?', reason: 'Display date', recommendation: 'Use locale',
+        owner: 'Editor', next: 'Format dates', blocks: ['Date'] }
+    ]
+  } }
+} satisfies Lage
 export const bisher = { ...beispiel }
 delete bisher.abgleich
 export const gleich = [
@@ -43,6 +80,7 @@ function probe(lage: Lage, theme: 'light' | 'dark' = 'dark') {
 }
 
 export default defineCheck({
+  architecture: probe(library),
   hell: probe(beispiel, 'light'),
   dunkel: probe(beispiel),
   buecher: probe(buecher),

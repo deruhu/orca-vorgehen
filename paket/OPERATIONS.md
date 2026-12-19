@@ -561,6 +561,43 @@ Example after the first usable increment, with a second goal partly met and anot
 
 ## Work independently
 
-The existing lead can also handle the owner's explicit request in the same conversation. From the project root use the verified bound helper in package 0.15.0. Read the setting with `python3 -I -B -X utf8 "<package>/werkzeug/weiter.py" --modus`. Check the run and your leadership. For an explicit change only, replace `--modus` with `--ein TOKEN` or `--aus TOKEN` using the fresh result's token. If the requested state already holds, leave it alone. Check the returned state. For a stale token or ambiguous result read again and clarify the cause. Never retry a write automatically. Keep tokens private.
+The existing lead can also handle the owner's explicit request in the same conversation. From the project root use the verified bound helper in package 0.15.0 or later. Read the setting with `python3 -I -B -X utf8 "<package>/werkzeug/weiter.py" --modus`. Check the run and your leadership. For an explicit change only, replace `--modus` with `--ein TOKEN` or `--aus TOKEN` using the fresh result's token. If the requested state already holds, leave it alone. Check the returned state. For a stale token or ambiguous result read again and clarify the cause. Never retry a write automatically. Keep tokens private.
 
 The private file `selbst.json` sits next to `ort.json`. Absence means off. The lead checks the setting before every delegated action under [section 7](skills/entwicklung-mit-orca/SKILL.md#work-independently). Only act on a switch notice if its revision is current. The panel saves first, then uses a temporary sender terminal to notify the existing run. In a direct conversation continue immediately after enabling. No new schedule, agent or automatic acceptance. A rollback to a package without this feature suspends the setting until a supported package is bound again.
+
+## Architecture reports
+
+Open **Architecture** next to Roadmap. Select a part by its short ID, switch between Function, Logic and Technology and follow the dependencies. Each selection reads the same record. The overview links a decision to its direct and indirect dependants. A part can have several outstanding decisions. Only the lead can assess permission to proceed. Viewing the graph never grants it.
+
+### Lead workflow
+
+1. Reconcile actual work, open questions and roadmap evidence in the same run. Use the approved snapshot only. Read and write in the verified project root as for [roadmap reports](#roadmap-reports). When no question is open, explicitly report an empty question list once if its status was unknown. Use the existing completion path for replies. Never close a question by omitting it.
+2. Read the current report with `python3 -I -B -X utf8 "$PKG/werkzeug/lage.py" --architektur-lesen`. This yields `null` or a report with `reported` in milliseconds and `model`. Write the updated **model** on standard input to the same command with `--architektur` instead. Use revision zero initially and the revision just read for later replacements. The helper increments it. Use the current roadmap revision or zero if none exists. Reconcile on change before resubmitting. Check the returned status and read back.
+3. Map each part to its function, logical component, technical implementation, requirement, interface, immediate prerequisites, roadmap goals and current task references. Use the short `bezug` values from the local snapshot, each on one part at most. Do not copy raw task IDs or private paths. Remove finished task references on the next report. Keep evidence on the roadmap. When scope changes, map the changed work to a fresh goal or leave its coverage open. Preserve old proofs with their original goals.
+4. Match every current question by ID **and exact text**. Record why it matters, the recommendation, who decides, what follows and the directly affected parts. Refresh after each answer. A closed question no longer blocks anything. Verify any remaining prerequisites and gates before acting. Reassess the model if a question is new or has changed. Check uncertain mappings individually. A task missing from the graph has no proven independence.
+5. Keep the report small. Use 1–60 parts, up to 40 questions, unique lists of up to 60 entries and acyclic dependencies. Use short single lines up to 300 code points, up to 500 for the exact question. IDs follow the roadmap format. The existing 128 KiB snapshot limit still applies. Read the previous confirmed report if an update fails. Summarize components instead of truncating work or evidence.
+
+Example for the roadmap above after its first report, with the two questions below already open. Task lists are empty until real references are available.
+
+```json
+{
+  "revision": 0, "roadmapRevision": 1,
+  "nodes": [
+    {"id":"A1","function":"List books","logic":"Loans","technology":"Loan table","requirement":"List every loan","interface":"Loan ID","needs":[],"goals":["G1"],"tasks":[]},
+    {"id":"A2","function":"Find open loans","logic":"FilterLoans","technology":"Local query","requirement":"Only show unreturned books","interface":"Return date may be empty","needs":["A1"],"goals":["G2"],"tasks":[]},
+    {"id":"A3","function":"Sort results","logic":"SortLoans","technology":"List order","requirement":"Show oldest first","interface":"Loan date","needs":["A2"],"goals":[],"tasks":[]},
+    {"id":"A4","function":"Calculate due dates","logic":"Deadlines","technology":"Date calculator","requirement":"Apply the agreed term","interface":"Loan date and duration","needs":["A1"],"goals":[],"tasks":[]},
+    {"id":"A5","function":"Send reminders","logic":"Reminder","technology":"Outbox","requirement":"Only remind when due","interface":"Due date","needs":["A4"],"goals":[],"tasks":[]}
+  ],
+  "decisions": [
+    {"id":"E1","question":"Loan period?","reason":"Sets the due date","recommendation":"Two weeks","owner":"Owner","next":"Check boundaries","blocks":["A4"]},
+    {"id":"E3","question":"Send reminders?","reason":"External communication","recommendation":"Preview only","owner":"Owner","next":"Confirm recipients","blocks":["A5"]}
+  ]
+}
+```
+
+### Local SysML v2 exchange
+
+The optional exchange covers the logical structure. With the verified local helper, `--sysml` prints a Systems Modeling Language v2 package containing parts and directed dependencies. Each part needs a distinct logical name and short ID. Keep names distinct from IDs. The source of a dependency requires its target. The output excludes decisions, assignments and evidence.
+
+For import, pass `{"model": …, "view": {"entries": […]}}` to `--architektur`. Use a single reviewed structure view. A flat part entry has `id`, `kind: "PartUsage"`, `elementId` such as `"<A1>"`, and `label`. A `Dependency` has a unique entry ID and two ends, each with `entry` and `role` (`source` or `target`). The IDs in the ends refer to view entry IDs. Omit the logical labels in the mapping to take them from the view. Supplied labels must match. Compare all expected parts and prerequisite lists with the agreed model. Extra, ambiguous or missing relationships stop the update. Never infer that a missing link means work is allowed. Only mapped fields are kept. This adapter does not load a modeler or parse arbitrary SysML files. No modeling software is needed to work with a lead report.

@@ -1,6 +1,10 @@
-# Orca Engineering Workflow · 0.15.0
+# Orca Engineering Workflow · 0.16.0
 
-[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.15.0)
+[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.16.0)
+
+## Architektur
+
+Öffne neben der Roadmap **Architektur** und wähle einen Baustein. Wechsle zwischen Funktion, Logik und Technik. Du siehst denselben Baustein mit seinen Anforderungen, Schnittstellen und Prüfbelegen. Folge den Pfeilen zu den Teilen, die eine Änderung betrifft. Wähle in der Übersicht eine offene Frage, um die direkt und indirekt wartenden Aufgaben zu sehen. Unabhängige Arbeit kann im vereinbarten Rahmen weiterlaufen.
 
 ## Stündliche Prüfrunde
 

@@ -9,7 +9,7 @@ import { absichtsfehler, leitungen, type Pruefung, type Sprache, type Start, typ
 
 const basis = new URL('../../', import.meta.url)
 const skill = 'skills/entwicklung-mit-orca/SKILL.md'
-const kern = ['werkzeug/weiter.py', 'werkzeug/roadmap.py', 'werkzeug/runde.py', 'werkzeug/wechsel.py', 'werkzeug/versionen.json', 'werkzeug/einstieg.py',
+const kern = ['werkzeug/weiter.py', 'werkzeug/architektur.py', 'werkzeug/roadmap.py', 'werkzeug/runde.py', 'werkzeug/wechsel.py', 'werkzeug/versionen.json', 'werkzeug/einstieg.py',
   'VERSION', skill, 'GRUNDSAETZE.md', 'werkzeug/einrichten.py', 'werkzeug/last.py', 'werkzeug/lage.py',
   'werkzeug/betrieb.py', 'werkzeug/fassungen.py', 'optional/selbstprobe.py', 'vorlagen/interview.json',
   'werkzeug/abgleich.py', 'vorlagen/auftraege/syseng.md', 'vorlagen/auftraege/abgleich.md',
@@ -32,7 +32,7 @@ export async function paketprobe() {
     const liste = (await datei('SHA256SUMS')).toString('utf8').split(/\r?\n/)
     for (const name of kern) {
       const bytes = await datei(name)
-      if (name === 'VERSION' && bytes.toString().trim() !== '0.15.0') return false
+      if (name === 'VERSION' && bytes.toString().trim() !== '0.16.0') return false
       if (!liste.includes(createHash('sha256').update(bytes).digest('hex') + '  ' + name)) return false
     }
     return !unlesbar.test(fileURLToPath(basis))

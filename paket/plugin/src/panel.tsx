@@ -1,3 +1,5 @@
+import { architectureState } from './architektur'
+import { architectureTab, showParts, workOverview } from './architekturtab'
 import { roadmapTab } from './roadmaptab'
 import { stundendialog, stundentitel } from './stunden'
 import { versionsdialog, versionstext } from './versionsdialog'
@@ -444,7 +446,10 @@ export function setup(ctx: PanelContext) {
   ctx.subscriptions.push(on('workspace.changed', ({ context }) => {
     const vorher = read(stand)
     if (read(anfrage)?.fokus !== context?.workspaceId) set(anfrage, null)
-    if (vorher?.status !== "ok" || context?.workspaceId !== vorher.fokus) set(tab, "overview")
+    if (vorher?.status !== "ok" || context?.workspaceId !== vorher.fokus) {
+      set(tab, 'overview')
+      showParts()
+    }
     // Orca meldet auch umbenannte Terminals im unveränderten Projekt.
     if (context?.workspaceId && (startFokus === context.workspaceId ||
         ((vorher?.status === 'ok' || vorher?.status === 'unterlagen') && vorher.fokus === context.workspaceId))) return
@@ -559,7 +564,7 @@ function bezeichnung(a: Auftrag, kurz = false) {
   return a.bezug ? '[' + a.bezug + '] ' + titel : titel
 }
 
-function fachfragen(d: Lage, alt: boolean) {
+function fachfragen(d: Lage, alt: boolean, zugeordnet: boolean) {
   const f = d.fachfragen
   const t = texte()
   if (!f || alt && !f.offen.length) return <Text muted size="sm">{t.fragenUnbekannt}</Text>
@@ -571,10 +576,10 @@ function fachfragen(d: Lage, alt: boolean) {
     </Stack>
   )
   return (
-    <Callout tone="warning" title={alt ? t.letzteFragen : t.wartet} icon="flag">
+    <Callout tone="warning" title={alt ? t.letzteFragen : d.architektur ? t.fragen : t.wartet} icon="flag">
       <Text weight="semibold">{n + ' ' + (n === 1 ? t.eineFrage : t.vieleFragen)}</Text>
       {f.offen.map(q => <Text key={q.id}>{q.id + ' · ' + q.frage}</Text>)}
-      <Text weight="semibold">{alt ? t.erneuern : t.du}</Text>
+      <Text weight="semibold">{alt ? t.erneuern : zugeordnet ? t.antwort : t.du}</Text>
       <Text size="sm">{t.danach} · {f.danach || t.offen}</Text>
     </Callout>
   )
@@ -681,13 +686,18 @@ export default function Panel() {
     : read(abgelaufen) || alter > dauer ? t.alt
     : d.auftraege === null ? t.auftraegeFehlen
     : d.entscheidungen === null ? t.entscheidungenFehlen : ''
+  const alt = read(zukunft) || alter < 0 || read(abgelaufen) || alter > dauer
+  const architecture = architectureState(d, alt)
   const alle = d.auftraege ?? []
   const auswahl = kandidaten(alle)
+  if (architecture.questions.length || d.architektur && !d.fachfragen) {
+    const eligible = new Set(architecture.work.filter(w => w.status === 'independent').map(w => w.task))
+    auswahl.wahlbar = auswahl.wahlbar.filter(a => eligible.has(a))
+  }
   const { wahlbar } = auswahl
   const aktiv = alle.filter(x => x.zustand === 'dispatched')
   const rest = alle.filter(x => (warnung || !wahlbar.includes(x)) && !aktiv.includes(x))
   const fragen = d.entscheidungen
-  const alt = read(zukunft) || alter < 0 || read(abgelaufen) || alter > dauer
   const hinweise = sprache() === 'en' ? d.hinweise_en ?? d.hinweise : d.hinweise
   return (
     <Stack gap="md">
@@ -709,11 +719,16 @@ export default function Panel() {
           {d.erledigte !== null && <Badge>{d.erledigte.toLocaleString(format())} {t.erledigt}</Badge>}
         </Row>}
       </Stack>
-      {weiterwahl(a.fokus)}
-      {fachfragen(d, alt)}
+      {read(tab) !== 'architecture' && weiterwahl(a.fokus)}
+      {read(tab) !== 'architecture' && fachfragen(d, alt, !architecture.historical && !architecture.unclear)}
       <Tabs label={t.titel} value={read(tab)} onChange={v => { set(tab, v); set(wahl, '-') }}>
         <Tab value="overview" label={sprache() === 'de' ? 'Übersicht' : 'Overview'}>
-          <Stack gap="md">
+          {read(tab) === 'overview' && <Stack gap="md">
+            {workOverview(sprache(), architecture, id => {
+              showParts(id)
+              set(wahl, '-')
+              set(tab, 'architecture')
+            })}
             {abgleich(d.abgleich, alt)}
             {stundenknopf(a.fokus)}
             {versionsknopf(a.fokus)}
@@ -737,10 +752,13 @@ export default function Panel() {
                 {rest.map(auftrag)}
               </Collapsible>}
             </Stack>
-          </Stack>
+          </Stack>}
         </Tab>
         <Tab value="roadmap" label="Roadmap">
-          {roadmapTab(sprache(), d.roadmap, alt, zeitpunkt)}
+          {read(tab) === 'roadmap' && roadmapTab(sprache(), d.roadmap, alt, zeitpunkt)}
+        </Tab>
+        <Tab value="architecture" label={t.architektur}>
+          {read(tab) === 'architecture' && architectureTab(sprache(), d, architecture, zeitpunkt)}
         </Tab>
       </Tabs>
     </Stack>

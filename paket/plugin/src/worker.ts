@@ -1,5 +1,6 @@
 import { selbst, weiter } from './weiter'
 import { readRoadmap } from './roadmap'
+import { readArchitecture } from './architektur'
 import { runde } from './runde'
 import { wechsel } from './wechsel'
 import { einstieg, lokalerOrt } from './start'
@@ -84,6 +85,7 @@ function auszug(d: Record<string, unknown>): Lage {
   const zeit = anzahl(d.zeit)
   pruefe(Number.isFinite(new Date(zeit).getTime()))
   const lage: Lage = {
+    ...(d.architektur === undefined ? {} : { architektur: readArchitecture(d.architektur) }),
     ...(d.roadmap === undefined ? {} : { roadmap: readRoadmap(d.roadmap) }),
     ...(d.abgleich === undefined ? {} : {
       abgleich: fachstand.find(code => code === d.abgleich) ?? 'unbekannt'

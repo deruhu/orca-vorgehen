@@ -3,7 +3,7 @@ import type { Sprache, Wechsel } from './protokoll'
 
 const de = {
   currentVersion: 'Derzeit',
-  changes: 'Neuer Schalter „Selbständig weiterarbeiten“. Eine gespeicherte Wahl ruht in älteren Fassungen und gilt bei Rückkehr wieder.',
+  changes: 'Architektur mit drei Sichten. Offene Entscheidungen zeigen, welche Arbeit wartet und was unabhängig weitergehen kann.',
   title: 'Projektversion prüfen', run: 'Lauf', upgrade: 'Jetzt wechseln', rollback: 'Zur vorigen Version',
   recover: 'Unterbrochenen Wechsel zurücknehmen', pin: 'Fassung lokal sichern', cancel: 'Abbrechen', back: 'Zur Übersicht',
   done: 'Projekt verwendet jetzt', next: 'Im selben Gespräch weiterarbeiten. Die Leitung prüft vor dem nächsten Auftrag die Zuordnung.',
@@ -26,7 +26,7 @@ const de = {
 }
 const en: typeof de = {
   currentVersion: 'Current version',
-  changes: 'New “Work independently” switch. A saved choice pauses in older versions and applies again on return.',
+  changes: 'Explore three architecture views. See which tasks depend on an open decision and where work can continue.',
   title: 'Check project version', run: 'Run', upgrade: 'Switch now', rollback: 'Restore previous version',
   recover: 'Undo interrupted switch', pin: 'Save local copy', cancel: 'Cancel', back: 'Back to overview',
   done: 'Project now uses', next: 'Continue in the same conversation. The lead checks the binding before the next assignment.',

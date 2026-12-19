@@ -18,7 +18,7 @@ from runde import now, save
 def binding(focus):
     project, info = w.read(Path.cwd() / "koordination/projekt.json")
     version = info["paket"]
-    check(version in (last.VERSION, "0.14.0", "0.13.0"), "version")
+    check(version in (last.VERSION, "0.15.0", "0.14.0", "0.13.0"), "version")
     directory, local = last._bindung(version, True)
     private, config = w.read(directory / "ort.json")
     check(config == local and not einstieg.vorhanden(directory / "wechsel-offen.json"))
@@ -65,7 +65,7 @@ def preference(focus, bound, change=None, token=None):
     """Call under the project lock when updating or authorizing mail."""
     receipt_path, scope, run, _ = bound
     info = w.read(Path.cwd() / "koordination/projekt.json")[1]
-    check(info["paket"] == last.VERSION, "version")
+    check(info["paket"] in (last.VERSION, "0.15.0"), "version")
     path = receipt_path.with_name("selbst.json")
     last.dateipruefung(path)
     # The choice survives a confirmed handover and version changes. An outstanding

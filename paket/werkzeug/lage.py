@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import last
 import abgleich
 import roadmap
+import architektur
 
 FEHLER = (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError, RuntimeError)
 EINGABE = 256 * 1024
@@ -157,6 +158,16 @@ def bericht_lesen(ort, lokal):
                     and 0 < d["reported"] < 8640000000000000)
         roadmap.validate(d["plan"])
         last.pruefe(d["plan"]["revision"] > 0)
+    return d
+
+
+def modellstand(ort, lokal):
+    d = privat_lesen(ort, lokal, "architektur.json")
+    if d is not None:
+        last.pruefe(d.keys() == {"model", "reported"} and type(d["reported"]) is int
+                    and 0 < d["reported"] < 8640000000000000)
+        architektur.validate(d["model"])
+        last.pruefe(d["model"]["revision"] > 0)
     return d
 
 
@@ -316,6 +327,7 @@ def sammeln(args, ort, lokal):
     fachstand, _ = abgleich.stand(lokal)
     return dict(schema=1, arbeitsbereich=schluessel(arbeit), projekt=lokal["kurzname"], abgleich=fachstand,
                 zeit=int(punkt["zeit"] * 1000), auftraege=tasks, erledigte=fertig,
+                architektur=modellstand(ort, lokal),
                 entscheidungen=fragen, fachfragen=fachfragen(ort, lokal), roadmap=planstand(ort, lokal),
                 budgets=budgets, empfehlung=rat(False), hinweise=hinweise,
                 empfehlung_en=rat(True), hinweise_en=[HINWEIS_EN[h] for h in hinweise],
@@ -400,17 +412,24 @@ def anzeige(d):
                 f"{n} offene fachliche Entscheidungen", f"{n} open project decisions")
             punkte = "".join('<li><div><strong>' + esc(f["id"]) + '</strong> '
                              + esc(f["frage"]) + '</div></li>' for f in fach["offen"])
+            mapped = d.get("architektur") and architektur.impact(
+                d["architektur"], fach, d.get("roadmap"), d["zeit"])[0]
+            note = (t("Nur abhängige Arbeit wartet.", "Only dependent work waits.") if mapped else
+                    t("Betroffene Aufgaben sind unklar. Zuordnung prüfen.",
+                      "Affected tasks are unknown. Check the mapping."))
             kontext["hinweis"] = (
                 '<section class="warn"><div class="titel"><h2>' + titel + '</h2><strong>' + anzahl
-                + '</strong></div><ul>' + punkte + '</ul><p>' + t(
-                    "Zuständig für den nächsten Schritt bist du. Anschließend geplant",
-                    "You decide next. Planned afterwards") + ' · ' + danach + '</p></section>'
+                + '</strong></div><ul>' + punkte + '</ul><p>' + note + ' ' + t(
+                    "Antworte der Leitung im Gespräch. Danach geplant",
+                    "Reply to the lead in the conversation. Planned afterwards") + ' · ' + danach + '</p></section>'
                 + kontext["hinweis"])
         else:
             # Die Vorlage blendet den Fachstand bei veraltetem Lagebild aus.
             kontext["abgleich"] += '<br><strong>' + t(
                 "0 offene Fachfragen gemeldet. Als Nächstes geplant",
                 "0 open project decisions reported. Planned next") + '</strong> · ' + danach
+    if d.get("architektur"):
+        kontext["hinweis"] += architektur.html(d, t)
     if d.get("roadmap"):
         r = d["roadmap"]
         stamp = datetime.datetime.fromtimestamp(r["reported"] / 1000, datetime.timezone.utc)
@@ -538,8 +557,13 @@ def aktualisieren(args, ordner, lokal, meldung):
         d = sammeln(args, ordner, lokal)
         bestand = d["fachfragen"]
         alt = d["roadmap"]
-        feld = "roadmap" if getattr(args, "roadmap", False) else "fachfragen"
-        if feld == "roadmap":
+        grundlage = d["architektur"]
+        feld = "fachfragen"
+        if getattr(args, "architektur", False):
+            feld = "architektur"
+            d[feld] = architektur.update(grundlage, meldung, d)
+        elif getattr(args, "roadmap", False):
+            feld = "roadmap"
             plan = roadmap.update(alt["plan"] if alt else None, meldung)
             d["roadmap"] = dict(plan=plan, reported=d["zeit"])
         elif meldung is not None:
@@ -547,6 +571,13 @@ def aktualisieren(args, ordner, lokal, meldung):
         last.pruefe(last.zuordnung(ohne_absender=meldung is None, mit_sprache=True) == (ordner, lokal))
         last.pruefe(fachfragen(ordner, lokal) == bestand)
         last.pruefe(planstand(ordner, lokal) == alt)
+        last.pruefe(modellstand(ordner, lokal) == grundlage)
+        jobs = d["auftraege"]
+        chosen = any(a["auswahl"] for a in jobs or [])
+        architektur.restrict(jobs, d["architektur"], d["fachfragen"], d["roadmap"], d["zeit"])
+        if chosen and not any(a["auswahl"] for a in jobs):
+            d["empfehlung"] = "Entscheidung und Abhängigkeiten vor der Zuteilung prüfen."
+            d["empfehlung_en"] = "Check decisions and dependencies before assigning."
         eigene_sperre()
         return schreiben(ordner, d, lokal if meldung is not None else None, feld)
 
@@ -554,6 +585,9 @@ def aktualisieren(args, ordner, lokal, meldung):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--architektur", action="store_true", help="Architekturbericht als UTF-8-JSON auf stdin melden")
+    mode.add_argument("--architektur-lesen", action="store_true", help="Zugeordneten Architekturbericht lesen")
+    mode.add_argument("--sysml", action="store_true", help="Logische Struktur als SysML v2 ausgeben")
     mode.add_argument("--roadmap", action="store_true", help="Vollständigen MVP-Bericht als UTF-8-JSON auf stdin melden")
     mode.add_argument("--roadmap-lesen", action="store_true", help="Nur den letzten gebundenen Bericht lesen")
     mode.add_argument("--fragen", action="store_true",
@@ -566,25 +600,39 @@ def main():
     parser.add_argument("--pflicht", action="store_true")
     args = parser.parse_args()
     try:
-        ohne_absender = args.aufloesen is None and not (args.fragen or args.roadmap)
+        ohne_absender = args.aufloesen is None and not (args.fragen or args.roadmap or args.architektur)
         ordner, lokal = last.zuordnung(ohne_absender=ohne_absender, mit_sprache=True)
         if lokal.get("lagebild") is not True:
             print("Lagebild aus. Erst die lokale Ansicht im Projekt freigeben.")
             return 2
         last.konfiguration(lokal)
         if args.aufloesen is not None:
-            last.pruefe(not any((args.roadmap, args.roadmap_lesen, args.fragen, args.aufgabe, args.geeignet, args.weiter, args.bau, args.pflicht)))
-            _, _, frei = auftragsliste(lokal["lauf"])
-            kennung = frei[args.aufloesen]
+            last.pruefe(not any((args.architektur, args.architektur_lesen, args.sysml, args.roadmap, args.roadmap_lesen, args.fragen, args.aufgabe, args.geeignet, args.weiter, args.bau, args.pflicht)))
+            with wechselsperre(ordner, warten=True) as pruefen:
+                jobs, _, frei = auftragsliste(lokal["lauf"])
+                architektur.restrict(jobs, modellstand(ordner, lokal), fachfragen(ordner, lokal),
+                                     planstand(ordner, lokal), int(time.time() * 1000))
+                last.pruefe(any(a["bezug"] == args.aufloesen and a["frei"] for a in jobs or []))
+                kennung = frei[args.aufloesen]
+                pruefen()
             print("Nur gelesen. Freie Aufgabe", kennung)
+            return 0
+        if args.architektur_lesen or args.sysml:
+            a = modellstand(ordner, lokal)
+            print(architektur.sysml(a["model"]) if args.sysml else json.dumps(a, ensure_ascii=False))
             return 0
         if args.roadmap_lesen:
             print(json.dumps(planstand(ordner, lokal), ensure_ascii=False))
             return 0
-        meldung = objekt(sys.stdin.buffer) if args.fragen or args.roadmap else None
+        meldung = objekt(sys.stdin.buffer) if args.fragen or args.roadmap or args.architektur else None
         seite = aktualisieren(args, ordner, lokal, meldung)
         print("Lagebild aktualisiert:", seite)
         return 0
+    except architektur.ViewError as error:
+        if error.args:
+            print(str(error))
+        print("SysML-Sicht unvollständig oder abweichend. Teile, Kennungen und Abhängigkeiten prüfen.")
+        return 2
     except RoadmapError:
         print("Kein bestätigter neuer Stand. Private roadmap.json und Laufbindung prüfen.")
         return 2
