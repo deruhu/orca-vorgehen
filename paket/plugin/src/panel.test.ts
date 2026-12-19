@@ -359,7 +359,7 @@ for (const locale of ['de', 'en'] as const) {
       assert.equal(v.find({ text: de ? 'Ausprobieren' : 'Try it' }), null)
       assert.ok(v.find({ text: de ? 'Projektunterlagen gefunden' : 'Project files found' }))
       assert.ok(v.find({ text: de ? 'Weiterarbeiten' : 'Continue' }))
-      assert.ok(JSON.stringify(v.tree()).includes('vorgehen stand'))
+      assert.ok(!JSON.stringify(v.tree()).includes('vorgehen stand'))
       antwort = daten
       await v.press({ text: de ? 'Neu laden' : 'Reload' })
       assert.ok(v.find({ text: 'Atelier' }))

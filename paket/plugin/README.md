@@ -4,9 +4,17 @@
 
 Open **Project Overview** in Orca Desktop. The panel follows Orca's locale. German variants such as `de-CH` show **Projektlage** inside the panel. The catalog name and sidebar title stay in English.
 
+## Continue in one click
+
+In a configured project, click **Continue**. Look for the lead's answer in the existing conversation. The lead checks assignments, decisions, hourly review and next steps, and updates the roadmap and quality report in the approved local snapshot. No new agent, run, schedule or migration. To describe a change, select **Your intent or a new session** instead.
+
+The local worker uses Python and Orca on macOS or Linux to verify the workspace, package, run and lead generation. A temporary sender terminal may briefly appear. It sends a fixed request to the run inbox. The lead can use AI quota. Use **Check delivery** to check the inbox without resending. A private receipt in `weiter.json` prevents repeat requests for one minute and while the request is confirmed pending. Reloading the snapshot never resends. A delivery receipt only confirms arrival. If mail is pending after restart, open the same lead conversation and ask the lead to check mail. If delivery is unclear, check there before using the provided text once. Only use a new session to inspect status if you cannot recover the previous one. Leadership needs a confirmed handover.
+
+A verified 0.13.0 package still works at its bound location. For an older or missing version, use **Check project version**. Without local Python or a supported CLI use the supplied text in the same conversation.
+
 ## Project files found
 
-If you already have an active lead, stay in that session. Ask for `vorgehen stand` to check the run and generate the local snapshot if approved. Then select **Reload** in the sidebar. Reload only reads the local state. You do not need to start setup again.
+Click **Continue** to request the first approved snapshot. The idle panel refreshes automatically. You can also select **Reload**. Reload only reads the local state. You do not need to start setup again.
 
 When no snapshot exists, the worker checks the file type of `koordination/projekt.json` in the selected local workspace without reading its contents. Finding this file does not confirm a run. A valid snapshot takes priority.
 
@@ -22,7 +30,7 @@ Open **Project Overview → Hourly review** to check the run and preview the rem
 
 ## First use
 
-- **Try it** checks 16 startup files against the packaged checksums. Choose **Build the counter**, inspect the assignment and select **Exit**. This demo uses fictional data and launches no agent.
+- **Try it** checks startup files against the packaged checksums. Choose **Build the counter**, inspect the assignment and select **Exit**. This demo uses fictional data and launches no agent.
 - **Set up project** starts a conversation about the first useful change. Review the proposed work and choose whether to enable the local snapshot.
 - **Continue** also works for a project created outside Orca. Enter what to preserve and what to change in **My intent (optional)**. The agent starts read-only with your intent. Leave it blank to request status and refresh approved measurements and views.
 
@@ -40,7 +48,7 @@ The Orca 1.4.312 plugin API opens a terminal. For **Chat**, the worker uses the 
 
 ## Project rules
 
-**Continue** and **Set up project** check the root `AGENTS.md` locally before launching a session. The worker reads only that fixed project file for this check, a regular UTF-8 file up to 1 MiB without links. The panel receives categories and up to twelve line references per group plus a count of remaining lines. The worker sends the file digest with the start instructions. It never includes the contents of the file in the launch request. The chosen agent will read the file and may share its contents with its provider.
+The session form checks the root `AGENTS.md` locally before launching a session. The worker reads only that fixed project file for this check, a regular UTF-8 file up to 1 MiB without links. The panel receives categories and up to twelve line references per group plus a count of remaining lines. The worker sends the file digest with the start instructions. It never includes the contents of the file in the launch request. The chosen agent will read the file and may share its contents with its provider.
 
 German and English text patterns cover approval, separate SysEng, requirements alignment, independent product verification, validation, existing design, writing responsibilities and handover. Unknown wording, examples and exceptions need interpretation. Missing matches suggest areas to review. The lead checks all rules in context and shows recommendations in one preview with setup. Narrow the plan before approval if needed. The original stays unchanged by default. Unresolved issues hold up affected work. If the file changes, reopen the preview.
 

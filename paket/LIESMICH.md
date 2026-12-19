@@ -1,6 +1,6 @@
-# Orca Engineering Workflow · 0.13.0
+# Orca Engineering Workflow · 0.14.0
 
-[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.13.0)
+[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.14.0)
 
 ## Stündliche Prüfrunde
 
@@ -25,8 +25,10 @@ Bei **Wartet auf deine Entscheidung** antwortest du der Leitung im laufenden Ges
 ## Mit dem Plugin beginnen
 
 1. Öffne in Orca **Plugins → Plugin-Einstellungen → Katalogquellen**. Füge `https://github.com/deruhu/orca-vorgehen.git` mit Git-Referenz `main` hinzu. Suche unter **Alle** nach **Orca Engineering Workflow** von **deruhu**. Prüfe [Zugriff und Wirkung](plugin/LIESMICH.md#zugriff) und installiere das Plugin. Für Updates aus dem Katalog kannst du die automatische Aktualisierung von Plugins in Orca einschalten. Ein bestehender Projektlauf bleibt bis zum vereinbarten Wechsel an seine Fassung gebunden.
-2. Öffne rechts **Project Overview → Ausprobieren** und wähle **Zähler bauen**. Die Ansicht prüft sechzehn Paketdateien und zeigt eine Beispielverteilung ohne Agentenstart.
-3. Öffne dein Projekt in Orca. Wähle **Projekt einrichten** für ein neues Vorhaben oder **Weiterarbeiten** für ein begonnenes Projekt. Unter **Meine Absicht (optional)** kannst du dein Ziel direkt mitgeben. Prüfe den Ordner, wähle einen zugelassenen Agenten und starte die Sitzung. Für Claude Code und Codex ist **Chat** voreingestellt. Unter **Starten als** kannst du **Terminal** wählen. Nutze für eine bestehende Sitzung [Auftrag zum Kopieren anzeigen](plugin/LIESMICH.md#chat-oder-terminal).
+2. Öffne rechts **Project Overview → Ausprobieren** und wähle **Zähler bauen**. Die Ansicht prüft die Paketdateien für den Einstieg und zeigt eine Beispielverteilung ohne Agentenstart.
+3. Schon eingerichtet? Klicke auf **Weiterarbeiten**. Die bisherige Leitung prüft Stand, Aufgaben, Entscheidungen, Roadmap und Qualität und meldet die nächsten Schritte im selben Gespräch. Für ein neues Ziel gibt es **Eigene Absicht oder neue Sitzung**. [Zur Zustellung](plugin/LIESMICH.md#weiterarbeiten-per-klick)
+
+Ohne bisherigen Lauf wähle **Projekt einrichten** für ein neues Vorhaben oder **Weiterarbeiten** für ein begonnenes Projekt. Unter **Meine Absicht (optional)** kannst du dein Ziel direkt mitgeben. Prüfe den Ordner, wähle einen zugelassenen Agenten und starte die Sitzung. Für Claude Code und Codex ist **Chat** voreingestellt. Unter **Starten als** kannst du **Terminal** wählen. Nutze für eine bestehende Sitzung [Auftrag zum Kopieren anzeigen](plugin/LIESMICH.md#chat-oder-terminal).
 
 Bei deutscher Orca-Sprache zeigt die Seitenleiste **Projektlage** auf Deutsch, sonst auf Englisch. Der feste Titel bleibt **Project Overview**. Die Leitung spricht mit dir in deiner bevorzugten Sprache und schreibt Unterlagen in der Projektsprache. Dein Wortlaut bleibt erhalten.
 
@@ -36,13 +38,13 @@ Auch wenn jemand anderes das Projekt begonnen hat und es noch keine Orca-Einrich
 
 > Die Kartenliste soll bleiben. Ich möchte sehen, wenn dieselbe Karte zweimal gescannt wird.
 
-Die Leitung prüft den Bestand, gleicht frühere Vorgaben mit deinem Ziel ab und empfiehlt den nächsten Schritt. Vor Änderungen siehst du die Vorschau. **Weiterarbeiten** mit leerem Feld ruft wie bisher den Stand ab. Bei schon laufender Leitung nutze deren Sitzung. **Neu laden** liest die zuletzt erstellte Ansicht.
+Die Leitung prüft den Bestand, gleicht frühere Vorgaben mit deinem Ziel ab und empfiehlt den nächsten Schritt. Vor Änderungen siehst du die Vorschau. Lässt du das Feld für die Absicht leer, fragt die Sitzung den Stand ab. **Neu laden** liest die zuletzt erstellte Ansicht.
 
 Unter **Absicht und Anforderungen** siehst du im aktuellen Lagebild, wer als Nächstes dran ist. Eine eigene Sitzung für Systems Engineering (SysEng) leitet aus deinem Ziel die Anforderungen ab. Eine andere Rolle prüft, ob etwas fehlt oder ohne Grundlage hinzugekommen ist. Nur wenn eine Unklarheit das Ergebnis verändern würde, kommt die Leitung mit einer Empfehlung auf dich zu. Die Produktprüfung folgt separat.
 
 ## Vorhandene Projektregeln
 
-Bei **Weiterarbeiten** und **Projekt einrichten** siehst du vor dem Sitzungsstart eine lokale Vorprüfung der `AGENTS.md` in der Projektwurzel. Sie nennt mögliche Widersprüche, offene Stellen und passende Regeln mit Zeilennummern. Fehlende Schritte werden empfohlen. Die Leitung prüft die Bedeutung im Zusammenhang und legt die Vorschläge gemeinsam mit der Einrichtung vor. [Einzelheiten zum Abgleich](plugin/LIESMICH.md#projektregeln)
+Im Formular vor dem Sitzungsstart siehst du eine lokale Vorprüfung der `AGENTS.md` in der Projektwurzel. Sie nennt mögliche Widersprüche, offene Stellen und passende Regeln mit Zeilennummern. Fehlende Schritte werden empfohlen. Die Leitung prüft die Bedeutung im Zusammenhang und legt die Vorschläge gemeinsam mit der Einrichtung vor. [Einzelheiten zum Abgleich](plugin/LIESMICH.md#projektregeln)
 
 ## Direkt aus der ZIP ohne Installation
 

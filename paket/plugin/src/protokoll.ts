@@ -104,3 +104,14 @@ declare module 'orca' {
     'runde.anwenden': { input: { fokus: string; karte: string }; output: Runde }
   }
 }
+
+export type Weiter = {
+  status: 'binding' | 'version' | 'package' | 'busy' | 'runtime' | 'failed' | 'unknown' | 'queued' | 'delivered'
+  ref?: string
+}
+declare module 'orca' {
+  interface PluginRequests {
+    'weiter.beleg': { input: { fokus: string; ref: string }; output: Weiter }
+    'weiter.stand': { input: { fokus: string }; output: Weiter }
+  }
+}

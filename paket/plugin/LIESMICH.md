@@ -1,4 +1,4 @@
-# Orca Engineering Workflow · Projektlage · 0.13.0
+# Orca Engineering Workflow · Projektlage · 0.14.0
 
 Das Plugin folgt den [Grundsätzen für Softwareentwicklung](../GRUNDSAETZE.md). Mit dem [einmalig bereitgestellten Einstieg](../EINSTIEG.md) genügt später auch ohne Seitenleiste „Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.“
 
@@ -10,7 +10,7 @@ Wähle im laufenden Projekt **Stündliche Prüfrunde** und prüfe Projekt und La
 
 Siehe auch die [Installation aus dem Katalog](../LIESMICH.md#mit-dem-plugin-beginnen). Die Seitenleiste heißt **Project Overview**. Bei deutscher Orca-Sprache zeigt sie **Projektlage** mit deutschen Bedienelementen. Für die lokale Installation gilt der folgende Weg.
 
-In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.13.0` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
+In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.14.0` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
 
 ## Laufendes Projekt
 
@@ -20,7 +20,7 @@ Bei **Wartet auf deine Entscheidung** antwortest du der Leitung im laufenden Ges
 
 ## Einstieg
 
-- **Ausprobieren** gleicht sechzehn fest vorgegebene Dateien mit den Prüfsummen im Paket ab und zeigt eine erfundene Aufgabe. Wähle **Zähler bauen** und danach **Beenden**. Die Probe braucht weder Python noch einen KI-Anbieter. Sie prüft keine Agentenverbindung. Die ausführliche [Offline-Selbstprobe](../LIESMICH.md) ist separat verfügbar.
+- **Ausprobieren** gleicht die fest vorgegebene Dateien mit den Prüfsummen im Paket ab und zeigt eine erfundene Aufgabe. Wähle **Zähler bauen** und danach **Beenden**. Die Probe braucht weder Python noch einen KI-Anbieter. Sie prüft keine Agentenverbindung. Die ausführliche [Offline-Selbstprobe](../LIESMICH.md) ist separat verfügbar.
 - **Projekt einrichten** öffnet die Auswahl für die Leitung. Prüfe den Projektpfad und wähle einen eingerichteten, erlaubten Agenten. Die Liste zeigt mögliche Agenten. Auch nicht installierte Agenten erscheinen in der Liste. Erst der Startknopf beauftragt Orca, eine Sitzung zu öffnen. Wenn das Ziel klar ist, empfiehlt die Leitung direkt eine erste nutzbare Handlung und fragt vor dem Schreiben nach deiner Zustimmung. Erlaube das lokale Lagebild, wenn du den Projektstand hier sehen möchtest.
 - **Weiterarbeiten** eignet sich auch für ein von anderen begonnenes Projekt ohne bisherige Orca-Einrichtung. Trage unter **Meine Absicht (optional)** ein, was bleiben und was sich ändern soll. Die Leitung prüft den Bestand und empfiehlt eine erste Änderung samt Gegenprobe. Ohne Eingabe ruft sie den Stand ab und aktualisiert bereits freigegebene Messungen und Ansichten.
 
@@ -38,15 +38,27 @@ Wähle Claude Code oder Codex. Unter **Starten als** ist **Chat** voreingestellt
 
 Die Plugin-Schnittstelle in Orca 1.4.312 öffnet ein Terminal. Für **Chat** verwendet der Worker deshalb die lokale Orca-CLI der Desktop-App unter macOS oder Linux. Er prüft Kennung und Pfad und fordert mit `agent launch --surface chat --focus` einen Chat an. Auch bei **Terminal** verwendet das Plugin diesen Weg mit `--surface terminal`, sobald der gesamte Auftrag einschließlich Anweisungen mehr als 4.096 UTF-16-Einheiten umfasst. Dabei kann der Auftrag als Argument in der lokalen Prozessliste sichtbar sein. Für sensible Inhalte nutze die manuelle Übergabe und prüfe die Freigabe für den Anbieter. Ohne unterstützte CLI, auch unter Windows, verwende für lange Aufträge die manuelle Übergabe. Kürzere Aufträge funktionieren auch direkt über **Terminal**. Es gibt keinen automatischen zweiten Versuch. Die Startsperre für bestätigte Chats gilt fünf Minuten und erkennt manuell geöffnete Sitzungen nicht.
 
+## Weiterarbeiten per Klick
+
+Klicke im eingerichteten Projekt auf **Weiterarbeiten**. Die bisherige Leitung meldet im selben Gespräch Aufträge, Entscheidungen, Prüfrunde und nächste Schritte. Sie aktualisiert Roadmap und Prüfstand im freigegebenen Lagebild. Der Klick startet keinen Agenten und ändert weder Lauf noch Zeitplan oder Version. Ein neues Ziel gibst du über **Eigene Absicht oder neue Sitzung** mit.
+
+Unter macOS und Linux prüft das Plugin mit lokalem Python und Orca Arbeitsbereich, Paket, Lauf und Zuständigkeit. Ein kurzes Terminal kann die feste Anfrage an das Laufpostfach senden. Die Antwort kann KI-Kontingent verbrauchen. Über **Zustellung prüfen** lässt sich der Eingang ohne Neuversand prüfen. Ein privater Beleg in `weiter.json` schützt eine Minute vor Doppelversand und darüber hinaus bei nachweislich wartender Post. **Neu laden** sendet nie erneut.
+
+- **Im Laufpostfach** bedeutet, dass die Zustellung noch offen ist. Öffne bei Bedarf auch nach einem Neustart das bisherige Gespräch und lass die Leitung die Post prüfen.
+- **Zugestellt** bestätigt den Eingang. Erst die Antwort zeigt den geprüften Stand.
+- Bei unklarer Zustellung prüfe zuerst das bisherige Gespräch. Übergib den angebotenen Text nur bei Bedarf einmal dort. Nur bei verlorener Sitzung eine neue zur Leseprüfung öffnen. Die Übernahme erfordert eine geklärte Übergabe.
+
+Eine geprüfte 0.13.0 am zugeordneten Ort genügt. Bei älterer oder fehlender Fassung nutze **Projektversion prüfen**. Ohne lokales Python oder unterstützte Orca-CLI steht der Text zum Kopieren bereit.
+
 ## Projektunterlagen gefunden
 
-Nutze die bestehende Sitzung der Leitung. Bitte sie mit `vorgehen stand`, den bisherigen Lauf zu prüfen und bei vorliegender Freigabe das lokale Lagebild zu erzeugen. Klicke anschließend rechts auf **Neu laden**. Das liest den lokalen Stand erneut. Du brauchst keine zweite Einrichtung.
+Klicke auf **Weiterarbeiten**. Die Leitung prüft den bisherigen Lauf und erstellt bei Freigabe das lokale Lagebild. Die Ansicht aktualisiert sich im Leerlauf selbst. Du brauchst keine zweite Einrichtung.
 
 Wenn das Lagebild fehlt, prüft das Plugin im ausgewählten lokalen Arbeitsbereich, ob `koordination/projekt.json` als reguläre Datei vorhanden ist. Es liest dabei keinen Dateiinhalt. Die Datei allein belegt keinen Lauf. Ein gültiges Lagebild hat Vorrang.
 
 ## Projektregeln
 
-**Weiterarbeiten** und **Projekt einrichten** prüfen lokal nur die `AGENTS.md` direkt im gewählten Projektordner. Die Vorprüfung schreibt nichts und startet keinen Agenten. Sie sucht deutsche und englische Formulierungen zu Zustimmung, SysEng, unabhängigem Anforderungsabgleich, unabhängiger Produktprüfung, Validierung, Architektur, Schreibzuständigkeiten und Übergabe. Sie zeigt je Gruppe bis zu zwölf Zeilennummern und die Anzahl weiterer Stellen. Beispiele, Ausnahmen und unbekannte Formulierungen können offen bleiben. Eine fehlende Übereinstimmung ist ein Hinweis. Sie beweist keine Lücke.
+Das Startformular prüft lokal nur die `AGENTS.md` direkt im gewählten Projektordner. Die Vorprüfung schreibt nichts und startet keinen Agenten. Sie sucht deutsche und englische Formulierungen zu Zustimmung, SysEng, unabhängigem Anforderungsabgleich, unabhängiger Produktprüfung, Validierung, Architektur, Schreibzuständigkeiten und Übergabe. Sie zeigt je Gruppe bis zu zwölf Zeilennummern und die Anzahl weiterer Stellen. Beispiele, Ausnahmen und unbekannte Formulierungen können offen bleiben. Eine fehlende Übereinstimmung ist ein Hinweis. Sie beweist keine Lücke.
 
 Der Worker liest eine reguläre UTF-8-Datei bis 1 MiB ohne Verknüpfungen. Das Panel erhält Kategorien und Fundstellen. Beim Start geht der Prüfwert zusammen mit der Arbeitsanweisung an den Agenten. Der Worker überträgt keinen Dateitext. Der gewählte Agent liest die Datei und kann dabei Inhalte mit seinem Anbieter teilen. Prüfe deshalb zuerst die Zugriffsrechte. Bei einer geänderten Datei starte die Vorschau neu.
 
@@ -56,7 +68,7 @@ Die Grenze zählt Unicode-Codepunkte. Zu lange Eingaben bleiben zum Korrigieren 
 
 ## Absicht und Anforderungen
 
-Mit **Projekt einrichten** und **Weiterarbeiten** startest du jeweils nur die Leitung. Sie organisiert die freigegebenen Rollen. Im aktuellen lokalen Lagebild siehst du den Stand.
+Bei der Einrichtung startest du nur die Leitung. Sie organisiert die freigegebenen Rollen. Im aktuellen lokalen Lagebild siehst du den Stand.
 
 - **SysEng offen** · Die eigene Fachsitzung muss die aktuelle Anforderung ableiten oder ihre Arbeit belegen.
 - **Abgleich offen** · Eine andere Rolle vergleicht die Ableitung mit dem ursprünglichen Ziel. Sie prüft auch jede Anforderung auf ihre Herkunft.

@@ -1,7 +1,7 @@
 import { roadmapTab } from './roadmaptab'
 import { stundendialog, stundentitel } from './stunden'
 import { versionsdialog, versionstext } from './versionsdialog'
-import type { Runde, Wechsel } from './protokoll'
+import type { Runde, Wechsel, Weiter } from './protokoll'
 import {
   Tabs, Tab, atom, read, set, on, env, host, plugin, Badge, Box, Button, Callout, Collapsible,
   EmptyState, Heading, IconButton, RelativeTime, Row, Select, Separator,
@@ -54,6 +54,46 @@ function zurueck() {
   set(absicht, '')
   set(schritt, null)
   startFokus = undefined
+}
+
+// Keep the receipt across snapshot refreshes, never across workspace changes.
+const anfrage = atom<{ fokus: string; antwort: Weiter | { status: 'pending' } } | null>(null)
+
+async function weiterarbeiten(fokus: string, ref?: string) {
+  const alt = read(anfrage)
+  if (read(schritt) || (alt?.fokus === fokus && alt.antwort.status === 'pending')) return
+  const eintrag = { fokus, antwort: { status: 'pending' as const } }
+  set(anfrage, eintrag)
+  try {
+    let antwort: Weiter
+    if (ref) {
+      const beleg = await plugin.request('weiter.beleg', { fokus, ref }, { timeoutMs: 55000 })
+      antwort = { status: beleg.status, ref }
+    } else antwort = await plugin.request('weiter.stand', { fokus }, { timeoutMs: 55000 })
+    if ((await host.call('workspace.readContext'))?.workspaceId !== fokus) throw Error()
+    if (read(anfrage) === eintrag) set(anfrage, { fokus, antwort })
+  } catch {
+    if (read(anfrage) === eintrag) set(anfrage, { fokus, antwort: { status: 'unknown', ref } })
+  }
+}
+
+function weiterwahl(fokus: string) {
+  const t = texte()
+  const eintrag = read(anfrage)
+  const r = eintrag?.fokus === fokus ? eintrag.antwort : null
+  const wartet = r?.status === 'pending'
+  const manuell = r?.status === 'failed' || r?.status === 'runtime' || r?.status === 'unknown'
+  return <Stack gap="sm">
+    <Text muted size="sm">{t.weiterInfo}</Text>
+    <Button icon="next" disabled={wartet} onPress={() => weiterarbeiten(fokus)}>{t.stand}</Button>
+    {r && <Text tone={manuell ? 'warning' : undefined}>{t.weiter[r.status]}</Text>}
+    {(r?.status === 'queued' || r?.status === 'unknown') && r.ref &&
+      <Button variant="outline" onPress={() => weiterarbeiten(fokus, r.ref)}>{t.beleg}</Button>}
+    {manuell && <Textarea label={t.kopierenStand} rows={5}
+      value={t.standBitte + (r.ref ? ' [' + r.ref + ']' : '')} />}
+    {r && !wartet && r.status !== 'delivered' && <Text muted size="sm">{t.ersatz}</Text>}
+    <Button variant="outline" disabled={wartet} onPress={() => vorbereiten('stand')}>{t.alternativ}</Button>
+  </Stack>
 }
 
 async function version(fokus: string, karte?: string) {
@@ -116,7 +156,7 @@ async function vorbereiten(weg: Weg) {
     const id = (await host.call('workspace.readContext'))?.workspaceId
     if (nr !== folge) return
     const a = read(stand)
-    if (!id || (a?.status === 'ok' && id !== a.fokus)) throw Error()
+    if (!id || ((a?.status === 'ok' || a?.status === 'unterlagen') && id !== a.fokus)) throw Error()
     startFokus = id
     const antwort = await plugin.request('start.vorschau', { weg })
     if (antwort.status === 'bereit' && (antwort.fokus !== id || antwort.weg !== weg)) throw Error()
@@ -360,10 +400,11 @@ async function laden(erwartet?: string) {
 export function setup(ctx: PanelContext) {
   ctx.subscriptions.push(on('workspace.changed', ({ context }) => {
     const vorher = read(stand)
+    if (read(anfrage)?.fokus !== context?.workspaceId) set(anfrage, null)
     if (vorher?.status !== "ok" || context?.workspaceId !== vorher.fokus) set(tab, "overview")
     // Orca meldet auch umbenannte Terminals im unveränderten Projekt.
     if (context?.workspaceId && (startFokus === context.workspaceId ||
-        (vorher?.status === 'ok' && vorher.fokus === context.workspaceId))) return
+        ((vorher?.status === 'ok' || vorher?.status === 'unterlagen') && vorher.fokus === context.workspaceId))) return
     if (context?.workspaceId) return laden(context.workspaceId)
     leeren()
     set(stand, { status: 'fokus' })
@@ -574,13 +615,11 @@ export default function Panel() {
       <Box background="card" border radius="md" padding="md" gap="sm">
         <Text weight="semibold">{t.unterlagen}</Text>
         <Text>{t.unterlagenInfo}</Text>
-        <Textarea label={t.kopierenStand} rows={6} value={t.standBitte} />
+        {weiterwahl(a.fokus)}
         <Button icon="refresh" onPress={() => laden()}>{t.laden}</Button>
       </Box>
       {stundenknopf(a.fokus)}
       {versionsknopf(a.fokus)}
-      <Text muted size="sm">{t.ohneLeitung}</Text>
-      <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>{t.stand}</Button>
     </Stack>
   )
   if (a.status !== 'ok') {
@@ -627,6 +666,7 @@ export default function Panel() {
           {d.erledigte !== null && <Badge>{d.erledigte.toLocaleString(format())} {t.erledigt}</Badge>}
         </Row>}
       </Stack>
+      {weiterwahl(a.fokus)}
       {fachfragen(d, alt)}
       <Tabs label={t.titel} value={read(tab)} onChange={v => { set(tab, v); set(wahl, '-') }}>
         <Tab value="overview" label={sprache() === 'de' ? 'Übersicht' : 'Overview'}>
@@ -634,7 +674,6 @@ export default function Panel() {
             {abgleich(d.abgleich, alt)}
             {stundenknopf(a.fokus)}
             {versionsknopf(a.fokus)}
-            <Button icon="next" variant="outline" onPress={() => vorbereiten('stand')}>{t.stand}</Button>
             {fragen === null ? <Text tone="warning">{t.entscheidungenFehlen}.</Text>
               : fragen.length ? <Callout tone="warning" icon="flag" title={t.entscheidungen + ' · ' + fragen.length.toLocaleString(format())}>
                 {fragen.map((f, i) => <Text key={String(i)}>{fragen.length > 1 ? (i + 1) + '. ' : ''}{f}</Text>)}

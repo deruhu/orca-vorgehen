@@ -1,6 +1,6 @@
 # Orca Engineering Workflow
 
-[Deutsch](LIESMICH.md) · [Download 0.13.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.13.0) · [Engineering principles](GRUNDSAETZE.md)
+[Deutsch](LIESMICH.md) · [Download 0.14.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.14.0) · [Engineering principles](GRUNDSAETZE.md)
 
 Turn a software idea into a first testable change, or pick up a project someone else started. Tell the lead what you want to keep and what should change. For example,
 
@@ -16,9 +16,11 @@ Use Orca Desktop 1.4.312 or later with Git. The catalog is public. You can try t
 2. In **All**, find **Orca Engineering Workflow** by **deruhu**. Review the [permissions](plugin/README.md#permissions) and install it. The trusted worker runs with your local user privileges.
 3. Open **Project Overview → Try it → Build the counter**. You should see a proposed assignment without starting an agent or changing your project.
 
-For real work, open a local project, choose **Set up project** or **Continue**, and optionally enter your intent. Choose an authorized agent and select **Start session**. Claude Code and Codex default to **Chat**. Select **Terminal** if preferred. To continue in an existing session, use [Show prompt to copy](plugin/README.md#chat-or-terminal) without launching another agent.
+**Already set up?** Click **Project Overview → Continue**. The current lead checks your project, tasks, decisions, roadmap and quality in the same run. Look for the reply in the existing conversation. Use **Your intent or a new session** for a new goal. [Delivery and recovery](plugin/README.md#continue-in-one-click)
 
-For a local installation, unpack `orca-vorgehen-0.13.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](plugin/README.md) explains access, task selection and updates.
+For a project without an Orca run, choose **Set up project** or **Continue**, and optionally enter your intent. Choose an authorized agent and select **Start session**. Claude Code and Codex default to **Chat**. Select **Terminal** if preferred. To continue in an existing session, use [Show prompt to copy](plugin/README.md#chat-or-terminal) without launching another agent.
+
+For a local installation, unpack `orca-vorgehen-0.14.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](plugin/README.md) explains access, task selection and updates.
 
 ## Already working on a project?
 
@@ -32,7 +34,7 @@ Open **Project Overview → Hourly review** to check the run and preview the rem
 
 ## Bring your existing project rules
 
-Open **Continue** or **Set up project** to see a local, read-only check of the root `AGENTS.md`. It groups line references by possible conflict, unresolved wording and compatible conventions, then suggests workflow steps to add. Start your chosen agent for the full review. The lead explains exceptions and proposes changes in the setup preview. The original file stays in place. [How the review works](plugin/README.md#project-rules)
+Open the session form to see a local, read-only check of the root `AGENTS.md`. It groups line references by possible conflict, unresolved wording and compatible conventions, then suggests workflow steps to add. Start your chosen agent for the full review. The lead explains exceptions and proposes changes in the setup preview. The original file stays in place. [How the review works](plugin/README.md#project-rules)
 
 ## Start with one sentence
 

@@ -3,7 +3,7 @@ import type { Sprache, Wechsel } from './protokoll'
 
 const de = {
   currentVersion: 'Derzeit',
-  changes: 'Der neue Roadmap-Tab zeigt Zielerfüllung, MVPs und Prüfstand. Die Leitung pflegt die Roadmap im bestehenden Lauf.',
+  changes: '„Weiterarbeiten“ fragt die bisherige Leitung direkt nach Stand, Roadmap und nächsten Schritten.',
   title: 'Projektversion prüfen', run: 'Lauf', upgrade: 'Jetzt wechseln', rollback: 'Zur vorigen Version',
   recover: 'Unterbrochenen Wechsel zurücknehmen', pin: 'Fassung lokal sichern', cancel: 'Abbrechen', back: 'Zur Übersicht',
   done: 'Projekt verwendet jetzt', next: 'Im selben Gespräch weiterarbeiten. Die Leitung prüft vor dem nächsten Auftrag die Zuordnung.',
@@ -26,7 +26,7 @@ const de = {
 }
 const en: typeof de = {
   currentVersion: 'Current version',
-  changes: 'The new Roadmap tab shows goals, MVPs and quality checks. The lead maintains it in the existing run.',
+  changes: 'Continue asks the current lead for status, roadmap and next steps in one click.',
   title: 'Check project version', run: 'Run', upgrade: 'Switch now', rollback: 'Restore previous version',
   recover: 'Undo interrupted switch', pin: 'Save local copy', cancel: 'Cancel', back: 'Back to overview',
   done: 'Project now uses', next: 'Continue in the same conversation. The lead checks the binding before the next assignment.',

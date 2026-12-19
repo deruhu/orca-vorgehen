@@ -105,7 +105,7 @@ test('Ausprobieren prüft das Paket und zeigt die Beispielaufgabe auch ohne Proj
   const v = await mount(panel, { locale: 'de', host })
   try {
     await v.press({ text: 'Ausprobieren' })
-    assert.ok(v.find({ text: '16 Paketdateien geprüft' }))
+    assert.ok(v.find({ text: 'Einstiegsdateien geprüft' }))
     await v.select({ label: 'Offene Aufgabe' }, '0')
     assert.ok(v.find({ text: /Beispiel erfolgreich/ }))
     assert.equal(v.find({ label: 'Vorschlag für die Leitung' }), null)
@@ -157,7 +157,7 @@ for (const mitLage of [false, true]) {
     } })
     const v = await mount(panel, { locale: 'de', host: oberflaeche })
     try {
-      await v.press({ text: 'Weiterarbeiten' })
+      await v.press({ text: mitLage ? 'Eigene Absicht oder neue Sitzung' : 'Weiterarbeiten' })
       assert.ok(v.find({ text: /Ohne Eingabe/ }))
       await v.type(feld, absicht)
       assert.ok(v.find({ text: /Bis zu deiner Zustimmung/ }))
@@ -319,7 +319,7 @@ for (const [locale, deutsch] of [['de-CH', true], ['en-GB', false], ['ja-JP', fa
     try {
       assert.ok(v.find({ text: deutsch ? 'Projektlage' : 'Project Overview' }))
       await v.press({ text: deutsch ? 'Ausprobieren' : 'Try it' })
-      assert.ok(v.find({ text: deutsch ? '16 Paketdateien geprüft' : '16 package files verified' }))
+      assert.ok(v.find({ text: deutsch ? 'Einstiegsdateien geprüft' : 'Startup files verified' }))
       await v.select({ label: deutsch ? 'Offene Aufgabe' : 'Open task' }, '0')
       assert.ok(v.find({ text: deutsch ? /Blau kann den Zähler/ : /Blue can build the counter/ }))
       await v.press({ text: deutsch ? 'Beenden' : 'Exit' })
@@ -499,3 +499,76 @@ for (const de of [true, false]) {
     } finally { await v.unmount(); await worker.deactivate() }
   })
 }
+
+import { weiter } from './weiter'
+for (const de of [true, false]) {
+  test('Weiterarbeiten erreicht nur die bisherige Leitung · ' + (de ? 'de' : 'en'), async () => {
+    const host = umgebung()
+    const ref = 'a'.repeat(24)
+    let sends = 0
+    const worker = await mountWorker({ default: (api: OrcaWorkerApi) => weiter(api, async (ort, token, lesen) => {
+      if (lesen) return { status: "delivered", ref }
+      assert.equal(ort.id, fokus)
+      if (!token) return { status: 'ready', ref }
+      assert.equal(token, ref)
+      sends++
+      return { status: 'queued', ref }
+    }) }, { host })
+    const oberflaeche = mockHost({ results: { 'workspace.readContext': kontext }, requests: {
+      'lage.lesen': de ? { status: 'unterlagen', fokus } : { status: 'ok', fokus, lage: beispiel },
+      'weiter.beleg': input => worker.request('weiter.beleg', input),
+      'weiter.stand': input => worker.request('weiter.stand', input),
+      'start.vorschau': ({ weg }) => ({ status: 'bereit', weg, fokus, karte: 'test', ort: leer, regeln: null })
+    } })
+    const v = await mount(panel, { locale: de ? 'de-CH' : 'fr', host: oberflaeche })
+    try {
+      assert.equal(sends, 0)
+      await v.press({ text: de ? 'Weiterarbeiten' : 'Continue' })
+      assert.equal(sends, 1)
+      const wartet = de ? 'Im Laufpostfach' : 'In the run inbox'
+      assert.ok(JSON.stringify(v.tree()).includes(wartet))
+      await v.press(de ? { text: 'Neu laden' } : { label: 'Reload' })
+      assert.ok(JSON.stringify(v.tree()).includes(wartet))
+      await v.press({ text: de ? 'Zustellung prüfen' : 'Check delivery' })
+      assert.ok(JSON.stringify(v.tree()).includes(de ? 'Zugestellt.' : 'Delivered.'))
+      await v.press({ text: de ? 'Eigene Absicht oder neue Sitzung' : 'Your intent or a new session' })
+      assert.ok(v.find({ label: de ? 'Meine Absicht (optional)' : 'My intent (optional)' }))
+      assert.equal(sends, 1)
+      assert.equal(host.callsOf('agent.launch').length, 0)
+      assert.deepEqual(v.errors, [])
+      assert.deepEqual(v.warnings, [])
+    } finally { await v.unmount(); await worker.deactivate() }
+  })
+}
+
+test('Wechsel zwischen Vorbereitung und Versand verhindert die Übergabe', async () => {
+  const host = umgebung()
+  let calls = 0
+  const worker = await mountWorker({ default: (api: OrcaWorkerApi) => weiter(api, async () => {
+    calls++
+    host.respond('workspace.readContext', null)
+    return { status: 'ready', ref: 'a'.repeat(24) }
+  }) }, { host })
+  try {
+    assert.equal((await worker.request('weiter.stand', { fokus })).status, 'binding')
+    assert.equal(calls, 1)
+  } finally { await worker.deactivate() }
+})
+
+test('Parallelklick und fehlende Quittung lösen keinen zweiten Versand aus', async () => {
+  const host = umgebung()
+  let sends = 0
+  const ref = 'b'.repeat(24)
+  const worker = await mountWorker({ default: (api: OrcaWorkerApi) => weiter(api, async (_, token) => {
+    if (!token) return { status: 'ready', ref }
+    sends++
+    throw Error()
+  }) }, { host })
+  try {
+    const request = () => worker.request('weiter.stand', { fokus })
+    const answers = await Promise.all([request(), request()])
+    assert.deepEqual(answers.map(x => x.status).sort(), ['busy', 'unknown'])
+    assert.equal(answers.find(x => x.status === 'unknown')?.ref, ref)
+    assert.equal(sends, 1)
+  } finally { await worker.deactivate() }
+})

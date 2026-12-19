@@ -229,7 +229,7 @@ Use the individual setup steps only when the helper is unsuitable.
 
    ```json
    {
-     "paket": "0.13.0", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
+     "paket": "0.14.0", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
      "quellen": {
        "einstieg": "../README.md", "absicht": "absicht.md", "umfang": "umfang.md",
        "architektur": "architektur.md", "pruefung": "pruefung.md",
@@ -388,6 +388,8 @@ The local receipt includes the run, task and dispatch. Update the project status
 Report “started” only after confirmed dispatch. Finish `init` with `stand`.
 
 ## 7. Resume with stand
+
+A **Continue** request from Project Overview in the run inbox means `vorgehen stand`. As confirmed lead, answer the user in the existing conversation. Check earlier requests for the same reference, including manual copies, and handle it once. Leave the lead and run in place. Do not start another session, change versions or activate a schedule. Include the hourly review state, roadmap, quality checks and next owners under section 8. Reconcile the approved local reports with the evidence even when the previous snapshot is missing or stale. A delivery receipt is not a review. Without confirmed leadership, use read-only status and explain how to clarify handover.
 
 Read [the operations guide](../../OPERATIONS.md#map-the-project-and-budgets) in the package. Leave the project and Orca unchanged.
 Do not acknowledge messages, run `check` or take over. Read rules, handover and sources as in section 1.

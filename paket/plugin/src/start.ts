@@ -9,7 +9,7 @@ import { absichtsfehler, leitungen, type Pruefung, type Sprache, type Start, typ
 
 const basis = new URL('../../', import.meta.url)
 const skill = 'skills/entwicklung-mit-orca/SKILL.md'
-const kern = ['werkzeug/roadmap.py', 'werkzeug/runde.py', 'werkzeug/wechsel.py', 'werkzeug/versionen.json', 'werkzeug/einstieg.py',
+const kern = ['werkzeug/weiter.py', 'werkzeug/roadmap.py', 'werkzeug/runde.py', 'werkzeug/wechsel.py', 'werkzeug/versionen.json', 'werkzeug/einstieg.py',
   'VERSION', skill, 'GRUNDSAETZE.md', 'werkzeug/einrichten.py', 'werkzeug/last.py', 'werkzeug/lage.py',
   'werkzeug/betrieb.py', 'werkzeug/fassungen.py', 'optional/selbstprobe.py', 'vorlagen/interview.json',
   'werkzeug/abgleich.py', 'vorlagen/auftraege/syseng.md', 'vorlagen/auftraege/abgleich.md',
@@ -32,7 +32,7 @@ export async function paketprobe() {
     const liste = (await datei('SHA256SUMS')).toString('utf8').split(/\r?\n/)
     for (const name of kern) {
       const bytes = await datei(name)
-      if (name === 'VERSION' && bytes.toString().trim() !== '0.13.0') return false
+      if (name === 'VERSION' && bytes.toString().trim() !== '0.14.0') return false
       if (!liste.includes(createHash('sha256').update(bytes).digest('hex') + '  ' + name)) return false
     }
     return !unlesbar.test(fileURLToPath(basis))
@@ -73,7 +73,7 @@ export function auftrag(weg: Weg, sprache: Sprache, absicht?: string, hash?: str
   }
   if (weg === 'stand') return einstieg +
     'Führe „vorgehen stand“ aus. Zeige den nächsten Schritt und erneuere nur ein bereits freigegebenes Lagebild. ' +
-    'Für diesen Standabruf keine Einrichtung, kein Leitungswechsel und keine weiteren Starts. Bei abweichender Paketfassung zuerst die Wechselvorschau anbieten.'
+    'Ohne bestätigte Leitung nur lesen (stand --lesen). Für diesen Standabruf keine Einrichtung, kein Leitungswechsel und keine weiteren Starts. Bei abweichender Paketfassung zuerst die Wechselvorschau anbieten.'
   return einstieg + leitung + 'Beginne „vorgehen init“. Bis zur ausdrücklichen Zustimmung nur lesen. ' +
     'Bei vorhandener Einrichtung den Stand zeigen, bei älterer Fassung den Wechsel anbieten. ' +
     'Nutze bekannte Ziele direkt. Fehlt das Ziel, frage kurz nach der ersten nützlichen Handlung. ' +
@@ -111,7 +111,7 @@ function englishPrompt(path: string, route: Weg, rule: string, absicht?: string)
   }
   if (route === 'stand') return intro +
     'Run “vorgehen stand”. Show the next step and refresh only a previously approved project snapshot. ' +
-    'For this status check, skip setup, leadership changes and further launches. If package versions differ, offer a migration preview first.'
+    'Without confirmed leadership stay read-only (stand --lesen). For this status check, skip setup, leadership changes and further launches. If package versions differ, offer a migration preview first.'
   return intro + lead + 'Start “vorgehen init”. Remain read-only until I explicitly approve setup. ' +
     'For existing setups, show the current status. For older versions, offer a migration. ' +
     'Use known goals directly. If the goal is missing, briefly ask about the first useful action. ' +
