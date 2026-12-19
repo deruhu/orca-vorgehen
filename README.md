@@ -1,6 +1,6 @@
 # Orca Engineering Workflow
 
-[Deutsch](paket/LIESMICH.md) · [Download 0.14.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.14.0) · [Engineering principles](paket/GRUNDSAETZE.md)
+[Deutsch](paket/LIESMICH.md) · [Download 0.15.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.15.0) · [Engineering principles](paket/GRUNDSAETZE.md)
 
 Turn a software idea into a first testable change, or pick up a project someone else started. Tell the lead what you want to keep and what should change. For example,
 
@@ -18,9 +18,11 @@ Use Orca Desktop 1.4.312 or later with Git. The catalog is public. You can try t
 
 **Already set up?** Click **Project Overview → Continue**. The current lead checks your project, tasks, decisions, roadmap and quality in the same run. Look for the reply in the existing conversation. Use **Your intent or a new session** for a new goal. [Delivery and recovery](paket/plugin/README.md#continue-in-one-click)
 
+Turn on [Work independently](paket/plugin/README.md#work-independently) to let your lead handle routine decisions and keep going. You decide critical or hard-to-reverse matters.
+
 For a project without an Orca run, choose **Set up project** or **Continue**, and optionally enter your intent. Choose an authorized agent and select **Start session**. Claude Code and Codex default to **Chat**. Select **Terminal** if preferred. To continue in an existing session, use [Show prompt to copy](paket/plugin/README.md#chat-or-terminal) without launching another agent.
 
-For a local installation, unpack `orca-vorgehen-0.14.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](paket/plugin/README.md) explains access, task selection and updates.
+For a local installation, unpack `orca-vorgehen-0.15.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](paket/plugin/README.md) explains access, task selection and updates.
 
 ## Already working on a project?
 
