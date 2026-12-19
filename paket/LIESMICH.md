@@ -1,6 +1,6 @@
-# Orca Engineering Workflow · 0.14.0
+# Orca Engineering Workflow · 0.15.0
 
-[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.14.0)
+[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.15.0)
 
 ## Stündliche Prüfrunde
 
@@ -27,6 +27,8 @@ Bei **Wartet auf deine Entscheidung** antwortest du der Leitung im laufenden Ges
 1. Öffne in Orca **Plugins → Plugin-Einstellungen → Katalogquellen**. Füge `https://github.com/deruhu/orca-vorgehen.git` mit Git-Referenz `main` hinzu. Suche unter **Alle** nach **Orca Engineering Workflow** von **deruhu**. Prüfe [Zugriff und Wirkung](plugin/LIESMICH.md#zugriff) und installiere das Plugin. Für Updates aus dem Katalog kannst du die automatische Aktualisierung von Plugins in Orca einschalten. Ein bestehender Projektlauf bleibt bis zum vereinbarten Wechsel an seine Fassung gebunden.
 2. Öffne rechts **Project Overview → Ausprobieren** und wähle **Zähler bauen**. Die Ansicht prüft die Paketdateien für den Einstieg und zeigt eine Beispielverteilung ohne Agentenstart.
 3. Schon eingerichtet? Klicke auf **Weiterarbeiten**. Die bisherige Leitung prüft Stand, Aufgaben, Entscheidungen, Roadmap und Qualität und meldet die nächsten Schritte im selben Gespräch. Für ein neues Ziel gibt es **Eigene Absicht oder neue Sitzung**. [Zur Zustellung](plugin/LIESMICH.md#weiterarbeiten-per-klick)
+
+Mit [Selbständig weiterarbeiten](plugin/LIESMICH.md#selbständig-weiterarbeiten) überlässt du der Leitung Routineentscheidungen. Kritische oder schwer umkehrbare Fragen bleiben bei dir.
 
 Ohne bisherigen Lauf wähle **Projekt einrichten** für ein neues Vorhaben oder **Weiterarbeiten** für ein begonnenes Projekt. Unter **Meine Absicht (optional)** kannst du dein Ziel direkt mitgeben. Prüfe den Ordner, wähle einen zugelassenen Agenten und starte die Sitzung. Für Claude Code und Codex ist **Chat** voreingestellt. Unter **Starten als** kannst du **Terminal** wählen. Nutze für eine bestehende Sitzung [Auftrag zum Kopieren anzeigen](plugin/LIESMICH.md#chat-oder-terminal).
 

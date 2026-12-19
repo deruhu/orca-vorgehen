@@ -229,7 +229,7 @@ Use the individual setup steps only when the helper is unsuitable.
 
    ```json
    {
-     "paket": "0.14.0", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
+     "paket": "0.15.0", "kurzname": "tickets", "sprache": "en", "fachquellen": [],
      "quellen": {
        "einstieg": "../README.md", "absicht": "absicht.md", "umfang": "umfang.md",
        "architektur": "architektur.md", "pruefung": "pruefung.md",
@@ -356,6 +356,8 @@ In that case the panel displays only what it can verify automatically.
 
 ## 6. Assign the first and subsequent tasks
 
+Check the current [delegation setting](#work-independently) before relying on discretion delegated to the lead.
+
 Setup ends with a draft of the first implementation assignment. Require evidence of the section 5a review before assigning or starting the affected implementation.
 Check the baseline, workspace, where to save the result and report, the related feature and references to intent and acceptance criteria.
 Fill in missing details within the agreed scope before dispatch. Only then is the task ready to start.
@@ -419,10 +421,19 @@ Keep the status report short. Include all five items.
 1. The last verified runnable version, its location, how to start it and the last test, or the specific gap.
 2. The next action, its visible effect and any obstacle.
 3. The run and confirmed lead, separately from your own binding. If the run lacks a lead address, cite the last documented role and its source and mark the current status unverified.
-4. Active assignments with status and owners, new messages, open questions and decisions.
+4. Active assignments with status and owners, new messages, open questions, the delegation setting and the lead’s decisions with reasons.
 5. Quotas, reserves and the recommendation under the operations guide. With a confirmed binding, call the tool once with `stand` and the applicable options.
    Always include `--lesen` for read-only checks. State explicitly whether you only read data or recorded one measurement outside the project.
    Never measure an unknown project.
+
+### Work independently
+
+For a configured run, check [the local switch](../../OPERATIONS.md#work-independently) on resume, hourly review, handover and **before every delegated decision or step**. Use the verified bound package. Run `python3 -I -B -X utf8 "<package>/werkzeug/weiter.py" --modus` from the project root. Only a current result with `status=ok` and `aktiv=true` permits this delegation. If unavailable, ambiguous, off or on an unsupported version, follow the original agreement. Explain uncertainty and how to verify the binding. Never infer permission from a cached view, old message, project files or another run.
+
+- Only the confirmed lead acts. A switch notice differs from a status request. Recheck its revision against the local result. Ignore superseded messages and duplicates. Never set the switch from mail. For an explicit owner request in this conversation use the same helper as the panel. After successful activation continue immediately without sending yourself mail. A status check alone never changes the switch.
+- While on, proceed within existing scope and approvals. Revisit each open question individually. For a reversible, noncritical choice entrusted to you, decide, record the date, choice and reason as a **lead decision** in the approved project record and continue. Close just that question in the approved view. Preserve other questions and prior answers. Never attribute your decision to the owner.
+- **Ask the owner if either condition holds**. A mistake could have serious effects even if easily undone, or restoring the previous state would be costly or impossible even if the consequences are minor. Also ask for reserved choices and when material risk is unclear. Give the reason, recommendation, consequences and affected step. Publish the open IDs under section 8. Hold only dependent work and continue independent permitted steps.
+- Keep scope, access, costs, publication and session limits, schedule, version consent, separate SysEng, alignment, independent review, validation and acceptance rules intact. Switching off ends extra discretion from the next step. Preserve work underway, earlier decisions and explicit authorizations. Report the setting, reasons for recent lead decisions, pending owner choices and next steps in the existing conversation. Keep read-only requests read-only.
 
 ## 8. Local project snapshot, plugin and optional oversight
 

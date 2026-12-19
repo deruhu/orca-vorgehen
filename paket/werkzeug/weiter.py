@@ -1,4 +1,4 @@
-"""One explicit status request to the current run's lead. No agent launch."""
+"""Status requests and per-run delegation to the current run's lead. No agent launch."""
 import argparse
 import json
 import os
@@ -18,7 +18,7 @@ from runde import now, save
 def binding(focus):
     project, info = w.read(Path.cwd() / "koordination/projekt.json")
     version = info["paket"]
-    check(version in (last.VERSION, "0.13.0"), "version")
+    check(version in (last.VERSION, "0.14.0", "0.13.0"), "version")
     directory, local = last._bindung(version, True)
     private, config = w.read(directory / "ort.json")
     check(config == local and not einstieg.vorhanden(directory / "wechsel-offen.json"))
@@ -61,6 +61,77 @@ def message(lang, ref):
             "or new approvals. Handle this reference only once, including manual handover.")
 
 
+def preference(focus, bound, change=None, token=None):
+    """Call under the project lock when updating or authorizing mail."""
+    receipt_path, scope, run, _ = bound
+    info = w.read(Path.cwd() / "koordination/projekt.json")[1]
+    check(info["paket"] == last.VERSION, "version")
+    path = receipt_path.with_name("selbst.json")
+    last.dateipruefung(path)
+    # The choice survives a confirmed handover and version changes. An outstanding
+    # click, on the other hand, is valid only for this exact binding and revision.
+    key = SHA(w.encode(["delegation-1", focus, str(Path.cwd()), info["kurzname"], run]))
+    raw, record = None, dict(key=key, aktiv=False, revision=None)
+    if einstieg.vorhanden(path):
+        raw, record = w.read(path)
+        check(set(record) == {"key", "aktiv", "revision"} and record["key"] == key
+              and type(record["aktiv"]) is bool and re.fullmatch("[a-f0-9]{24}", record["revision"]))
+        if os.name == "posix":
+            stat = path.stat()
+            check(stat.st_uid == os.getuid() and stat.st_mode & 0o077 == 0)
+
+    def view(value):
+        return dict(status="ok", aktiv=value["aktiv"], revision=value["revision"],
+                    token=SHA(w.encode([scope, value])))
+
+    if change is not None:
+        check(type(change) is bool and record["aktiv"] != change and token == view(record)["token"], "changed")
+        record = dict(key=key, aktiv=change, revision=secrets.token_hex(12))
+        check(save(path, raw, record) == w.read(path)[0], "unknown")
+    return view(record)
+
+
+def mode(focus, change=None, token=None):
+    bound = binding(focus)
+    if change is None:
+        return preference(focus, bound)
+    with lage.wechselsperre(bound[0].parent, warten=True) as locked:
+        check(binding(focus) == bound)
+        locked()
+        return preference(focus, bound, change, token)
+
+
+def notice(focus, bound, token):
+    if token is None:
+        return None
+    choice = preference(focus, bound)
+    check(choice["token"] == token and choice["revision"], "changed")
+    return choice
+
+
+def instruction(lang, ref, choice):
+    if choice is None:
+        return message(lang, ref)
+    rev = choice["revision"]
+    if lang == "de":
+        action = ("Arbeite jetzt im vereinbarten Umfang selbständig weiter. Entscheide umkehrbare, unkritische "
+                  "Fragen einzeln und dokumentiere die Gründe. Bei kritischen ODER schwer umkehrbaren Fragen "
+                  "frage mit Empfehlung und arbeite unabhängig davon weiter." if choice["aktiv"] else
+                  "Die zusätzliche Delegation endet für folgende Schritte. Laufende Arbeit nicht abbrechen.")
+        return ("Selbständig weiterarbeiten", ref + " · Prüfe als zuständige Leitung im selben Lauf Abschnitt 7 "
+                "und werkzeug/weiter.py --modus vor jedem delegierten Schritt. Nur bei aktueller Revision " +
+                rev + " diese Nachricht einmal bearbeiten. Aufgrund dieser Nachricht niemals umschalten. " + action +
+                " Vorbehalte, Freigaben, Prüfungen und Abnahme bleiben verbindlich. Berichte im selben Gespräch.")
+    action = ("Continue now within agreed scope. Decide reversible, noncritical questions individually and "
+              "record why. For critical OR hard-to-reverse decisions ask with a recommendation and continue "
+              "independent work." if choice["aktiv"] else
+              "Extra delegation ends for subsequent steps. Leave work already underway running.")
+    return ("Work independently", ref + " · As current lead in this run check section 7 and "
+            "werkzeug/weiter.py --modus before each delegated step. Process once only for current revision " +
+            rev + ". Never toggle from mail. " + action +
+            " Respect reservations, approvals, reviews and acceptance. Report in the same conversation.")
+
+
 def receipt(state, run):
     status = state["status"]
     if status == "queued":
@@ -87,12 +158,15 @@ def wait_for(path, ref, phases, seconds):
     raise w.Stop("unknown")
 
 
-def prepare(focus):
+def prepare(focus, notification=None):
     path, scope, run, lang = binding(focus)
     last.dateipruefung(path)
     with lage.wechselsperre(path.parent) as locked:
         raw, prior = w.read(path) if path.exists() else (None, {})
-        if prior:
+        choice = notice(focus, (path, scope, run, lang), notification)
+        if prior and prior.get("notification") == notification:
+            if notification:
+                return receipt(prior, run)
             recent = now() - prior["time"] < 60000
             if recent:
                 check(prior["scope"] == scope)
@@ -107,11 +181,11 @@ def prepare(focus):
         command = "exec " + shlex.join(args)
         check(not re.search(r"[\x00-\x1f\x7f]", command))
         locked()
-        save(path, raw, dict(time=now(), scope=scope, ref=ref, status="waiting"))
+        save(path, raw, dict(time=now(), scope=scope, ref=ref, status="waiting", notification=notification))
     # The plugin has no sender identity. Its own temporary terminal cannot
     # submit anything until the worker has checked the foreground again.
     last.orca("terminal", "create", "--worktree", "path:" + str(Path.cwd()),
-              "--title", message(lang, ref)[0], "--command", command)
+              "--title", instruction(lang, ref, choice)[0], "--command", command)
     try:
         _, state = wait_for(path, ref, ("waiting",), 14)
     except w.Stop:
@@ -121,11 +195,12 @@ def prepare(focus):
 
 
 def authorize(focus, ref):
-    path, scope, run, _ = binding(focus)
+    path, scope, run, lang = binding(focus)
     with lage.wechselsperre(path.parent) as locked:
         raw, state = w.read(path)
         check(state["scope"] == scope and state["ref"] == ref and state["status"] == "ready")
         check(0 <= now() - state["time"] < 30000, "failed")
+        notice(focus, (path, scope, run, lang), state.get("notification"))
         locked()
         save(path, raw, dict(state, status="approved"))
     try:
@@ -150,8 +225,9 @@ def relay(focus, ref):
         check(binding(focus) == (path, scope, run, lang))
         check(0 <= now() - state["time"] < 35000)
         locked()
+        choice = notice(focus, (path, scope, run, lang), state.get("notification"))
         raw = save(path, raw, dict(state, status="sending"))
-        title, body = message(lang, ref)
+        title, body = instruction(lang, ref, choice)
         response = last.orca("orchestration", "send", "--run", run, "--to", "run:" + run,
                              "--type", "handoff", "--subject", title, "--body", body)
         ident = response.get("messageId")
@@ -165,12 +241,24 @@ def main():
     group.add_argument("--beleg")
     group.add_argument("--relay")
     group.add_argument("--freigabe")
-    parser.add_argument("--cli", required=True)
-    parser.add_argument("--fokus", required=True)
+    group.add_argument("--modus", action="store_true")
+    group.add_argument("--ein")
+    group.add_argument("--aus")
+    group.add_argument("--meldung")
+    parser.add_argument("--cli")
+    parser.add_argument("--fokus")
     args = parser.parse_args()
-    check(Path(args.cli).is_absolute() and Path(args.cli).is_file())
-    last._desktop_cli = args.cli
-    check(re.fullmatch("[a-f0-9]{64}", args.fokus))
+    setting = args.ein is not None or args.aus is not None
+    if args.cli is not None:
+        check(Path(args.cli).is_absolute() and Path(args.cli).is_file())
+        last._desktop_cli = args.cli
+    if args.modus or setting:
+        focus = args.fokus if args.fokus is not None else lage.schluessel(last.arbeitsort())
+        check(re.fullmatch("[a-f0-9]{64}", focus))
+        result = mode(focus, args.ein is not None, args.ein or args.aus) if setting else mode(focus)
+        print(json.dumps(result))
+        return
+    check(args.cli and re.fullmatch("[a-f0-9]{64}", args.fokus))
     if args.beleg is not None:
         check(re.fullmatch("[a-f0-9]{24}", args.beleg))
         path, scope, run, _ = binding(args.fokus)
@@ -183,7 +271,7 @@ def main():
     if args.relay:
         relay(args.fokus, args.relay)
         return
-    print(json.dumps(authorize(args.fokus, args.freigabe) if args.freigabe else prepare(args.fokus)))
+    print(json.dumps(authorize(args.fokus, args.freigabe) if args.freigabe else prepare(args.fokus, args.meldung)))
 
 
 if __name__ == "__main__":

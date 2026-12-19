@@ -13,12 +13,14 @@ type Plan = Omit<Extract<Wechsel, { status: 'preview' }>, 'karte'> & { token: st
 type Antwort = Plan | Exclude<Wechsel, { status: 'preview' }>
 const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 
-export async function helfer(ort: Ort, name: 'wechsel' | 'runde' | 'weiter', token?: string, lesen = false) {
+export async function helfer(ort: Ort, name: 'wechsel' | 'runde' | 'weiter', token?: string, lesen = false,
+  option?: '--modus' | '--ein' | '--aus' | '--meldung') {
   const app = await desktop().catch(() => null)
   if (!app) return { status: 'runtime' }
   const helper = fileURLToPath(new URL('../../werkzeug/' + name + '.py', import.meta.url))
   const args = ['-I', '-B', '-X', 'utf8', helper, '--cli', app.cli, '--fokus', hash(ort.id)]
-  if (token) args.push(lesen ? '--beleg' : '--freigabe', token)
+  if (option) args.push(option, ...(token ? [token] : []))
+  else if (token) args.push(lesen ? '--beleg' : '--freigabe', token)
   // Never run an interpreter, helper or shell selected by the workspace.
   for (const py of ['/opt/homebrew/bin/python3', '/usr/local/bin/python3', '/usr/bin/python3']) {
     if (!(await stat(py).catch(() => null))?.isFile()) continue

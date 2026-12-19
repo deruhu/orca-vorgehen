@@ -1,15 +1,16 @@
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { Weiter } from './protokoll'
+import type { Selbst, Weiter } from './protokoll'
 import { lokalerOrt, paketprobe } from './start'
 import { helfer, type Ort } from './wechsel'
 
 type Antwort = Weiter | { status: 'ready'; ref: string }
-function lokal(ort: Ort, ref?: string, lesen = false): Promise<Antwort> {
+function lokal(ort: Ort, ref?: string, lesen = false, meldung?: string): Promise<Antwort> {
+  if (meldung) return helfer(ort, 'weiter', meldung, false, '--meldung')
   return helfer(ort, 'weiter', ref, lesen)
 }
 
 export function weiter(orca: OrcaWorkerApi, probe = lokal) {
-  const aktiv = new Set<string>()
+  const aktiv = new Map<string, Promise<void>>()
   orca.panels.handle('weiter.beleg', async ({ fokus, ref }, { signal }): Promise<Weiter> => {
     try {
       if (!/^[a-f0-9]{24}$/.test(ref) || !await paketprobe()) throw Error()
@@ -21,16 +22,25 @@ export function weiter(orca: OrcaWorkerApi, probe = lokal) {
       return { status: r.status, ref }
     } catch { return { status: 'unknown' } }
   })
-  orca.panels.handle('weiter.stand', async ({ fokus }, { signal }): Promise<Weiter> => {
+  orca.panels.handle('weiter.stand', async ({ fokus, meldung }, { signal }): Promise<Weiter> => {
+    if (meldung !== undefined && !gueltig(meldung)) return { status: 'binding' }
     if (!fokus || typeof fokus !== 'string') return { status: 'binding' }
-    if (aktiv.has(fokus)) return { status: 'busy' }
-    aktiv.add(fokus)
+    // A saved choice needs its own notification even during a status request.
+    // Wait for that sender to finish before opening the next receipt. The helper
+    // verifies the choice again, so a superseded setting cannot start work.
+    const vorher = aktiv.get(fokus)
+    if (vorher && !meldung) return { status: 'busy' }
+    let fertig!: () => void
+    const endeVersand = new Promise<void>(resolve => { fertig = resolve })
+    aktiv.set(fokus, endeVersand)
     let ref: string | undefined
     try {
+      if (vorher) await vorher
+      if (signal.aborted) return { status: 'unknown' }
       if (!await paketprobe()) return { status: 'package' }
       const ort = await lokalerOrt(orca)
       if (!ort || ort.id !== fokus || signal.aborted) return { status: 'binding' }
-      let r = await probe(ort)
+      let r = await probe(ort, undefined, false, meldung)
       if (r.status === 'ready') {
         if (!/^[a-f0-9]{24}$/.test(r.ref)) throw Error()
         const jetzt = await lokalerOrt(orca)
@@ -46,6 +56,43 @@ export function weiter(orca: OrcaWorkerApi, probe = lokal) {
       if (['delivered', 'queued'].includes(r.status) && !r.ref) throw Error()
       return { status: r.status, ...((ref || r.ref) ? { ref: ref || r.ref } : {}) }
     } catch { return ref ? { status: 'unknown', ref } : { status: 'binding' } }
-    finally { aktiv.delete(fokus) }
+    finally {
+      if (aktiv.get(fokus) === endeVersand) aktiv.delete(fokus)
+      fertig()
+    }
+  })
+}
+
+function gueltig(token: unknown): token is string {
+  return typeof token === 'string' && /^[a-f0-9]{64}$/.test(token)
+}
+
+function schalter(ort: Ort, token?: string, aktiv?: boolean): Promise<Selbst> {
+  return helfer(ort, 'weiter', token, false, token ? (aktiv ? '--ein' : '--aus') : '--modus')
+}
+
+export function selbst(orca: OrcaWorkerApi, probe = schalter) {
+  async function pruefen(fokus: string, signal: AbortSignal, token?: string, aktiv?: boolean): Promise<Selbst> {
+    try {
+      if (!await paketprobe()) return { status: 'package' }
+      const ort = await lokalerOrt(orca)
+      if (!ort || ort.id !== fokus || signal.aborted) return { status: 'binding' }
+      const r = await probe(ort, token, aktiv)
+      const jetzt = await lokalerOrt(orca)
+      if (signal.aborted || jetzt?.id !== fokus || jetzt.pfad !== ort.pfad) return { status: 'unknown' }
+      if (r.status === 'ok') {
+        if (typeof r.aktiv !== 'boolean' || !gueltig(r.token) ||
+            (token && (r.aktiv !== aktiv || r.token === token))) throw Error()
+        return { status: 'ok', aktiv: r.aktiv, token: r.token }
+      }
+      if (['busy', 'version', 'binding', 'changed', 'package', 'runtime'].includes(r.status))
+        return { status: r.status }
+    } catch { /* Storage or binding may have changed. Never infer the choice. */ }
+    return { status: 'unknown' }
+  }
+  orca.panels.handle('selbst.stand', (d, ctx) => pruefen(d.fokus, ctx.signal))
+  orca.panels.handle('selbst.setzen', async (d, ctx): Promise<Selbst> => {
+    if (!gueltig(d.token) || typeof d.aktiv !== 'boolean') return { status: 'changed' }
+    return pruefen(d.fokus, ctx.signal, d.token, d.aktiv)
   })
 }

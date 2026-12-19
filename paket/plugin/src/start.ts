@@ -32,7 +32,7 @@ export async function paketprobe() {
     const liste = (await datei('SHA256SUMS')).toString('utf8').split(/\r?\n/)
     for (const name of kern) {
       const bytes = await datei(name)
-      if (name === 'VERSION' && bytes.toString().trim() !== '0.14.0') return false
+      if (name === 'VERSION' && bytes.toString().trim() !== '0.15.0') return false
       if (!liste.includes(createHash('sha256').update(bytes).digest('hex') + '  ' + name)) return false
     }
     return !unlesbar.test(fileURLToPath(basis))

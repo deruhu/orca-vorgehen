@@ -85,6 +85,15 @@ export const de = {
   standBitte: 'vorgehen stand · Prüfe im selben Lauf Aufgaben, Entscheidungen, Prüfrunde und nächste Schritte. Aktualisiere Roadmap und Prüfstand nur als zuständige Leitung im freigegebenen Lagebild. Kein Start oder Wechsel. Dieselbe Anfrage nur einmal bearbeiten.',
   beleg: 'Zustellung prüfen',
   alternativ: 'Eigene Absicht oder neue Sitzung',
+  selbst: {
+    titel: 'Selbständig weiterarbeiten',
+    pruefen: 'Selbständiges Weiterarbeiten wird geprüft …',
+    aus: 'Aus · Bisherige Absprachen gelten.',
+    ein: 'Ein · Für diesen Lauf gespeichert. Ausschalten gilt ab dem nächsten Schritt.',
+    info: 'Die Leitung arbeitet im vereinbarten Rahmen weiter und begründet eigene Entscheidungen. Bei kritischen, schwer umkehrbaren oder dir vorbehaltenen Fragen entscheidet sie erst mit dir. Umschalten informiert die Leitung und kann KI-Kontingent verbrauchen.',
+    version: 'Für selbständiges Weiterarbeiten die Projektversion prüfen. Eine frühere Wahl ruht.',
+    fehler: 'Selbständiges Weiterarbeiten unbestätigt. Neu laden und bei Bedarf die Zuordnung mit der Leitung klären.'
+  },
   weiterInfo: 'Fragt die bisherige Leitung nach dem Stand und den nächsten Schritten. Kann KI-Kontingent verbrauchen.',
   weiter: {
     pending: 'Anfrage an die Leitung wird vorbereitet …',
@@ -280,6 +289,15 @@ export const en: typeof de = {
   standBitte: 'vorgehen stand · Check assignments, decisions, hourly review and next steps in this run. Only the current lead may update the roadmap and quality status in the approved snapshot. No launches or switches. Process this request only once.',
   beleg: 'Check delivery',
   alternativ: 'Your intent or a new session',
+  selbst: {
+    titel: 'Work independently',
+    pruefen: 'Checking independent work settings …',
+    aus: 'Off · Existing agreements apply.',
+    ein: 'On · Saved for this run. Switching off takes effect from the next step.',
+    info: 'The lead continues within scope and records reasons for decisions. You decide critical or hard-to-reverse matters and anything you reserved. Switching notifies the lead and may use AI quota.',
+    version: 'Check the project version to use independent work. Any saved choice is dormant.',
+    fehler: 'Independent work unconfirmed. Reload and check the run with your lead if needed.'
+  },
   weiterInfo: 'Ask the current lead for status and next steps. This may use AI quota.',
   weiter: {
     pending: 'Preparing the request for your lead …',

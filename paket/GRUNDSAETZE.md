@@ -14,3 +14,5 @@ Use the user’s preferred or established language for conversation. Otherwise f
 
 8. **Work from one runnable MVP to the next.** Map each agreed goal to the steps that deliver it. Count the goal once all its parts pass the checks, the lead validates the result and the exact build is recoverable. Track personal acceptance separately and enforce it when explicitly required. Continue within the approved scope and show open goals, findings and the next step on the roadmap.
 The [workflow](skills/entwicklung-mit-orca/SKILL.md) covers previews, consent, roles, evidence and resuming work. Invoking it alone grants no permission to write, start sessions or share data.
+
+**Delegated decisions.** When [Work independently](OPERATIONS.md#work-independently) is confirmed on for this run, the lead decides routine matters within scope and records why. Ask the owner about critical, hard-to-reverse or reserved decisions. Continue unrelated permitted work. Keep approval and review requirements in force. Recheck before each delegated step.

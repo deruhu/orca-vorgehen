@@ -112,6 +112,15 @@ export type Weiter = {
 declare module 'orca' {
   interface PluginRequests {
     'weiter.beleg': { input: { fokus: string; ref: string }; output: Weiter }
-    'weiter.stand': { input: { fokus: string }; output: Weiter }
+    'weiter.stand': { input: { fokus: string; meldung?: string }; output: Weiter }
+  }
+}
+
+export type Selbst = { status: 'ok'; aktiv: boolean; token: string } |
+  { status: 'binding' | 'version' | 'package' | 'busy' | 'runtime' | 'changed' | 'unknown' }
+declare module 'orca' {
+  interface PluginRequests {
+    'selbst.stand': { input: { fokus: string }; output: Selbst }
+    'selbst.setzen': { input: { fokus: string; token: string; aktiv: boolean }; output: Selbst }
   }
 }

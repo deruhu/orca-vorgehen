@@ -1,4 +1,4 @@
-import { weiter } from './weiter'
+import { selbst, weiter } from './weiter'
 import { readRoadmap } from './roadmap'
 import { runde } from './runde'
 import { wechsel } from './wechsel'
@@ -164,6 +164,7 @@ export default function activate(orca: OrcaWorkerApi) {
   wechsel(orca)
   runde(orca)
   weiter(orca)
+  selbst(orca)
   const fokus = async () => (await orca.host.call('workspace.readContext'))?.workspaceId
   orca.panels.handle('lage.lesen', async (eingabe, { signal }): Promise<Antwort> => {
     if (eingabe != null) return { status: 'fehler' }

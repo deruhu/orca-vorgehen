@@ -572,3 +572,67 @@ test('Parallelklick und fehlende Quittung lösen keinen zweiten Versand aus', as
     assert.equal(sends, 1)
   } finally { await worker.deactivate() }
 })
+
+import { selbst } from './weiter'
+for (const de of [true, false]) {
+  test('Schalter speichert vor der Nachricht und startet keine Sitzung · ' + (de ? 'de' : 'en'), async () => {
+    const host = umgebung()
+    let aktiv = false
+    let token = 'a'.repeat(64)
+    const mail: boolean[] = []
+    const worker = await mountWorker({ default: (api: OrcaWorkerApi) => {
+      selbst(api, async (ort, vorher, neu) => {
+        assert.equal(ort.id, fokus)
+        if (vorher) {
+          assert.equal(vorher, token)
+          assert.equal(neu, !aktiv)
+          aktiv = !aktiv
+          token = (aktiv ? 'b' : 'c').repeat(64)
+        }
+        return { status: 'ok', aktiv, token }
+      })
+    } }, { host })
+    const v = await mount(panel, { locale: de ? 'de-AT' : 'fr', host: mockHost({
+      results: { 'workspace.readContext': kontext }, requests: {
+        'lage.lesen': de ? { status: 'unterlagen', fokus } : { status: 'ok', fokus, lage: beispiel },
+        'selbst.stand': input => worker.request('selbst.stand', input),
+        'selbst.setzen': input => worker.request('selbst.setzen', input),
+        'weiter.stand': input => {
+          assert.deepEqual(input, { fokus, meldung: token })
+          mail.push(aktiv)
+          return { status: 'queued', ref: 'a'.repeat(24) }
+        }
+      }
+    }) })
+    try {
+      const label = de ? 'Selbständig weiterarbeiten' : 'Work independently'
+      assert.equal(mail.length, 0)
+      await v.toggle({ label })
+      assert.deepEqual(mail, [true])
+      await v.press(de ? { text: 'Neu laden' } : { label: 'Reload' })
+      assert.ok(JSON.stringify(v.tree()).includes(de ? 'Für diesen Lauf gespeichert' : 'Saved for this run'))
+      await v.toggle({ label })
+      assert.deepEqual(mail, [true, false])
+      assert.equal(host.callsOf('agent.launch').length, 0)
+      assert.deepEqual(v.errors, [])
+      assert.deepEqual(v.warnings, [])
+    } finally { await v.unmount(); await worker.deactivate() }
+  })
+}
+
+test('Gespeicherte Wahl folgt einer laufenden Standanfrage ohne parallelen Versand', async () => {
+  const host = umgebung()
+  const ref = 'c'.repeat(24)
+  const meldung = 'f'.repeat(64)
+  const order: string[] = []
+  const worker = await mountWorker({ default: (api: OrcaWorkerApi) => weiter(api, async (_, token, _lesen, wahl) => {
+    order.push(token ? 'send' : wahl || 'status')
+    return token ? { status: 'queued', ref } : { status: 'ready', ref }
+  }) }, { host })
+  try {
+    const status = worker.request('weiter.stand', { fokus })
+    const choice = worker.request('weiter.stand', { fokus, meldung })
+    assert.deepEqual((await Promise.all([status, choice])).map(r => r.status), ['queued', 'queued'])
+    assert.deepEqual(order, ['status', 'send', meldung, 'send'])
+  } finally { await worker.deactivate() }
+})

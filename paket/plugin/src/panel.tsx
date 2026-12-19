@@ -1,11 +1,11 @@
 import { roadmapTab } from './roadmaptab'
 import { stundendialog, stundentitel } from './stunden'
 import { versionsdialog, versionstext } from './versionsdialog'
-import type { Runde, Wechsel, Weiter } from './protokoll'
+import type { Selbst, Runde, Wechsel, Weiter } from './protokoll'
 import {
   Tabs, Tab, atom, read, set, on, env, host, plugin, Badge, Box, Button, Callout, Collapsible,
   EmptyState, Heading, IconButton, RelativeTime, Row, Select, Separator,
-  Spinner, Stack, Text, Textarea, type PanelContext
+  Switch, Spinner, Stack, Text, Textarea, type PanelContext
 } from 'orca'
 import { grundsaetze, type Regelbild, absichtsfehler, leitungen, maxAbsicht, type Antwort, type Auftrag, type Budget, type Lage, type Pruefung, type Sprache, type Start, type Weg } from './protokoll'
 import { de, en } from './texte'
@@ -59,9 +59,49 @@ function zurueck() {
 // Keep the receipt across snapshot refreshes, never across workspace changes.
 const anfrage = atom<{ fokus: string; antwort: Weiter | { status: 'pending' } } | null>(null)
 
-async function weiterarbeiten(fokus: string, ref?: string) {
+const selbstwahl = atom<{ fokus: string; wert: Selbst | { status: 'pending' } } | null>(null)
+
+async function selbststand(fokus: string, setzen?: { token: string; aktiv: boolean }) {
+  const alt = read(selbstwahl)
+  if (setzen && (read(schritt) || alt?.fokus !== fokus || alt.wert.status !== 'ok' ||
+      alt.wert.token !== setzen.token || alt.wert.aktiv === setzen.aktiv)) return
+  const eintrag = { fokus, wert: { status: 'pending' as const } }
+  set(selbstwahl, eintrag)
+  if (setzen) set(anfrage, null)
+  try {
+    const wert = setzen
+      ? await plugin.request('selbst.setzen', { fokus, ...setzen }, { timeoutMs: 55000 })
+      : await plugin.request('selbst.stand', { fokus }, { timeoutMs: 55000 })
+    if (read(selbstwahl) !== eintrag || (await host.call('workspace.readContext'))?.workspaceId !== fokus) return
+    if (read(selbstwahl) !== eintrag) return
+    set(selbstwahl, { fokus, wert })
+    if (setzen && wert.status === 'ok' && wert.aktiv === setzen.aktiv)
+      await weiterarbeiten(fokus, undefined, wert.token)
+  } catch {
+    if (read(selbstwahl) === eintrag) set(selbstwahl, { fokus, wert: { status: 'unknown' } })
+  }
+}
+
+function selbstknopf(fokus: string) {
+  const t = texte().selbst
+  const eintrag = read(selbstwahl)
+  const r = eintrag?.fokus === fokus ? eintrag.wert : null
+  if (!r || r.status === 'pending') return <Text muted size="sm">{t.pruefen}</Text>
+  if (r.status !== 'ok') return <Text muted size="sm">{r.status === 'version' ? t.version : t.fehler}</Text>
+  return <Box border padding="sm">
+    <Stack gap="sm">
+      <Switch label={t.titel} checked={r.aktiv}
+        onChange={aktiv => selbststand(fokus, { token: r.token, aktiv })} />
+      <Text size="sm">{r.aktiv ? t.ein : t.aus}</Text>
+      <Text muted size="sm">{t.info}</Text>
+    </Stack>
+  </Box>
+}
+
+async function weiterarbeiten(fokus: string, ref?: string, meldung?: string) {
   const alt = read(anfrage)
-  if (read(schritt) || (alt?.fokus === fokus && alt.antwort.status === 'pending')) return
+  if (!meldung && (read(schritt) || read(selbstwahl)?.wert.status === 'pending' ||
+      (alt?.fokus === fokus && alt.antwort.status === 'pending'))) return
   const eintrag = { fokus, antwort: { status: 'pending' as const } }
   set(anfrage, eintrag)
   try {
@@ -69,7 +109,7 @@ async function weiterarbeiten(fokus: string, ref?: string) {
     if (ref) {
       const beleg = await plugin.request('weiter.beleg', { fokus, ref }, { timeoutMs: 55000 })
       antwort = { status: beleg.status, ref }
-    } else antwort = await plugin.request('weiter.stand', { fokus }, { timeoutMs: 55000 })
+    } else antwort = await plugin.request('weiter.stand', meldung ? { fokus, meldung } : { fokus }, { timeoutMs: 55000 })
     if ((await host.call('workspace.readContext'))?.workspaceId !== fokus) throw Error()
     if (read(anfrage) === eintrag) set(anfrage, { fokus, antwort })
   } catch {
@@ -81,9 +121,10 @@ function weiterwahl(fokus: string) {
   const t = texte()
   const eintrag = read(anfrage)
   const r = eintrag?.fokus === fokus ? eintrag.antwort : null
-  const wartet = r?.status === 'pending'
+  const wartet = r?.status === 'pending' || read(selbstwahl)?.wert.status === 'pending'
   const manuell = r?.status === 'failed' || r?.status === 'runtime' || r?.status === 'unknown'
   return <Stack gap="sm">
+    {selbstknopf(fokus)}
     <Text muted size="sm">{t.weiterInfo}</Text>
     <Button icon="next" disabled={wartet} onPress={() => weiterarbeiten(fokus)}>{t.stand}</Button>
     {r && <Text tone={manuell ? 'warning' : undefined}>{t.weiter[r.status]}</Text>}
@@ -363,6 +404,7 @@ function leeren() {
   folge++
   clearTimeout(frist)
   set(stand, null)
+  set(selbstwahl, null)
   zurueck()
   set(abgelaufen, false)
   set(zukunft, false)
@@ -392,6 +434,7 @@ async function laden(erwartet?: string) {
       }
     }
     set(stand, antwort)
+    if (antwort.status === 'ok' || antwort.status === 'unterlagen') void selbststand(antwort.fokus)
   } catch {
     if (nummer === folge) set(stand, { status: 'fehler' })
   }
@@ -414,7 +457,7 @@ export function setup(ctx: PanelContext) {
   const refresh = setInterval(async () => {
     const nr = folge
     const a = read(stand)
-    if (!a || read(schritt) || read(wahl) !== '-' || !['ok', 'unterlagen'].includes(a.status)) return
+    if (read(selbstwahl)?.wert.status === 'pending' || !a || read(schritt) || read(wahl) !== '-' || !['ok', 'unterlagen'].includes(a.status)) return
     try {
       const neu = await plugin.request('lage.lesen', undefined, { timeoutMs: 10000 })
       if (nr === folge && !read(schritt) && read(wahl) === '-' && JSON.stringify(neu) !== JSON.stringify(a))

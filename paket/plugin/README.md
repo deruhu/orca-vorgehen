@@ -4,6 +4,14 @@
 
 Open **Project Overview** in Orca Desktop. The panel follows Orca's locale. German variants such as `de-CH` show **Projektlage** inside the panel. The catalog name and sidebar title stay in English.
 
+## Work independently
+
+Turn on **Work independently** in Project Overview. The current lead receives a request to continue within scope, revisits open questions individually and records reasons for routine decisions. The lead can choose a sort order, for example. You decide anything critical, hard to reverse or reserved for you. Independent work continues. Switching off ends the delegation from the next step. Ongoing work, prior approvals, reviews, acceptance and schedules stay in place.
+
+The switch starts off. It needs project package 0.15.0. Use **Check project version** if needed. The choice is local to this run. It lies dormant on earlier versions and applies again on return.
+
+A temporary sender terminal may appear. Work can consume AI quota. Saving, queuing and delivery are separate from the lead’s reply. If needed, reopen the same conversation and ask the lead to check mail and the setting. You can also ask the lead there to turn independent work on or off. Select **Reload** to see a change made in chat.
+
 ## Continue in one click
 
 In a configured project, click **Continue**. Look for the lead's answer in the existing conversation. The lead checks assignments, decisions, hourly review and next steps, and updates the roadmap and quality report in the approved local snapshot. No new agent, run, schedule or migration. To describe a change, select **Your intent or a new session** instead.
