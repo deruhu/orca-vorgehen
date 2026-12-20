@@ -12,6 +12,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import wechsel as w
+import wecker
 from wechsel import check, last, lage, einstieg, SHA
 
 RULE = "13 * * * *"
@@ -136,11 +137,11 @@ def inspect(focus=None):
                           state, mode, row and [row.get("updatedAt"), row.get("nextRunAt")]]))
     result = dict(status="preview", mode=mode, project=local["kurzname"], run=SHA(run.encode())[:10],
                   token=token, time=now(), next=row.get("nextRunAt") if active else None,
-                  attempt=attempt, report=report, sent=state.get("sent"))
+                  attempt=attempt, report=report, sent=state.get("sent"), watch=wecker.view(state))
     return result, (directory, path, raw, state, files, digest, scope, name, cmd, work, run, lead, info)
 
 
-def change(focus=None, approval=None):
+def change(focus=None, approval=None, watch=None):
     preview, ctx = inspect(focus)
     if approval is None:
         return preview
@@ -149,6 +150,12 @@ def change(focus=None, approval=None):
         new, ctx = inspect(focus)
         check(new["token"] == approval, "changed")
         directory, path, raw, state, files, digest, scope, name, cmd, work, run, _, _ = ctx
+        if watch is not None:
+            check(new["mode"] == "pause" and watch in wecker.CODES, "changed")
+            wecker.toggle(state, watch, now())
+            locked()
+            save(path, raw, dict(state, revision=secrets.token_hex(16)))
+            return dict(inspect(focus)[0], status="done", token=None)
         enable = new["mode"] != "pause"
         if enable:
             w.pin(directory / "pakete" / last.VERSION, last.VERSION, digest, files)
@@ -164,6 +171,8 @@ def change(focus=None, approval=None):
                 state = dict(id=ident, scope=scope, name=name, active=False)
             elif state["command"] != cmd:
                 last.orca("automations", "edit", state["id"], "--disabled", "--precheck", cmd)
+            if state.get("version") != last.VERSION:
+                state.pop("watch", None)
             state.update(version=last.VERSION, digest=digest, command=cmd)
             check(schedules(work, run, state)["enabled"] is False, "unknown")
             raw = save(path, raw, state)
@@ -195,13 +204,29 @@ def notify(ctx, reference):
         task = ("As current lead in this run check inbox, resources, approvals, quotas including usage and "
                 "reserves, and queue. Follow section 8 of the bound skill. No new approvals. Record outcome, "
                 "gaps and next allowed step. Only after checking, pass one sanitized line up to 500 characters via stdin to ")
-    return last.orca("orchestration", "send", "--run", run, "--to", "run:" + run, "--type", "question",
-                     "--subject", title, "--body", task + call)
+    import prozess
+    try:
+        extra, ticket = prozess.hourly(ctx)
+    except Exception:
+        # Keep the agreed review running, but do not claim a successful process check.
+        extra, ticket = ("Prozessprüfung unbestätigt. " if title.startswith("Stünd") else "Process check unconfirmed. "), None
+    hints = ""
+    if wecker.view(ctx[3])["selected"]:
+        _, local = last.zuordnung(ohne_absender=True)
+        hints = wecker.evaluate(directory, local, ctx[3], now(), info.get("sprache", "de"))
+        check(last.zuordnung(ohne_absender=True) == (directory, local), "changed")
+        check(local["generation"] == ctx[11]["consumer_generation"], "changed")
+    response = last.orca("orchestration", "send", "--run", run, "--to", "run:" + run, "--type", "question",
+                     "--subject", title, "--body", hints + extra + task + call)
+    prozess.accepted(ticket, response)
+    return response
 
 
 def event(scope=None, reference=None, text=None, relay=None):
     directory = last.zuordnung(ohne_absender=True)[0]
-    with lage.wechselsperre(directory, warten=True) as locked:
+    # A concurrent snapshot may take several CLI calls. Only the background
+    # relay waits longer. Its reference and 120 s lifetime are checked again.
+    with lage.wechselsperre(directory, warten=True, frist=45 if relay else 5) as locked:
         preview, ctx = inspect()
         _, path, raw, state, _, _, expected, _, _, _, run, lead, _ = ctx
         check(path.parent == directory and state)
@@ -260,6 +285,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--freigabe")
+    for key in wecker.CODES:
+        group.add_argument("--wecker-" + key)
     group.add_argument("--termin")
     group.add_argument("--geprueft")
     group.add_argument("--melden")
@@ -280,7 +307,8 @@ def main():
         check(re.fullmatch(r"[a-f0-9]{24}", args.geprueft))
         event(reference=args.geprueft, text=sys.stdin.buffer.read(2002).decode().rstrip("\r\n"))
         return 0
-    print(json.dumps(change(args.fokus, args.freigabe)))
+    key = next((k for k in wecker.CODES if getattr(args, "wecker_" + k) is not None), None)
+    print(json.dumps(change(args.fokus, getattr(args, "wecker_" + key) if key else args.freigabe, key)))
     return 0
 
 

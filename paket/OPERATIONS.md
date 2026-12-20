@@ -601,3 +601,75 @@ Example for the roadmap above after its first report, with the two questions bel
 The optional exchange covers the logical structure. With the verified local helper, `--sysml` prints a Systems Modeling Language v2 package containing parts and directed dependencies. Each part needs a distinct logical name and short ID. Keep names distinct from IDs. The source of a dependency requires its target. The output excludes decisions, assignments and evidence.
 
 For import, pass `{"model": …, "view": {"entries": […]}}` to `--architektur`. Use a single reviewed structure view. A flat part entry has `id`, `kind: "PartUsage"`, `elementId` such as `"<A1>"`, and `label`. A `Dependency` has a unique entry ID and two ends, each with `entry` and `role` (`source` or `target`). The IDs in the ends refer to view entry IDs. Omit the logical labels in the mapping to take them from the view. Supplied labels must match. Compare all expected parts and prerequisite lists with the agreed model. Extra, ambiguous or missing relationships stop the update. Never infer that a missing link means work is allowed. Only mapped fields are kept. This adapter does not load a modeler or parse arbitrary SysML files. No modeling software is needed to work with a lead report.
+
+## Process Health
+
+Open **Project Overview → Process Health** or ask the current lead for `vorgehen stand`. A catalog update installs the UI. **Check project version** shows which release the run uses. A confirmed upgrade with an authorized snapshot includes one request to the current lead if gaps exist. Setup gives that lead the assignment directly. Both can consume AI quota. Neither enables continuing requests.
+
+The local bot checks the project and run, source fingerprints, independent alignment, open questions, roadmap, architecture, build evidence, task links and hourly schedule. It runs on opening or refreshing the project view and during reporting. A change outside these paths appears at the next check. With follow-ups on and the hourly review active, the same reminder can also carry a request. Pausing that review stops timed checks. No extra timer or lead is created.
+
+For a concrete example, a reported roadmap can leave the architecture missing. The lead links each planned goal to its components and records dependencies and decision impacts. A change to the intent, scope or registered sources makes earlier reports stale. Reconcile them against the actual work before reporting again. A receipt, task completion or hourly note cannot close a gap. The bot checks consistency and coverage of local records. The lead and independent reviewer still check content and product behavior.
+
+From the verified project root use the verified bound package. The first command only reads. The second runs a normal check which may deliver an authorized request.
+
+```sh
+python3 -I -B -X utf8 "<package>/werkzeug/prozess.py" --lesen
+python3 -I -B -X utf8 "<package>/werkzeug/prozess.py"
+```
+
+Show the owner the project, short run fingerprint, current lead as recipient, open issues, possible AI cost and how to turn requests off. Only after explicit approval use **Enable follow-ups** or pass `--ein TOKEN` with that preview's token instead of `--lesen`. Use **Disable follow-ups** or `--aus TOKEN` with the latest token to revoke future requests and invalidate the outstanding reference. Recheck the state. Existing mail may still arrive. Disabling follow-ups leaves the hourly schedule unchanged.
+
+A short local terminal may relay a request. Compare `ref`, `cause`, `since`, `receipt`, `issues` and `delivery` on readback. A queued request may need the lead to reopen the same run and check its inbox. After an uncertain handoff or an hour with missing evidence, check with that lead before acting again. The helper suppresses repeats for the same outstanding gaps. It keeps only the current control state in private `prozess.json` and binds reports to their sources through private `roadmap-basis.json` and `architektur-basis.json`. Legacy reports without those fingerprints need reconciliation. With no authorized snapshot use the agreed handover and skip automation.
+
+## Scoped changes
+
+In the approved project file, map a supplemental source listed in `fachquellen` to the parts it directly affects. For example, add `"fachbereiche": {"period.md": ["A3"]}` to `koordination/projekt.json`. Use the same relative path as in the list. The lead confirms the mapping before reporting the architecture. A changed period then holds A3 and all its dependants. A filter depending only on the loan list can proceed after its prerequisites are checked. Intent, scope and unassigned sources remain shared. Missing evidence, unknown question IDs or changes to the mapping prevent selective reuse. Extra newlines at the end of a source have no effect. A previous version that hashed a final newline may need one reconciliation.
+
+Keep the question ID only within the same scope. When its wording changes, check the recommendation again. Give a new scope a new ID and report updated dependencies. Before implementing a confirmed independent task, use `abgleich.py --bau --teil TASK_REF` with its ten-character local reference. Only a previously reviewed baseline for the same project and task mapping can support reuse. A positive review title with a contradictory finding requires clarification. Read the actual findings even if automated checks pass. An updated diagram preserves holds for a changed source, including modified parts, until you report the architecture again after successful alignment. During that review only unaffected tasks with positive prior evidence can use the earlier result. A new task or dependency requires fresh verification.
+
+## Local build records
+
+The lead arranges evidence with the roles in the approved project folder. Use a recoverable copy of the exact integrated artifact, named `koordination/belege/HASH/stand`. HASH is the lowercase hexadecimal SHA-256 digest of the UTF-8 build ID without an added newline. Use regular files without links. Limit the artifact to 512 MiB and each record to 16 KiB. For example, compute the directory for build-A with
+`python3 -I -c "import hashlib; print(hashlib.sha256(b'build-A').hexdigest())"`.
+
+Store one JSON result per role beside that file. For example, replace the placeholders in `test.json` with the actual run, actor, reference and digest of the artifact bytes.
+
+```json
+{"project":"library","run":"RUN","build":"build-A","role":"test","actor":"BUILDER","ref":"Test A","ok":true,"result":"Opened the list and confirmed both loans.","sha256":"ARTIFACT_DIGEST"}
+```
+
+Use distinct accountable actors and references for `test.json`, `review.json`, `validation.json` and, only after an explicit owner decision, `accepted.json`. Use each filename stem as its role. Match project slug, run, build, reference and boolean outcome to the report. Record the observed result in one line up to 300 characters. The lead validates by personally using the integrated build. Recheck corrections under a new ID. Keep earlier records. Restore missing records only from authentic evidence and refresh the snapshot. Do not send derived `proofs` in a report.
+
+A claim alone remains **Reported only**. Local checks cover file identity, role separation by recorded actor, references, outcomes and consistency with the saved artifact. They cannot establish who wrote a file or whether the reported user action actually happened. Inspect originals. Only a complete chain with a saved build counts. Owner acceptance remains separate and blocks progress only for a required gate. Existing claims survive an upgrade. Without an approved snapshot use the same checks in the handover.
+
+## Hourly watch
+
+In an active **Hourly review**, preview and confirm each condition separately. All five start off. In conversation the lead runs the bound `werkzeug/runde.py` without arguments for a read-only preview. Explain the current selection, change, possible lead quota, run and pause option. After explicit consent toggle one condition using the fresh private token, for example `--wecker-mail TOKEN`. Read back the selection. Use the same preview and consent to disable it. Never repeat an uncertain write. Pausing suspends the entire review. After a package change check the selection again.
+
+- `idle` checks ready work and current assignments. Recheck all dependencies before acting.
+- `mail` flags unread non-status mail aged at least 15 minutes. `status` flags new silent status messages since activation or the previous check. Only metadata from the local run inbox is evaluated. An incomplete list can leave the result unknown.
+- `quota` checks the short stop, reserves, weekly usage (default 85 percent) and pace. From 50 percent used, consumption above 120 percent of the elapsed weekly fraction warrants attention. Optional private settings in the top level of `ort.json` include `"wecker":{"mailMinutes":30,"weekly":{"blue":80}}`. Use actual budget names.
+- `updates` reads an optional private `updates.json` beside `ort.json` (owner only). Use `projekt`, `arbeitsbereich` and `lauf` matching the binding, `time` in Unix milliseconds within the last day and `"tools":[{"installed":"1.0.9","available":"1.0.10"}]`. Supply 1–32 three-part numeric version pairs from an approved inventory. The plugin never queries a registry or installs anything.
+
+Missing data stays unknown. The existing hourly reminder bundles findings for the current lead. The watch starts no extra schedules, sessions or requests. The separately authorized Process Health follow-up retains its existing scope. Keep unconfirmed delivery and missing reviews visible. Check pending handoffs before proceeding.
+
+## Compact Hooks
+
+Remove hooks before deleting the private profile. If the helper cannot verify the lead, it stays silent. If there is no new event after compaction, check the run with **vorgehen stand**.
+
+When a provider summarizes a long chat, help the lead pick up in the same run. Open **Project Overview → Process Health → Compact Hooks**, preview **Claude Code** or **Codex**, then confirm for this project. Preview the same provider again to remove its entries. Each starts off. Installation, updates and hourly reviews do not opt you in.
+
+On macOS and Linux, setup pins a verified private package copy and adds commands to `.claude/settings.local.json` or `.codex/hooks.json`. Keep local commands and machine paths out of shared commits. Existing hooks and later edits to other settings are retained. Resolve ambiguous files or modified commands with the lead. Removal clears the checkpoint and owned entries. The private package and a random revision to reject old approvals remain.
+
+The provider must load and allow project hooks. Check its hook manager. After compaction, preview the last local event. A saved checkpoint records the pre-hook. A reported resume means that the helper returned context. Confirm the actual review in the conversation.
+
+- **PreCompact** for automatic or manual compaction records local task, assignment and pending decision IDs, status, and fingerprints for intent, handover and the reported next step. Claude also gets summary instructions. Keep decisions and next actions current in the agreed originals.
+- **SessionStart** with source **compact** returns the checkpoint once to the same lead session within ten minutes alongside current data. A new pre-hook replaces the prior state. Missing or oversized lists appear as `null`. Later deliveries, answers or revoked approvals take precedence.
+- Neither hook reads transcripts, sends mail, assigns work or grants permission. Recheck after package or lead changes. Remove stale entries and confirm the new setup separately. If unsupported, outside the project root, timed out or uncertain, use **vorgehen stand** in the lead conversation and stay read-only.
+
+Without the panel ask the lead for a preview from the project root using the bound package. Substitute `--claude` for Claude Code. Only after explicit approval of the previewed action, append the token to the same option.
+
+```sh
+python3 -I -B -X utf8 "PACKAGE/werkzeug/compact.py" --codex
+python3 -I -B -X utf8 "PACKAGE/werkzeug/compact.py" --codex TOKEN
+```

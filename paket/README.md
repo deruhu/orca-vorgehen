@@ -1,12 +1,26 @@
 # Orca Engineering Workflow
 
-[Deutsch](LIESMICH.md) · [Download 0.16.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.16.0) · [Engineering principles](GRUNDSAETZE.md)
+[Deutsch](LIESMICH.md) · [Download 0.20.0](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.20.0) · [Engineering principles](GRUNDSAETZE.md)
 
 Turn a software idea into a first testable change, or pick up a project someone else started. Tell the lead what you want to keep and what should change. For example,
 
 > Keep the full list of library loans. Let me filter it to show only books that are still out.
 
 The lead checks the existing project and recommends a first step with a way to test it. You see the proposed files, roles, costs and services before approving setup. A separate systems engineering session derives requirements. Another reviewer checks them against your words. Project Overview shows what is still open and who should act next.
+
+Use [Compact Hooks](OPERATIONS.md#compact-hooks) to resume after a long chat is summarized. Preview and enable them separately for Claude Code and Codex under **Process Health**.
+
+## Keep independent work moving
+
+A change to the loan period can hold the due-date calculation while work on an unrelated filter continues. [Map affected parts](OPERATIONS.md#scoped-changes), inspect [local build evidence](OPERATIONS.md#local-build-records) in Roadmap and choose [watch conditions](OPERATIONS.md#hourly-watch) in an active hourly review. Each condition starts off.
+
+## Signal and GitLab
+
+Open **Contact** to review access for direct messages and private issue comments. Each channel is optional and requires a separately running local helper. [Configure or revoke access](CONTACT.md)
+
+## Process Health
+
+Open **Process Health** to see which reports are missing or out of date and who acts next. With an authorized snapshot, a confirmed upgrade requests one check from your current lead if needed. Use **Enable follow-ups** for ongoing requests. They may use AI quota. Turn them off here at any time. The hourly review is optional and separate. [How checks work](OPERATIONS.md#process-health)
 
 ## Architecture
 
@@ -26,7 +40,7 @@ Turn on [Work independently](plugin/README.md#work-independently) to let your le
 
 For a project without an Orca run, choose **Set up project** or **Continue**, and optionally enter your intent. Choose an authorized agent and select **Start session**. Claude Code and Codex default to **Chat**. Select **Terminal** if preferred. To continue in an existing session, use [Show prompt to copy](plugin/README.md#chat-or-terminal) without launching another agent.
 
-For a local installation, unpack `orca-vorgehen-0.16.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](plugin/README.md) explains access, task selection and updates.
+For a local installation, unpack `orca-vorgehen-0.20.0.zip` from the release. In **Install plugin → Local folder** choose the entire folder containing `orca-plugin.json`. Keep it in place. The [panel guide](plugin/README.md) explains access, task selection and updates.
 
 ## Already working on a project?
 

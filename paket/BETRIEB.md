@@ -158,3 +158,51 @@ Bei „vorgehen stand“ Projekt und Lauf, Datenstand, nächsten Termin, letzte 
 Die Vorprüfung endet regulär mit Code 1, damit kein weiterer Agent startet. **Jetzt ausführen** und `automations run` überspringen diese Vorprüfung und sind ungeeignet. Ein in Orca eingereihter Hinweis belegt nur den Eingang bei Orca. Erst nach den fünf Prüfungen meldet die aktuelle Leitung Ergebnis, offene Punkte und nächsten zulässigen Schritt mit dem geprüften Aufruf `runde.py --geprueft` aus der Erinnerung. Eine bereinigte Zeile mit höchstens 500 Zeichen über die Standardeingabe geben. Fehlende Werte als unbekannt kennzeichnen. Keine privaten Daten übernehmen. Nur tatsächlich beantwortete Fragen schließen. Das Lagebild bei vorhandener Freigabe aktualisieren.
 
 Plan und Verlauf bleiben privat in Orca und im Projektprofil unter `runde.json` und `runden/`. Die bisherige Messrunde mit Lagebild bleibt gesondert. **Pausieren** schaltet die Erinnerungen dauerhaft aus und erhält den Verlauf. Vor Versionswechsel pausieren. Nur **Fortsetzen** mit neuer Zustimmung reaktiviert denselben Plan. Andere Runden bleiben in ihrer bisherigen Verwaltung. Bei Überschneidung, unklarem Versand oder ungeklärter Übergabe mit der Leitung die Automationen und Zuordnung prüfen. Keinen weiteren Plan anlegen.
+
+## Process Health
+
+Öffne **Projektlage → Process Health** oder frage die Leitung mit `vorgehen stand`. Unter **Projektversion prüfen** siehst du die Bindung des Laufs nach einem Katalogupdate. Bei freigegebenem Lagebild erhält die Leitung bei der Einrichtung den ersten Abgleich direkt. Nach dem bestätigten Upgrade geht bei Lücken einmalig ein Auftrag an die bestehende Leitung. Beides kann KI-Kontingent verbrauchen. Automatische Folgeaufträge bleiben zunächst aus.
+
+Die lokale Kontrolle prüft beim Öffnen, Auffrischen und Melden den Bezug zu den Fachquellen, den unabhängigen Abgleich, Fragen, Roadmap, Architektur, Qualitätsbelege, Aufgaben und Prüfrunde. Andere Änderungen erscheinen erst bei der nächsten Prüfung. Sind Folgeaufträge und Stundenrunde aktiv, kann die bestehende Erinnerung auch einen Auftrag enthalten. Eine Pause der Runde beendet die zeitgesteuerten Prüfungen. Es entsteht kein weiterer Zeitplan.
+
+Eine gemeldete Roadmap lässt die Architektur offen, bis die Leitung unter anderem alle eingeplanten Ziele ihren Bausteinen zugeordnet hat. Änderungen an Absicht, Umfang oder weiteren zugeordneten Fachquellen machen alte Meldungen kenntlich. Die Leitung prüft die Inhalte und gleicht sie mit der tatsächlichen Arbeit ab. Ein Eingang im Postfach, eine Erledigtmeldung oder ein Stundenvermerk genügen dafür nicht.
+
+Aus der Projektwurzel mit dem bestätigten Paket nur lesen oder regulär prüfen. Der zweite Aufruf kann bereits erlaubte Aufträge zustellen.
+
+```sh
+python3 -I -B -X utf8 "<Paket>/werkzeug/prozess.py" --lesen
+python3 -I -B -X utf8 "<Paket>/werkzeug/prozess.py"
+```
+
+Vor der Wahl Projekt, Laufkürzel, zuständige Leitung, offene Befunde, möglichen KI-Verbrauch und Abschaltweg zeigen. Erst bei ausdrücklicher Zustimmung **Folgeaufträge einschalten** oder im Gespräch statt `--lesen` die Option `--ein TOKEN` mit dem Wert der Vorschau verwenden. Zum Widerruf **Folgeaufträge ausschalten** oder `--aus TOKEN` mit dem aktuellen Wert nutzen. Stand zurücklesen. Damit verfällt auch die offene Kennung. Ältere Post kann noch eintreffen. Der Zeitplan der Stundenrunde bleibt erhalten.
+
+Ein kurzes lokales Terminal übergibt den Auftrag. Kennung, Anlass, Zeitpunkt, Zustellung, Lücken und Nachprüfung stehen in `ref`, `cause`, `since`, `receipt`, `issues` und `delivery`. Bei wartender Post gegebenenfalls dieselbe Leitungssitzung öffnen und das Postfach prüfen. Bei unklarer Übergabe oder nach einer Stunde ohne vollständige Belege die Bearbeitung dort klären. Der Helfer unterdrückt Wiederholungen für dieselben offenen Lücken. Privat liegen der aktuelle Stand in `prozess.json` und die Zuordnungen in `roadmap-basis.json` und `architektur-basis.json`. Ältere Berichte ohne Zuordnung brauchen einen Abgleich. Bei nicht freigegebenem Lagebild die vereinbarte Übergabe verwenden.
+
+## Wecker in der stündlichen Prüfrunde
+
+In der aktiven Prüfrunde unter **Wecker** jeden Anlass einzeln ansehen und bestätigen. Anfangs sind alle aus. Ohne Plugin liest die Leitung mit dem zugeordneten `werkzeug/runde.py` ohne Argumente den Stand. Sie nennt Lauf, bisherige Wahl, konkrete Änderung, möglichen Kontingentverbrauch und Pause. Erst nach Zustimmung mit dem frischen privaten Prüfwert genau einen Anlass umschalten, etwa mit `--wecker-mail TOKEN`. Danach die Wahl prüfen. Zum Abschalten dieselbe Vorschau und Bestätigung verwenden. Bei unklarer Rückmeldung erneut lesen. Pausieren setzt die ganze Runde aus.
+
+Die fünf Optionen sind `idle` für Leerlauf trotz freier Aufgabe, `mail` für seit 15 Minuten ungelesene Post, `status` für neue stille Meldungen, `quota` für Reserve, Kurzstopp, Wochenverbrauch und Verbrauchstempo sowie `updates` für lokal bekannte Werkzeugstände. Die [Einstellungen und Formate](OPERATIONS.md#hourly-watch) liegen privat. Fehlende Daten bleiben unbekannt. Für Updates braucht es einen höchstens einen Tag alten lokalen Bestand. Das Plugin fragt keine Anbieter ab und installiert nichts.
+
+Alle Hinweise erreichen die Leitung gemeinsam in der bestehenden Erinnerung zur Minute 13. Eine ungeklärte Übergabe oder ausstehende Prüfung bleibt offen. Der Wecker startet keine weitere Sitzung, keine Aufgabe und keinen Zeitplan. Die gesonderte Freigabe zur Prozesskontrolle gilt weiter. Der ältere Messweg über `betrieb.wecker` bleibt getrennt.
+
+## Compact Hooks
+
+Entferne die Hooks vor dem Löschen des privaten Profils. Kann der Helfer die Leitung nicht bestätigen, bleibt er still. Fehlt nach der Verdichtung eine neue Meldung, prüfe den Lauf mit **vorgehen stand**.
+
+Bei der Kontextverdichtung fasst der Anbieter einen langen Chat zusammen. Damit die Leitung danach im richtigen Lauf bleibt, öffne **Projektlage → Process Health → Compact Hooks**. Wähle die Vorschau für **Claude Code** oder **Codex** und bestätige die Einrichtung für dieses Projekt. Wiederhole die Vorschau zum Entfernen. Die Auswahl ist je Anbieter getrennt. Installation, Update und Stundenrunde richten keine Hooks ein.
+
+Auf macOS und Linux ergänzt das Paket für Claude Code `.claude/settings.local.json`, für Codex `.codex/hooks.json`. Es speichert eine geprüfte Paketkopie im privaten Projektprofil. Die Einträge enthalten lokale Programmpfade. Diese Einstellungsdateien vor dem Einchecken prüfen und lokale Einträge privat halten. Bestehende Einträge bleiben erhalten. Bei einer mehrdeutigen Datei oder geänderten eigenen Befehlen den Konflikt mit der Leitung klären. Der Rückbau entfernt die eigenen Einträge und den Zwischenstand. Paketkopie und ein zufälliger Wert gegen alte Bestätigungen bleiben privat.
+
+Der Anbieter muss die lokalen Hooks zulassen und laden. Prüfe das im Projekt über die jeweilige Hook-Verwaltung. Die Vorschau zeigt nach einer Verdichtung die letzte lokale Meldung. „Zwischenstand gesichert“ belegt den Aufruf vor der Verdichtung, „Wiederaufnahme gemeldet“ die Bereitstellung des Hinweises. Die Leitung bestätigt die fachliche Prüfung separat im Gespräch.
+
+- Bei **PreCompact** (manuell oder automatisch) sichert der Helfer lokal die Kennungen und Zustände der Aufgaben, Zuständigkeiten und offenen Entscheidungen, dazu Prüfwerte von Absicht, Übergabe und gemeldetem nächsten Schritt. Claude bekommt zusätzlich Hinweise für die Zusammenfassung. Die Leitung hält getroffene Entscheidungen und nächste Schritte laufend in den vereinbarten Originalen fest.
+- Bei **SessionStart** mit Grund **compact** vergleicht die Leitung den bisherigen Stand mit den erneut abgefragten Daten. Nur für dieselbe Sitzung und höchstens zehn Minuten wird der Zwischenstand einmal ausgegeben. Ein neuer Aufruf vor der Verdichtung ersetzt den vorigen Stand. Neue Antworten, Lieferungen oder Widerrufe haben Vorrang. Unbekannte oder zu umfangreiche Listen erscheinen als `null`.
+- Die Hooks lesen keine Gesprächsprotokolle, senden keine Post, vergeben keine Aufträge und ändern keine Freigaben. Bei Wechsel von Paket oder Leitung die Bindung erneut prüfen, gegebenenfalls die bisherigen Einträge entfernen und die neue Einrichtung bestätigen. Bei fehlender Anbieterunterstützung, falschem Arbeitsordner, Zeitüberschreitung oder unklarer Bindung im Leitungsgespräch **vorgehen stand** verwenden. Im Zweifel nur lesen.
+
+Ohne Panel die Leitung um die Vorschau bitten. Im Projektstamm das zugeordnete Paket verwenden. Für Claude `--claude` einsetzen. Der erste Aufruf zeigt Einrichtung oder Rückbau. Erst nach ausdrücklicher Zustimmung zur angezeigten Aktion den Prüfwert an dieselbe Option anhängen.
+
+```sh
+python3 -I -B -X utf8 "PAKET/werkzeug/compact.py" --codex
+python3 -I -B -X utf8 "PAKET/werkzeug/compact.py" --codex PRUEFWERT
+```

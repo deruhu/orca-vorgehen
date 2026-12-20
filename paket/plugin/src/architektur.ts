@@ -92,8 +92,8 @@ export function architectureState(lage: Lage, stale: boolean) {
   const outdated = !!model && model.roadmapRevision !== (roadmap?.plan.revision ?? 0)
   const historical = stale || outdated || (architektur?.reported ?? 0) > Date.now() || (roadmap?.reported ?? 0) > Date.now()
   const questions = (fachfragen?.offen ?? []).map(q => {
-    const decision = model?.decisions.find(d => d.id === q.id && d.question === q.frage)
-    return { ...q, decision }
+    const decision = model?.decisions.find(d => d.id === q.id)
+    return { ...q, decision, changed: !!decision && decision.question !== q.frage }
   })
   const unclear = !model || !fachfragen || questions.some(q => !q.decision)
   const coverage = roadmap ? progress(roadmap) : undefined
@@ -123,7 +123,7 @@ export function architectureState(lage: Lage, stale: boolean) {
   const work = (auftraege ?? []).map(task => {
     const part = task.bezug && tasks.get(task.bezug) === task
       ? parts.find(p => p.node.tasks.includes(task.bezug!)) : undefined
-    const status = historical || !part ? 'unknown' as const : part.waiting.length ? 'waiting' as const
+    const status = historical || !part || task.recheck ? 'unknown' as const : part.waiting.length ? 'waiting' as const
       : unclear ? 'unknown' as const : 'independent' as const
     return { task, part, status }
   })

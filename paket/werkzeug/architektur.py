@@ -151,23 +151,26 @@ def impact(architecture, questions, roadmap, now):
     affected = {}
     for q in (questions or {}).get("offen", []):
         decision = by_id.get(q["id"])
-        if not decision or decision["question"] != q["frage"]:
+        if not decision:
             known = False
         else:
             affected[q["id"]] = downstream(model["nodes"], decision["blocks"])
     return known, affected
 
 
-def restrict(tasks, architecture, questions, roadmap, now):
-    if not architecture or (questions is not None and not questions["offen"]):
+def restrict(tasks, architecture, questions, roadmap, now, changed=None):
+    if not architecture or (not changed and questions is not None and not questions["offen"]):
         return
     known, affected = impact(architecture, questions, roadmap, now)
-    blocked = set().union(*affected.values())
+    blocked = set(changed or ()).union(*affected.values())
+    sources = {ref for n in architecture["model"]["nodes"] if n["id"] in (changed or ()) for ref in n["tasks"]}
     independent = {ref for n in architecture["model"]["nodes"] if n["id"] not in blocked
                    for ref in n["tasks"]}
     for task in tasks or []:
-        if not known or (affected and task["bezug"] not in independent):
+        if not known or (blocked and task["bezug"] not in independent):
             task.update(frei=False, auswahl=False)
+            if task["bezug"] in sources:
+                task["recheck"] = True
 
 
 def html(d, t):
@@ -177,14 +180,17 @@ def html(d, t):
     nodes = model["nodes"]
     tasks = {x["bezug"]: x for x in d["auftraege"] or []}
     plan = d["roadmap"]["plan"] if d["roadmap"] else None
-    status = dict(zip((g["id"] for g in plan["goals"]), coverage(plan))) if plan and known else {}
+    status = dict(zip((g["id"] for g in plan["goals"]), coverage(plan, d["roadmap"].get("proofs", {})))) if plan and known else {}
     labels = {"open": t("Offen", "Open"), "partial": t("Teilweise", "Partial"), "met": t("Erfüllt", "Met")}
     unknown = t("Zu prüfen", "Check mapping")
     out = ["<section><h2>" + t("Architektur", "Architecture") + " · " + str(model["revision"]) + "</h2>"]
     if not known:
         out.append('<p class="warn">' + unknown + '</p>')
+    current = {q["id"]: q["frage"] for q in (d["fachfragen"] or {}).get("offen", [])}
     for q in model["decisions"]:
-        if q["id"] in affected:
+        if q["id"] in affected and q["question"] != current[q["id"]]:
+            out.append("<p>" + q["id"] + " · " + unknown + " · " + escape(current[q["id"]]) + "</p>")
+        elif q["id"] in affected:
             out.append("<p><b>" + q["id"] + " → " + ", ".join(sorted(affected[q["id"]])) + "</b><br>"
                        + "<br>".join(escape(q[k]) for k in ("reason", "recommendation", "owner", "next")) + "</p>")
     for n in nodes:
@@ -192,6 +198,8 @@ def html(d, t):
         wait = [i for i in affected if k in affected[i]]
         state = (t("Wartet auf ", "Waiting for ") + ", ".join(wait) if wait else
                  t("Von den Fragen unabhängig", "Independent of these decisions") if known else unknown)
+        if any((tasks.get(ref) or {}).get("recheck") for ref in n["tasks"]):
+            state = t("Fachquelle erneut prüfen", "Recheck source")
         out.append("<details><summary><strong>" + k + " · " + escape(n["function"]) + "</strong> · "
                    + state + "</summary><p>" + escape(n["logic"]) + " → " + escape(n["technology"])
                    + "<br>" + escape(n["requirement"]) + "<br>" + t("Schnittstelle", "Interface")

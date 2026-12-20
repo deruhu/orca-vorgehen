@@ -1,3 +1,6 @@
+import { compact } from './compact'
+import { kontakt } from './kontakt'
+import { prozess } from './prozess'
 import { selbst, weiter } from './weiter'
 import { readRoadmap } from './roadmap'
 import { readArchitecture } from './architektur'
@@ -79,6 +82,7 @@ function auszug(d: Record<string, unknown>): Lage {
   pruefe(entscheidungen === null || (Array.isArray(entscheidungen) && entscheidungen.length <= 100))
   pruefe(budgets === null || (Array.isArray(budgets) && budgets.length <= 40))
   for (const a of auftraege ?? []) {
+    pruefe(a.recheck === undefined || typeof a.recheck === 'boolean')
     pruefe(a.frei === undefined || typeof a.frei === 'boolean')
     pruefe(a.bezug === undefined || (typeof a.bezug === 'string' && /^[0-9a-f]{10}$/.test(a.bezug)))
   }
@@ -93,7 +97,7 @@ function auszug(d: Record<string, unknown>): Lage {
     ...(d.fachfragen === undefined ? {} : { fachfragen: fragen(d.fachfragen) }),
     projekt: text(d.projekt, 200), zeit,
     auftraege: auftraege?.map(a => ({
-      ...(a.frei === undefined ? {} : { frei: a.frei }),
+      ...(a.recheck ? { recheck: true, frei: false } : a.frei === undefined ? {} : { frei: a.frei }),
       ...(a.bezug === undefined ? {} : { bezug: a.bezug }),
       ...(a.auswahl === true ? { auswahl: true } : {}),
       titel: text(a.titel, 500), zustand: text(a.zustand, 50),
@@ -165,6 +169,9 @@ export default function activate(orca: OrcaWorkerApi) {
   einstieg(orca)
   wechsel(orca)
   runde(orca)
+  prozess(orca)
+  compact(orca)
+  kontakt(orca)
   weiter(orca)
   selbst(orca)
   const fokus = async () => (await orca.host.call('workspace.readContext'))?.workspaceId

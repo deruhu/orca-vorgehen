@@ -6,6 +6,7 @@ export type Build = {
 export type MVP = { n: number; title: string; gate: boolean; builds: Build[] }
 type Goal = { id: string; title: string; parts: { mvp: number; result: string }[]; gap?: string }
 export type Roadmap = {
+  proofs?: Record<string, string[]>
   reported: number
   plan: { revision: number; goals: Goal[]; mvps: MVP[]; now: string | null; next: string | null }
 }
@@ -85,11 +86,37 @@ export function readRoadmap(input: unknown): Roadmap | null {
     return { id, title: line(row.title), parts, ...(row.gap === undefined ? {} : { gap: line(row.gap) }) }
   })
   ensure(mapped.size === numbers.size)
-  return { reported, plan: { revision, mvps, goals, now: now === null ? null : line(now), next: next === null ? null : line(next) } }
+  const { proofs } = input as Roadmap
+  if (proofs !== undefined) {
+    ensure(proofs && typeof proofs === 'object' && !Array.isArray(proofs))
+    const builds = new Map(mvps.flatMap(m => m.builds.map(b => [b.id, b] as const)))
+    for (const [id, evidence] of Object.entries(proofs)) {
+      const b = builds.get(id)
+      ensure(b && Array.isArray(evidence) && evidence.length && evidence.length <= 5)
+      const steps = ['test', 'review', 'validation', 'saved', 'accepted'] as const
+      const refs = new Set<string>()
+      for (const [i, k] of evidence.entries()) {
+        const key = steps[i], entry = b[key]
+        ensure(key === k && entry)
+        if (key !== 'saved') {
+          const ref = (typeof entry === 'string' ? entry : entry.ref).trim().toLowerCase()
+          ensure(!refs.has(ref))
+          refs.add(ref)
+        }
+      }
+    }
+  }
+  return { ...(proofs ? { proofs } : {}), reported, plan: { revision, mvps, goals, now: now === null ? null : line(now), next: next === null ? null : line(next) } }
 }
 
-export function progress({ plan }: Roadmap) {
-  const done = new Map(plan.mvps.filter(complete).map(m => [m.n, m.builds.at(-1)!.id]))
+export function verified(r: Roadmap | null | undefined, b: Build | undefined, step: string) {
+  return !!(b && r?.proofs && Object.hasOwn(r.proofs, b.id) && r.proofs[b.id].includes(step))
+}
+
+export function progress(r: Roadmap) {
+  const { plan } = r
+  const done = new Map(plan.mvps.filter(m => complete(m) &&
+    verified(r, m.builds.at(-1), m.gate ? 'accepted' : 'saved')).map(m => [m.n, m.builds.at(-1)!.id]))
   const [current, next] = plan.mvps.filter(m => !done.has(m.n))
   const goals = plan.goals.map(g => {
     const count = g.parts.filter(p => done.has(p.mvp)).length

@@ -4,6 +4,10 @@
 
 Open **Project Overview** in Orca Desktop. The panel follows Orca's locale. German variants such as `de-CH` show **Projektlage** inside the panel. The catalog name and sidebar title stay in English.
 
+## Process Health
+
+Open **Process Health** to see which reports are missing or out of date and who acts next. With an authorized snapshot, a confirmed upgrade requests one check from your current lead if needed. Use **Enable follow-ups** for ongoing requests. They may use AI quota. Turn them off here at any time. The hourly review is optional and separate. [How checks work](../OPERATIONS.md#process-health)
+
 ## Architecture
 
 Open **Architecture** next to Roadmap and select a part. Switch between Function, Logic and Technology to inspect the same part. Follow a dependency to see where a change matters. The details link goals to evidence for the relevant build. Open a question in Overview to see the affected work. Independent tasks can continue within the agreed permissions.

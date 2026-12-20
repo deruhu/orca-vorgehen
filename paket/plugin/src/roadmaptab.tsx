@@ -1,8 +1,9 @@
 import { Badge, Box, Collapsible, Heading, Row, Stack, Text } from 'orca'
-import { progress, type Build, type MVP, type Roadmap } from './roadmap'
+import { verified, progress, type Build, type MVP, type Roadmap } from './roadmap'
 import type { Sprache } from './protokoll'
 
 const de = {
+  verified: 'Lokal belegt', reported: 'Nur gemeldet',
   missing: 'Noch keine Roadmap gemeldet. Die Leitung übernimmt die vereinbarten Ziele beim nächsten Stand.',
   date: 'Letzter Bericht der Leitung', stale: 'Älterer oder unklarer Stand. Den aktuellen Fortschritt mit der Leitung prüfen.',
   count: 'Ziele erfüllt', met: 'Erfüllt', partial: 'Teilweise', open: 'Offen', gap: 'Noch offen',
@@ -15,6 +16,7 @@ const de = {
   unresolved: 'Nachprüfung steht aus', unassigned: 'Noch keinem MVP zugeordnet', past: 'Früherer Sperrgrund'
 }
 const en: typeof de = {
+  verified: 'Local evidence checked', reported: 'Reported only',
   missing: 'No roadmap reported yet. The lead will map the agreed goals at the next status check.',
   date: 'Latest lead report', stale: 'Older or uncertain data. Check current progress with the lead.',
   count: 'goals met', met: 'Met', partial: 'Partial', open: 'Open', gap: 'Still needed',
@@ -27,7 +29,7 @@ const en: typeof de = {
   unresolved: 'Recheck pending', unassigned: 'No MVP assigned yet', past: 'Previous blocker'
 }
 
-function checks(b: Build, recheck: boolean, t: typeof de) {
+function checks(r: Roadmap, b: Build, recheck: boolean, t: typeof de) {
   return (
     <Stack key={b.id} gap="xs">
       <Text weight="semibold">{t.build} · {b.id}</Text>
@@ -36,12 +38,12 @@ function checks(b: Build, recheck: boolean, t: typeof de) {
         const c = b[k]
         const label = k === 'review' && recheck ? t.recheck : t[k]
         return <Text key={k} size="sm" tone={c?.ok === false ? 'warning' : 'neutral'}>
-          {label + ' · ' + (c ? (c.ok ? t.pass : t.fail) + ' · ' + c.ref : t.pending)}
+          {label + ' · ' + (c ? (verified(r, b, k) ? t.verified : t.reported) + ' · ' + (c.ok ? t.pass : t.fail) + ' · ' + c.ref : t.pending)}
         </Text>
       })}
       {b.blocker && <Text tone="warning">{t.blocker} · {b.blocker}</Text>}
       {b.note && <Text>{t.note} · {b.note}</Text>}
-      <Text size="sm">{t.saved} · {b.saved ?? t.pending}</Text>
+      <Text size="sm">{t.saved} · {b.saved ? (verified(r, b, 'saved') ? t.verified : t.reported) + ' · ' + b.saved : t.pending}</Text>
     </Stack>
   )
 }
@@ -86,12 +88,12 @@ export function roadmapTab(lang: Sprache, r: Roadmap | null | undefined, stale: 
           <Text weight="semibold">MVP {m.n} · {m.title}</Text>
           <Text muted>{done.has(m.n) ? t.done : m === current ? t.current : t.planned}</Text>
           {blocker && !b?.review?.ok && <Text tone="warning">{t.past} · {blocker} · {t.unresolved}</Text>}
-          {b && checks(b, review, t)}
+          {b && checks(r, b, review, t)}
           {previous.length > 0 && <Collapsible title={t.details}>
-            {previous.map((x, i) => checks(x, previous.slice(0, i).some(y => y.review), t))}
+            {previous.map((x, i) => checks(r, x, previous.slice(0, i).some(y => y.review), t))}
           </Collapsible>}
-          {(b || m.gate) && <Text size="sm" tone={m.gate && !b?.accepted ? 'warning' : 'neutral'}>
-            {b?.accepted ? t.accepted + ' · ' + b.accepted : m.gate ? t.required : t.optional}
+          {(b || m.gate) && <Text size="sm" tone={m.gate && !verified(r, b, 'accepted') ? 'warning' : 'neutral'}>
+            {b?.accepted ? t.accepted + ' · ' + (verified(r, b, 'accepted') ? t.verified : t.reported) + ' · ' + b.accepted : m.gate ? t.required : t.optional}
           </Text>}
         </Box>
       })}

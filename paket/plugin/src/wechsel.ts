@@ -6,15 +6,15 @@ import { promisify } from 'node:util'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { desktop } from './chat'
 import { lokalerOrt, paketprobe } from './start'
-import type { Wechsel } from './protokoll'
+import type { Wechsel, Weckanlass } from './protokoll'
 
 export type Ort = { id: string; pfad: string }
 type Plan = Omit<Extract<Wechsel, { status: 'preview' }>, 'karte'> & { token: string }
 type Antwort = Plan | Exclude<Wechsel, { status: 'preview' }>
 const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 
-export async function helfer(ort: Ort, name: 'wechsel' | 'runde' | 'weiter', token?: string, lesen = false,
-  option?: '--modus' | '--ein' | '--aus' | '--meldung') {
+export async function helfer(ort: Ort, name: 'compact' | 'wechsel' | 'runde' | 'weiter' | 'prozess' | 'kontakt', token?: string, lesen = false,
+  option?: '--claude' | '--codex' | '--modus' | '--ein' | '--aus' | '--meldung' | `--wecker-${Weckanlass}`) {
   const app = await desktop().catch(() => null)
   if (!app) return { status: 'runtime' }
   const helper = fileURLToPath(new URL('../../werkzeug/' + name + '.py', import.meta.url))

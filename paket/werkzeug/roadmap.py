@@ -1,6 +1,11 @@
 """Lead reports. Only a complete chain for the same build can advance a goal."""
 from html import escape
 import re
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
 from last import pruefe
 
 CHECKS = ("test", "review", "validation")
@@ -20,11 +25,82 @@ def rows(items):
     return items
 
 
-def complete(m):
+def _file(path, limit, artifact=False):
+    # Fixed paths only. Never follow a report link, directory junction or named pipe.
+    before = path.lstat()
+    pruefe(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)
+           and before.st_nlink == 1 and 0 < before.st_size <= limit)
+    with path.open("rb") as f:
+        pruefe(os.path.samestat(before, os.fstat(f.fileno())))
+        if artifact:
+            dig = hashlib.sha256()
+            remaining = before.st_size
+            while remaining:
+                chunk = f.read(min(remaining, 1024 * 1024))
+                pruefe(chunk)
+                dig.update(chunk)
+                remaining -= len(chunk)
+            pruefe(not f.read(1))
+            result = dig.hexdigest()
+        else:
+            def unique(pairs):
+                data = dict(pairs)
+                pruefe(len(data) == len(pairs))
+                return data
+            result = json.loads(f.read(limit + 1).decode("utf-8"), object_pairs_hook=unique)
+        after = path.lstat()
+        pruefe(os.path.samestat(before, after) and before.st_mtime_ns == after.st_mtime_ns
+               and after.st_size == before.st_size and after.st_nlink == 1)
+        return result
+
+
+def proofs(plan, local):
+    """Derive evidence on every read. No file names from the report are opened."""
+    checked = {}
+    root = Path.cwd().resolve() / "koordination" / "belege"
+    for m in plan["mvps"]:
+        for b in m["builds"]:
+            version = b["id"]
+            valid = []
+            folder = root / hashlib.sha256(version.encode()).hexdigest()
+            try:
+                digest = _file(folder / "stand", 512 * 1024 * 1024, True)
+                actors, references = set(), set()
+                for key in (*CHECKS, "accepted"):
+                    if key not in b:
+                        break
+                    ref = b[key] if key == "accepted" else b[key]["ref"]
+                    expected = True if key == "accepted" else b[key]["ok"]
+                    receipt = _file(folder / (key + ".json"), 16384)
+                    fields(receipt, ("project", "run", "build", "sha256", "role", "actor", "ref", "ok", "result"))
+                    for value in (receipt["actor"], receipt["result"]):
+                        line(value)
+                    actor = receipt["actor"].strip().casefold()
+                    refkey = ref.strip().casefold()
+                    pruefe(receipt["project"] == local["kurzname"] and receipt["run"] == local["lauf"]
+                           and receipt["build"] == version and receipt["role"] == key
+                           and receipt["sha256"] == digest and receipt["ref"] == ref
+                           and receipt["ok"] is expected and actor not in actors and refkey not in references)
+                    actors.add(actor)
+                    references.add(refkey)
+                    valid.append(key)
+                    if key == "validation" and expected and b.get("saved"):
+                        valid.append("saved")
+                    if not expected:
+                        break
+            except (OSError, ValueError, TypeError, KeyError, RuntimeError, OverflowError):
+                pass
+            if valid:
+                checked[version] = valid
+    return checked
+
+
+def complete(m, checked):
     if not m["builds"]:
         return False
     b = m["builds"][-1]
-    return bool(b.get("saved") and (not m["gate"] or b.get("accepted")))
+    return bool(b.get("saved") and (not m["gate"] or b.get("accepted"))
+                and (checked is None or ("accepted" if m["gate"] else "saved") in checked.get(b["id"], ())))
 
 
 def check_build(b, retry):
@@ -69,7 +145,7 @@ def validate(plan):
             versions.add(b["id"])
             if i:
                 pruefe("saved" not in m["builds"][i - 1])
-        active = active or not complete(m)
+        active = active or not complete(m, None)
     for g in rows(plan["goals"]):
         fields(g, ["id", "title", "parts"], ["gap"])
         line(g["title"])
@@ -119,21 +195,21 @@ def update(old, report):
     return dict(report, revision=report["revision"] + 1)
 
 
-def coverage(plan):
-    done = {m["n"] for m in plan["mvps"] if complete(m)}
+def coverage(plan, checked):
+    done = {m["n"] for m in plan["mvps"] if complete(m, checked)}
     for g in plan["goals"]:
         count = sum(p["mvp"] in done for p in g["parts"])
         yield "open" if not count else "partial" if "gap" in g or count < len(g["parts"]) else "met"
 
 
-def html(plan, t):
+def html(plan, t, checked):
     if not plan or not plan["goals"]:
         return ""
-    states = list(coverage(plan))
+    states = list(coverage(plan, checked))
     labels = {"open": t("Offen", "Open"), "partial": t("Teilweise", "Partial"), "met": t("Erfüllt", "Met")}
     out = [f'<section><div class="titel"><h2>Roadmap</h2><strong>{states.count("met")} / {len(states)} '
            + t("Ziele erfüllt", "goals met") + '</strong></div><ul>']
-    done = {m["n"]: m["builds"][-1]["id"] for m in plan["mvps"] if complete(m)}
+    done = {m["n"]: m["builds"][-1]["id"] for m in plan["mvps"] if complete(m, checked)}
     for g, state in zip(plan["goals"], states):
         out.append('<li><div><strong>' + labels[state] + ' · ' + escape(g["title"]) + '</strong>')
         if not g["parts"]:
@@ -147,7 +223,7 @@ def html(plan, t):
     out.append('</ul><ol>')
     stages = iter([t("Aktuelles MVP", "Current MVP"), t("Nächstes MVP", "Next MVP")])
     for m in plan["mvps"]:
-        state = t("Abgeschlossen", "Complete") if complete(m) else next(stages, t("Geplant", "Planned"))
+        state = t("Abgeschlossen", "Complete") if complete(m, checked) else next(stages, t("Geplant", "Planned"))
         out.append(f'<li><div>MVP {m["n"]} · ' + escape(m["title"]) + ' · ' + state)
         reviewed = False
         for b in m["builds"]:
@@ -161,12 +237,19 @@ def html(plan, t):
                     status = t("Bestanden", "Passed") if value["ok"] else t("Nicht bestanden", "Failed")
                     status += ' · ' + escape(value["ref"])
                 out.append('<br>' + label + ' · ' + status)
+                if value:
+                    status_label = (t("lokal belegt", "local evidence checked") if key in checked.get(b["id"], ())
+                                    else t("nur gemeldet", "reported only"))
+                    out.append(" · " + status_label)
             reviewed = reviewed or "review" in b
             for key, label in (("fix", t("Korrektur", "Correction")), ("blocker", t("Sperrgrund", "Blocker")),
                                ("note", t("Hinweis", "Finding")), ("saved", t("Sicherung", "Saved version")),
                                ("accepted", t("Abnahme", "Acceptance"))):
                 if key in b:
                     out.append('<br>' + label + ' · ' + escape(b[key]))
+                    if key in ("saved", "accepted"):
+                        out.append(" · " + (t("lokal belegt", "local evidence checked") if key in checked.get(b["id"], ())
+                                            else t("nur gemeldet", "reported only")))
         if not m["builds"] or "accepted" not in m["builds"][-1]:
             if m["gate"]:
                 out.append('<br>' + t("Abnahme für Abschluss erforderlich", "Acceptance required to complete"))

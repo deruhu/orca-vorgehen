@@ -1,6 +1,20 @@
-# Orca Engineering Workflow · 0.16.0
+# Orca Engineering Workflow · 0.20.0
 
-[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.16.0)
+[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.20.0)
+
+[Compact Hooks](BETRIEB.md#compact-hooks) sichern den Stand vor der Kontextverdichtung. Unter **Process Health** für Claude Code und Codex getrennt einschalten.
+
+## Unabhängig weiterarbeiten
+
+Ändert sich die Leihfrist, kann der Filter für offene Ausleihen weitergebaut werden, wenn er die Frist nicht braucht. Die [Projektlage](LAGE.md#unabhängige-arbeit-und-belege) zeigt betroffene Teile und lokale Qualitätsbelege. In der aktiven Prüfrunde lassen sich [fünf Hinweise](BETRIEB.md#wecker-in-der-stündlichen-prüfrunde) einzeln einschalten.
+
+## Signal und GitLab
+
+Öffne **Kontakt** für Direktnachrichten und Kommentare an privaten Issues. Beide Wege sind optional und benötigen einen separat laufenden lokalen Helfer. [Einrichten und widerrufen](KONTAKT.md)
+
+## Process Health
+
+Öffne **Process Health**. Du siehst, welche Berichte fehlen oder veraltet sind und wer als Nächstes handelt. Mit freigegebenem Lagebild erhält die Leitung beim bestätigten Upgrade bei Bedarf einen einmaligen Auftrag. Über **Folgeaufträge einschalten** kann sie weitere Aufträge erhalten. Das kann KI-Kontingent verbrauchen. Du kannst sie hier jederzeit wieder ausschalten. Die Stundenrunde bleibt separat steuerbar. [So funktioniert die Kontrolle](BETRIEB.md#process-health)
 
 ## Architektur
 
@@ -113,7 +127,7 @@ Bau und Prüfung sowie die verfügbaren Kontingente erneut, bevor sie einen Auft
 
 Beim normalen Stand und bei der Vergabe ergänzt [der Lastausgleich](LAST.md) eine lokale
 Messreihe. Fehlen belastbare Werte, bleibt die Tragfähigkeit unbekannt.
-[Wecker, Stundenrunde und Wissensablage](BETRIEB.md) sind einzeln wählbar.
+[Früherer Entscheidungswecker, Stundenrunde und Wissensablage](BETRIEB.md) sind einzeln wählbar.
 Ohne Freigabe bleiben sie aus. Das gilt auch für das Plugin. Persönliche Angaben, Messwerte
 und die aktuelle Laufzuordnung gehören in den privaten Benutzerordner außerhalb des Projekts.
 

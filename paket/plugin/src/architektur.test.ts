@@ -39,6 +39,11 @@ test('Architecture · partial answers, changed dependency, duplicate goals and u
   assert.deepEqual(waits(), [[], ['Q2'], ['Q2'], ['Q2']])
   assert.deepEqual(state().parts.map(p => p.depth), [0, 1, 2, 3])
   lage.fachfragen!.offen[0].frage = 'Changed?'
+  assert.deepEqual(waits(), [[], ['Q2'], ['Q2'], ['Q2']])
+  assert.equal(state().work[0].status, 'independent')
+  lage.auftraege![0].recheck = true
+  assert.equal(state().work[0].status, 'unknown')
+  lage.fachfragen!.offen[0].id = 'Q9'
   assert.ok(state().work.every(w => w.status === 'unknown'))
   lage.fachfragen = null
   assert.ok(state().unclear)
@@ -103,7 +108,7 @@ test('Architecture · do not promise selective holds until decision mapping is c
   for (const reason of ['current', 'roadmap', 'question']) {
     const lage: Lage = structuredClone(library)
     if (reason === 'roadmap') lage.architektur!.model.roadmapRevision++
-    if (reason === 'question') lage.fachfragen!.offen[0].frage += '?'
+    if (reason === 'question') lage.fachfragen!.offen[0].id = 'Q9'
     const host = mockHost({ results, requests: { 'lage.lesen': { status: 'ok', fokus, lage } } })
     const v = await mount(panel, { host, locale: 'de' })
     try {
@@ -143,6 +148,8 @@ test('Architecture · self-check leaves a shared goal open until review, validat
   const m = lage.roadmap!.plan.mvps[0]
   Object.assign(m.builds[1], { review: { build: 'B', ok: true, ref: 'review' },
     validation: { build: 'B', ok: true, ref: 'validation' }, saved: 'saved' })
+  assert.deepEqual(shared().map(p => p.state), ['open', 'open'])
+  lage.roadmap!.proofs = { B: ['test', 'review', 'validation', 'saved'] }
   assert.deepEqual(shared().map(p => p.state), ['met', 'met'])
   assert.equal(state().covered.filter(g => g.state === 'met').length, 1)
   lage.architektur!.model.roadmapRevision++

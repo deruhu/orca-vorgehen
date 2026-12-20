@@ -1,4 +1,5 @@
 import { atom, read, set, Badge, Box, Button, Collapsible, Grid, Heading, Row, Select, Stack, Text } from 'orca'
+import { verified } from './roadmap'
 import type { ArchitectureState, Decision, Node } from './architektur'
 import type { Auftrag, Lage, Sprache } from './protokoll'
 import { de, en } from './texte'
@@ -18,6 +19,7 @@ const german = {
   count: 'zugeordnete Ziele erfüllt', met: 'Erfüllt', partial: 'Teilweise', open: 'Offen', gap: 'Noch offen',
   build: 'Fassung', test: 'Selbstprüfung', review: 'Unabhängige Prüfung', validation: 'Validierung der Leitung',
   blocker: 'Sperrgrund', note: 'Befund', fix: 'Korrektur', saved: 'Sicherung', accepted: 'Abnahme',
+  verified: 'Lokal belegt', reported: 'Nur gemeldet', source: 'Fachquelle erneut prüfen', changed: 'Frage geändert. Empfehlung neu prüfen.',
   pass: 'Bestanden', fail: 'Nicht bestanden', pending: 'Ausstehend', earlier: 'Frühere Fassung',
   gate: 'Abnahme erforderlich', check: 'Unbekannte Bezüge prüfen',
   plan: 'Geplant', details: 'Details', unknownWork: 'Abhängigkeit unklar'
@@ -37,6 +39,7 @@ const english: typeof german = {
   count: 'mapped goals met', met: 'Met', partial: 'Partial', open: 'Open', gap: 'Still needed',
   build: 'Build', test: 'Self-check', review: 'Independent review', validation: 'Lead validation',
   blocker: 'Blocker', note: 'Finding', fix: 'Correction', saved: 'Saved version', accepted: 'Acceptance',
+  verified: 'Local evidence checked', reported: 'Reported only', source: 'Recheck source', changed: 'Question changed. Recheck recommendation.',
   pass: 'Passed', fail: 'Failed', pending: 'Pending', earlier: 'Previous build',
   gate: 'Acceptance required', check: 'Check unknown references',
   plan: 'Planned', details: 'Details', unknownWork: 'Dependency unclear'
@@ -63,7 +66,9 @@ function assignment(a: Auftrag, lang: Sprache) {
     a.zustand === 'ready' && a.frei === false && t.nichtFrei, a.besetzung].filter(Boolean).join(' · ')
 }
 
-function decision(d: Decision, t: Labels) {
+function decision(d: Decision, t: Labels, s: ArchitectureState) {
+  const q = s.questions.find(q => q.decision === d)
+  if (q?.changed) return <Text tone="warning">{q.frage} · {t.changed}</Text>
   return <Stack gap="xs">
     {(['reason', 'recommendation', 'owner', 'next'] as const).map(k =>
       <Text key={k} size="sm">{t[k] + ' · ' + d[k]}</Text>)}
@@ -72,11 +77,11 @@ function decision(d: Decision, t: Labels) {
 
 export function workOverview(lang: Sprache, s: ArchitectureState, open: (id: string) => void) {
   const t = lang === 'de' ? german : english
-  if (!s.parts.length || !s.questions.length && !s.unclear) return null
+  if (!s.parts.length || !s.questions.length && !s.unclear && !s.work.some(w => w.task.recheck)) return null
   if (s.historical) return <Text tone="warning">{t.historical}</Text>
   const groups = new Map<string, string[]>()
   for (const { status, task, part } of s.work) {
-    const title = status === 'unknown' ? t.unknownWork : status === 'waiting'
+    const title = task.recheck ? t.source : status === 'unknown' ? t.unknownWork : status === 'waiting'
       ? t.waiting + ' ' + part!.waiting.map(d => d.id).join(', ')
       : task.zustand === 'dispatched' ? t.running
       : task.zustand === 'ready' && task.frei !== false && !task.besetzung ? t.ready : t.other
@@ -89,8 +94,8 @@ export function workOverview(lang: Sprache, s: ArchitectureState, open: (id: str
       if (!d) return <Text key={id} tone="warning">{id} · {t.unmapped}</Text>
       const indirect = s.parts.filter(p => p.waiting.includes(d) && !d.blocks.includes(p.node.id))
       return <Box key={id} border radius="md" padding="sm" gap="xs">
-        <Text weight="semibold">{id} · {d.question}</Text>
-        {decision(d, t)}
+        <Text weight="semibold">{id} · {s.questions.some(q => q.decision === d && q.changed) ? t.previous : d.question}</Text>
+        {decision(d, t, s)}
         <Text size="sm">{t.direct} → {d.blocks.join(', ')}</Text>
         {!!indirect.length && <Text size="sm">{t.indirect} → {indirect.map(p => p.node.id).join(', ')}</Text>}
         <Button size="sm" variant="outline" onPress={() => open(id)}>{t.affected + ' · ' + id}</Button>
@@ -117,7 +122,7 @@ function evidence(p: Part, lage: Lage, s: ArchitectureState, t: Labels) {
     </Stack> : <Text key={p.node.goals[i]} tone="warning">{p.node.goals[i]} · {t.unknown}</Text>)}
     {mvps.map(m => <Box key={String(m.n)} border padding="sm" radius="md" gap="xs">
       <Text weight="semibold">MVP {m.n} · {m.title}</Text>
-      {m.gate && !m.builds.at(-1)?.accepted && <Text tone="warning">{t.gate}</Text>}
+      {m.gate && !verified(lage.roadmap, m.builds.at(-1), 'accepted') && <Text tone="warning">{t.gate}</Text>}
       {!m.builds.length && <Text muted>{t.plan}</Text>}
       {[...m.builds].reverse().map((b, i) => {
         const record = <Stack gap="xs">
@@ -125,11 +130,11 @@ function evidence(p: Part, lage: Lage, s: ArchitectureState, t: Labels) {
           {(['test', 'review', 'validation'] as const).map(k => {
             const c = b[k]
             return <Text key={k} size="sm" tone={c?.ok === false ? 'warning' : 'neutral'}>
-              {t[k] + ' · ' + (c ? (c.ok ? t.pass : t.fail) + ' · ' + c.ref : t.pending)}
+              {t[k] + ' · ' + (c ? (verified(lage.roadmap, b, k) ? t.verified : t.reported) + ' · ' + (c.ok ? t.pass : t.fail) + ' · ' + c.ref : t.pending)}
             </Text>
           })}
           {(['blocker', 'note', 'fix', 'saved', 'accepted'] as const).map(k => b[k] &&
-            <Text key={k} size="sm" tone={k === 'blocker' ? 'warning' : 'neutral'}>{t[k]} · {b[k]}</Text>)}
+            <Text key={k} size="sm" tone={k === 'blocker' ? 'warning' : 'neutral'}>{t[k]} · {(k === 'saved' || k === 'accepted') && (verified(lage.roadmap, b, k) ? t.verified : t.reported) + ' · '}{b[k]}</Text>)}
         </Stack>
         return i ? <Collapsible key={b.id} title={t.earlier + ' · ' + b.id} description={b.blocker}>{record}</Collapsible>
           : <Stack key={b.id}>{record}</Stack>
@@ -178,19 +183,19 @@ export function architectureTab(lang: Sprache, lage: Lage, s: ArchitectureState,
   }
   function status(p: Part) {
     const b = p.build
-    const passed = b?.validation?.ok ? t.validation : b?.review?.ok ? t.review : b?.test?.ok ? t.test : ''
+    const passed = (['validation', 'review', 'test'] as const).find(k => b?.[k]?.ok)
     return <Row wrap gap="xs" align="center">
       <Badge tone={p.state === 'met' ? 'success' : p.state === 'partial' ? 'accent' : 'neutral'}>
         {t[p.state] + (p.state === 'unknown' ? '' : ' · ' + p.met + '/' + p.linked.length)}
       </Badge>
       {b && !s.historical && <Text size="sm" tone={b.blocker ? 'warning' : 'neutral'}>
         {b.id + ' · ' + (b.blocker ? t.blocker + ' · ' + b.blocker
-          : passed ? passed + ' · ' + t.pass : t.test + ' · ' + t.pending)}
+          : passed ? t[passed] + ' · ' + (verified(lage.roadmap, b, passed) ? t.verified : t.reported) : t.test + ' · ' + t.pending)}
       </Text>}
       {!!p.waiting.length && <Text tone="warning" size="sm">
         {s.historical ? t.previous : t.waiting} · {p.waiting.map(d => d.id).join(', ')}
       </Text>}
-      {!!s.questions.length && !s.historical && !s.unclear && !p.waiting.length &&
+      {p.node.tasks.some(id => s.tasks.get(id)?.recheck) ? <Text tone="warning">{t.source}</Text> : !!s.questions.length && !s.historical && !s.unclear && !p.waiting.length &&
         <Text size="sm">{t.independent}</Text>}
     </Row>
   }
@@ -232,17 +237,17 @@ export function architectureTab(lang: Sprache, lage: Lage, s: ArchitectureState,
       {assignments(part)}
       {!!part.decisions.length && <Heading level={3}>{t.decisions}</Heading>}
       {part.decisions.map(d => <Box key={d.id} border padding="sm" radius="md" gap="xs">
-        <Text weight="semibold">{d.id} · {d.question}</Text>
+        <Text weight="semibold">{d.id} · {s.questions.some(q => q.decision === d && q.changed) ? t.previous : d.question}</Text>
         <Text muted>{part.waiting.includes(d) && !s.historical ? t.waiting + ' · ' + d.id : t.previous}
           {' · ' + (d.blocks.includes(part.node.id) ? t.direct : t.indirect)}</Text>
-        {decision(d, t)}
+        {decision(d, t, s)}
       </Box>)}
       {evidence(part, lage, s, t)}
     </Stack> : <Stack gap="sm">
       {question && <Stack gap="xs">
         <Heading level={3}>{t.affected} · {question.id}</Heading>
-        <Text>{question.question}</Text>
-        {decision(question, t)}
+        {!s.questions.some(q => q.decision === question && q.changed) && <Text>{question.question}</Text>}
+        {decision(question, t, s)}
       </Stack>}
       <Text muted size="sm">{t.dependencies}</Text>
       {levels.map(depth => <Stack key={String(depth)} gap="xs">

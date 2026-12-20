@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import sys
 
@@ -34,10 +35,11 @@ def quelle(wurzel, relativ):
     with ziel.open("rb") as f:
         roh = f.read(1024 * 1024 + 1)
     last.pruefe(len(roh) <= 1024 * 1024 and roh.decode("utf-8-sig").strip())
-    return hashlib.sha256(roh).hexdigest()
+    # Ignore additional blank lines at EOF. Never fold indentation, tables or code.
+    return hashlib.sha256(roh.rstrip(b"\r\n")).hexdigest()
 
 
-def grundlage():
+def quellen():
     wurzel = Path.cwd().resolve()
     ort = wurzel / "koordination" / "projekt.json"
     last.pruefe(ort.resolve() == ort and ort.is_file() and ort.stat().st_size <= 1024 * 1024)
@@ -46,7 +48,26 @@ def grundlage():
     weitere = projekt["fachquellen"]
     last.pruefe(isinstance(weitere, list) and len(weitere) <= 32)
     haupttexte = [quelle(wurzel, projekt["quellen"][k]) for k in ("absicht", "umfang")]
-    return code(haupttexte + sorted(quelle(wurzel, name) for name in weitere))
+    zusatz = {name: quelle(wurzel, name) for name in weitere}
+    last.pruefe(len(zusatz) == len(weitere))
+    return haupttexte, zusatz, projekt.get("fachbereiche", {})
+
+
+def grundlage():
+    haupttexte, zusatz, mapping = quellen()
+    return code([haupttexte, zusatz, mapping] if mapping else haupttexte + sorted(zusatz.values()))
+
+
+def bereiche(nodes):
+    """Keep the approved per-source mapping private. Unmapped sources are common."""
+    common, extra, mapping = quellen()
+    ids = {n["id"] for n in nodes}
+    last.pruefe(isinstance(mapping, dict) and mapping.keys() <= extra.keys())
+    for name, targets in mapping.items():
+        last.pruefe(isinstance(targets, list) and targets and set(targets) <= ids)
+    shared = {k: v for k, v in extra.items() if k not in mapping}
+    return dict(common=code([common, shared, mapping]),
+                parts={code(k): [extra[k], v] for k, v in mapping.items()})
 
 
 def meldung(task):
@@ -110,18 +131,43 @@ def auswerten(antwort, lauf, basis):
     if t["status"] in ("failed", "blocked", "cancelled", "canceled"):
         return "klaeren", titel
     last.pruefe(t["status"] == "completed")
-    wer, betreff, _ = bericht(meldung(t))
-    if wer in fachrollen or betreff != "Abgleich passt":
+    wer, betreff, text = bericht(meldung(t))
+    # A positive subject cannot overrule an explicit negative result in the report.
+    # Ignore explicit all-clear findings, not the rest of the same sentence.
+    body = re.sub(r"\b(?:weder verengt noch erweitert|neither narrowed nor expanded)\b", "",
+                  " ".join(text.split()), flags=re.I)
+    body = re.sub(
+        r"\b(?:kein(?:e|en)? (?:offenen? )?(?:lücken?|widersprüche|widerspruch|abweichungen?|punkte?)|"
+        r"nichts (?:mehr )?(?:offen|fehlt)|no (?:remaining |open )?(?:gaps?|issues?|contradictions?|discrepancies)|"
+        r"nothing (?:remains )?(?:open|missing))\b", "", body, flags=re.I)
+    conflict = re.search(
+        r"\b(fehl[te]n?|fehlend\w*|widerspruch|widersprüche|widersprüchlich|unbelegt\w*|"
+        r"offen|offene[rns]? (?:punkte?|fragen?|abweichung\w*)|ungeklärt\w*|nicht (?:erfüllt|abgedeckt|belegt)|"
+        r"verengt\w*|erweitert\w*|unvollständig\w*|abweich\w*|weicht\b.{0,100}\bab|außer|bis auf|"
+        r"narrowed|expanded|discrepanc(?:y|ies)|except|apart from|deviat\w*|"
+        r"passt nicht|lücke[n]?|missing|gaps?|contradict\w*|unresolved|incomplete|"
+        r"not (?:met|covered|aligned|supported|satisfied)|does not match)\b", body, re.I)
+    if wer in fachrollen or betreff != "Abgleich passt" or conflict:
         return "klaeren", titel
     return "passt", titel
 
 
-def stand(lokal):
+def stand(lokal, teil=None):
     try:
         basis = grundlage()
         lauf = lokal["lauf"]
         daten = last.orca("orchestration", "task-list", "--run", lauf, "--full")
         ergebnis = auswerten(daten, lauf, basis)
+        if teil is not None:
+            import lage
+            ort, scope = last.zuordnung(ohne_absender=True)
+            last.pruefe(scope == lokal and scope["lagebild"] is True)
+            alt = lage.teilgrundlage(ort, lokal, teil)
+            # The new report covers the changed scope. Only reuse a confirmed
+            # old review for a task outside that scope, checked twice.
+            if ergebnis[0] in ("syseng", "offen", "klaeren") and alt != basis:
+                ergebnis = auswerten(daten, lauf, alt)
+            last.pruefe(lage.teilgrundlage(ort, lokal, teil) == alt)
         last.pruefe(grundlage() == basis)
         return ergebnis
     except FEHLER:
@@ -133,13 +179,16 @@ def main():
     gruppe = parser.add_mutually_exclusive_group()
     gruppe.add_argument("--kennung", action="store_true", help="Betreff für die SysEng-Sitzung")
     gruppe.add_argument("--bau", action="store_true", help="Code 0 nur bei passendem Abgleich")
+    parser.add_argument("--teil", help="Nur für diesen bestätigten freien Auftragsbezug")
     args = parser.parse_args()
+    if args.teil is not None and not args.bau:
+        parser.error("--teil erfordert --bau")
     try:
         if args.kennung:
             print("SysEng", grundlage())
             return 0
         _, lokal = last.zuordnung()
-        status, titel = stand(lokal)
+        status, titel = stand(lokal, args.teil)
         print(MELDUNG[status])
         if titel:
             print("Auftrag im Lauf ·", titel)

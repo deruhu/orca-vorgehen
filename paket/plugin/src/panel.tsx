@@ -1,9 +1,15 @@
+import { compactSection, type CompactState } from './compactbereich'
+import { compactResult, type CompactPreview, type Provider } from './compactdaten'
+import { contactTab } from './kontakttab'
+import { contactResult, type Channel, type ContactResult } from './kontaktdaten'
+import { processTab } from './prozesstab'
+import { processResult, type ProcessHealth, type ProcessResult } from './prozessdaten'
 import { architectureState } from './architektur'
 import { architectureTab, showParts, workOverview } from './architekturtab'
 import { roadmapTab } from './roadmaptab'
 import { stundendialog, stundentitel } from './stunden'
 import { versionsdialog, versionstext } from './versionsdialog'
-import type { Selbst, Runde, Wechsel, Weiter } from './protokoll'
+import type { Selbst, Runde, Wechsel, Weiter, Weckanlass } from './protokoll'
 import {
   Tabs, Tab, atom, read, set, on, env, host, plugin, Badge, Box, Button, Callout, Collapsible,
   EmptyState, Heading, IconButton, RelativeTime, Row, Select, Separator,
@@ -37,7 +43,7 @@ let folge = 0
 let frist: ReturnType<typeof setTimeout> | undefined
 const dauer = 15 * 60 * 1000
 
-type Schritt = { status: 'runde'; fokus: string; antwort: Runde } | { status: 'wechsel'; fokus: string; antwort: Wechsel } | { status: 'probe' | 'pruefen' | 'startet' | 'beispiel' } | Pruefung | Start |
+type Schritt = { status: 'runde'; fokus: string; antwort: Runde; code?: Weckanlass } | { status: 'wechsel'; fokus: string; antwort: Wechsel } | { status: 'probe' | 'pruefen' | 'startet' | 'beispiel' } | Pruefung | Start |
   { status: 'kopie'; text: string | null; ort: string }
 const schritt = atom<Schritt | null>(null)
 const agent = atom('-')
@@ -62,6 +68,119 @@ function zurueck() {
 const anfrage = atom<{ fokus: string; antwort: Weiter | { status: 'pending' } } | null>(null)
 
 const selbstwahl = atom<{ fokus: string; wert: Selbst | { status: 'pending' } } | null>(null)
+
+const kontrolle = atom<{ fokus: string; wert: ProcessResult | null } | null>(null)
+const hooks = atom<CompactState | null>(null)
+const kontakte = atom<{ fokus: string; wert: ContactResult | null; preview: Channel | null } | null>(null)
+
+async function kontaktstand(fokus: string, kanal?: Channel) {
+  const alt = read(kontakte)
+  const a = read(stand)
+  if (read(schritt) || read(tab) !== 'contact' || (a?.status !== 'ok' && a?.status !== 'unterlagen') ||
+      a.fokus !== fokus || alt?.wert === null) return
+  if (kanal && (alt?.fokus !== fokus || alt.wert?.status !== 'ok' || !alt.wert.channels.includes(kanal) ||
+      !kanal.token || alt.preview !== (kanal.enabled ? null : kanal))) return
+  const eintrag = { fokus, wert: null, preview: null }
+  const nr = folge
+  set(kontakte, eintrag)
+  try {
+    const wert = contactResult(kanal
+      ? await plugin.request('kontakt.setzen', { fokus, token: kanal.token, aktiv: !kanal.enabled }, { timeoutMs: 55000 })
+      : await plugin.request('kontakt.stand', { fokus }, { timeoutMs: 55000 }))
+    if ((await host.call('workspace.readContext'))?.workspaceId !== fokus) throw Error()
+    if (nr === folge && read(kontakte) === eintrag) set(kontakte, { ...eintrag, wert })
+  } catch {
+    if (nr === folge && read(kontakte) === eintrag) set(kontakte, { ...eintrag, wert: { status: 'unknown' } })
+  }
+}
+
+function reiter(fokus: string, ziel: string) {
+  if (ziel !== 'process') set(hooks, null)
+  set(wahl, '-')
+  set(tab, ziel)
+  if (read(kontakte)?.wert !== null) set(kontakte, null)
+  if (ziel === 'contact') return kontaktstand(fokus)
+}
+
+function kontaktknopf(fokus: string) {
+  return <Button variant="outline" onPress={() => reiter(fokus, 'contact')}>Signal &amp; GitLab</Button>
+}
+
+function kontaktReiter(fokus: string) {
+  const k = read(kontakte)
+  return <Tab value="contact" label={sprache() === 'de' ? 'Kontakt' : 'Contact'}>
+    {read(tab) === 'contact' && k?.fokus === fokus && contactTab(sprache(), k.wert, k.preview, {
+      check: () => kontaktstand(fokus),
+      version: () => version(fokus),
+      review: preview => {
+        if (read(kontakte) === k && read(tab) === 'contact') set(kontakte, { ...k, preview })
+      },
+      choose: kanal => kontaktstand(fokus, kanal)
+    }, zeitpunkt, dauer)}
+  </Tab>
+}
+
+async function pruefeProzess(fokus: string, wahl?: ProcessHealth) {
+  const alt = read(kontrolle)
+  const a = read(stand)
+  if (read(schritt) || (a?.status !== 'ok' && a?.status !== 'unterlagen') || a.fokus !== fokus ||
+      alt?.wert === null || (wahl && (alt?.fokus !== fokus || alt.wert !== wahl || read(tab) !== 'process'))) return
+  const eintrag = { fokus, wert: null }
+  const nr = folge
+  set(kontrolle, eintrag)
+  try {
+    const wert = processResult(wahl
+      ? await plugin.request('prozess.setzen', { fokus, token: wahl.token, aktiv: !wahl.enabled }, { timeoutMs: 55000 })
+      : await plugin.request('prozess.stand', { fokus }, { timeoutMs: 55000 }))
+    if (nr !== folge || read(kontrolle) !== eintrag) return
+    if ((await host.call('workspace.readContext'))?.workspaceId !== fokus) throw Error()
+    if (nr === folge && read(kontrolle) === eintrag) set(kontrolle, { fokus, wert })
+  } catch {
+    if (nr === folge && read(kontrolle) === eintrag) set(kontrolle, { fokus, wert: { status: 'unknown' } })
+  }
+}
+
+async function compactAnfrage(fokus: string, provider: Provider, plan?: CompactPreview) {
+  const a = read(stand)
+  const alt = read(hooks)
+  if (read(schritt) || read(tab) !== 'process' || (a?.status !== 'ok' && a?.status !== 'unterlagen') ||
+      a.fokus !== fokus || alt?.result === null || (plan && (alt?.fokus !== fokus ||
+      alt.result !== plan || plan.provider !== provider))) return
+  const nr = folge
+  const pending = { fokus, provider, applying: !!plan, result: null }
+  set(hooks, pending)
+  try {
+    const result = compactResult(plan
+      ? await plugin.request('compact.anwenden', { fokus, provider, mode: plan.mode, token: plan.token }, { timeoutMs: 55000 })
+      : await plugin.request('compact.plan', { fokus, provider }, { timeoutMs: 55000 }), provider, plan?.mode)
+    if ((await host.call('workspace.readContext'))?.workspaceId !== fokus) throw Error()
+    if (nr === folge && read(hooks) === pending) set(hooks, { ...pending, result })
+  } catch {
+    if (nr === folge && read(hooks) === pending) set(hooks, { ...pending, result: { status: 'unknown' } })
+  }
+}
+
+function prozessReiter(fokus: string, hasView: boolean) {
+  const stand = read(kontrolle)
+  const h = read(hooks)
+  return <Tab value="process" label="Process Health">
+    {read(tab) === 'process' && <Stack gap="md">
+      {processTab(sprache(), stand?.fokus === fokus ? stand.wert : null, {
+        check: () => pruefeProzess(fokus),
+        choose: wahl => pruefeProzess(fokus, wahl),
+        version: () => version(fokus),
+        review: () => stunde(fokus),
+        open: ziel => reiter(fokus, ziel),
+        hasView
+      }, zeitpunkt)}
+      {compactSection(sprache(), h?.fokus === fokus ? h : null, {
+        preview: provider => compactAnfrage(fokus, provider),
+        apply: plan => compactAnfrage(fokus, plan.provider, plan),
+        cancel: () => { if (read(hooks) === h) set(hooks, null) }
+      }, zeitpunkt)}
+    </Stack>}
+  </Tab>
+}
 
 async function selbststand(fokus: string, setzen?: { token: string; aktiv: boolean }) {
   const alt = read(selbstwahl)
@@ -113,7 +232,11 @@ async function weiterarbeiten(fokus: string, ref?: string, meldung?: string) {
       antwort = { status: beleg.status, ref }
     } else antwort = await plugin.request('weiter.stand', meldung ? { fokus, meldung } : { fokus }, { timeoutMs: 55000 })
     if ((await host.call('workspace.readContext'))?.workspaceId !== fokus) throw Error()
-    if (read(anfrage) === eintrag) set(anfrage, { fokus, antwort })
+    if (read(anfrage) === eintrag) {
+      set(anfrage, { fokus, antwort })
+      if (!ref && !meldung && (antwort.status === 'delivered' || antwort.status === 'queued'))
+        void pruefeProzess(fokus)
+    }
   } catch {
     if (read(anfrage) === eintrag) set(anfrage, { fokus, antwort: { status: 'unknown', ref } })
   }
@@ -160,18 +283,20 @@ function versionsknopf(fokus: string) {
   return <Button variant="outline" onPress={() => version(fokus)}>{versionstext(sprache()).title}</Button>
 }
 
-async function stunde(fokus: string, karte?: string) {
+async function stunde(fokus: string, karte?: string, code?: Weckanlass) {
   const nr = folge
   const alt = read(schritt)
-  if (karte ? alt?.status !== 'runde' || alt.antwort.status !== 'preview' || alt.antwort.karte !== karte : !!alt) return
+  if (karte ? alt?.status !== 'runde' || alt.fokus !== fokus || alt.antwort.status !== 'preview' ||
+      alt.antwort.karte !== karte || alt.code !== code : !!alt || code !== undefined) return
   set(schritt, { status: 'pruefen' })
   try {
-    const antwort = karte
-      ? await plugin.request('runde.anwenden', { fokus, karte }, { timeoutMs: 55000 })
-      : await plugin.request('runde.plan', { fokus }, { timeoutMs: 55000 })
+    const antwort = !karte
+      ? await plugin.request('runde.plan', { fokus }, { timeoutMs: 55000 })
+      : code ? await plugin.request('runde.wecker', { fokus, karte, code }, { timeoutMs: 55000 })
+        : await plugin.request('runde.anwenden', { fokus, karte }, { timeoutMs: 55000 })
     if (nr !== folge) return
     if ((await host.call('workspace.readContext'))?.workspaceId !== fokus) throw Error()
-    if (nr === folge) set(schritt, { status: 'runde', fokus, antwort })
+    if (nr === folge) set(schritt, { status: 'runde', fokus, antwort, code })
   } catch {
     if (nr === folge) set(schritt, { status: 'runde', fokus, antwort: { status: 'unknown' } })
   }
@@ -290,7 +415,18 @@ function vorpruefung(bild: Regelbild | null) {
 
 function dialog(s: Schritt) {
   const t = texte()
-  if (s.status === 'runde') return stundendialog(sprache(), s.antwort, () => laden(), k => stunde(s.fokus, k))
+  if (s.status === 'runde') return stundendialog(sprache(), s.antwort, () => laden(), k => stunde(s.fokus, k, s.code), () => {
+    if (read(schritt) !== s || s.antwort.status !== 'version') return
+    zurueck()
+    return version(s.fokus)
+  }, s.code, code => {
+    if (read(schritt) !== s) return
+    if (s.antwort.status === 'preview') set(schritt, { ...s, code })
+    else if (s.antwort.status === 'done') {
+      set(schritt, null)
+      return stunde(s.fokus)
+    }
+  })
   if (s.status === 'wechsel') return versionsdialog(sprache(), s.antwort, () => laden(), k => version(s.fokus, k))
   if (s.status === 'kopie') return (
     <Stack gap="md">
@@ -407,6 +543,9 @@ function leeren() {
   clearTimeout(frist)
   set(stand, null)
   set(selbstwahl, null)
+  set(kontrolle, null)
+  set(hooks, null)
+  set(kontakte, null)
   zurueck()
   set(abgelaufen, false)
   set(zukunft, false)
@@ -436,7 +575,12 @@ async function laden(erwartet?: string) {
       }
     }
     set(stand, antwort)
-    if (antwort.status === 'ok' || antwort.status === 'unterlagen') void selbststand(antwort.fokus)
+    if (antwort.status === 'ok' || antwort.status === 'unterlagen') {
+      if (antwort.status === 'unterlagen' && !['process', 'contact'].includes(read(tab))) set(tab, 'overview')
+      void selbststand(antwort.fokus)
+      void pruefeProzess(antwort.fokus)
+      if (read(tab) === 'contact') void kontaktstand(antwort.fokus)
+    }
   } catch {
     if (nummer === folge) set(stand, { status: 'fehler' })
   }
@@ -446,7 +590,7 @@ export function setup(ctx: PanelContext) {
   ctx.subscriptions.push(on('workspace.changed', ({ context }) => {
     const vorher = read(stand)
     if (read(anfrage)?.fokus !== context?.workspaceId) set(anfrage, null)
-    if (vorher?.status !== "ok" || context?.workspaceId !== vorher.fokus) {
+    if ((vorher?.status !== 'ok' && vorher?.status !== 'unterlagen') || context?.workspaceId !== vorher.fokus) {
       set(tab, 'overview')
       showParts()
     }
@@ -458,15 +602,30 @@ export function setup(ctx: PanelContext) {
     set(stand, { status: 'fokus' })
   }))
   void laden()
-  // Read only the local view. Never interrupt a form, a preview or a selected task.
+  // The existing snapshot refresh also detects a return from a hidden or suspended panel.
+  let sichtbar = read(ctx.visible)
+  let zuletzt = Date.now()
+  let wiederaufnahme = false
   const refresh = setInterval(async () => {
     const nr = folge
     const a = read(stand)
-    if (read(selbstwahl)?.wert.status === 'pending' || !a || read(schritt) || read(wahl) !== '-' || !['ok', 'unterlagen'].includes(a.status)) return
+    const jetzt = Date.now()
+    const sichtbarJetzt = read(ctx.visible)
+    if (sichtbarJetzt && (!sichtbar || jetzt - zuletzt > 60000)) wiederaufnahme = true
+    sichtbar = sichtbarJetzt
+    zuletzt = jetzt
+    if (read(hooks)?.result === null || read(kontakte)?.wert === null || read(kontrolle)?.wert === null || read(selbstwahl)?.wert.status === 'pending' || !a || read(schritt) || read(wahl) !== '-' || !['ok', 'unterlagen'].includes(a.status)) return
     try {
       const neu = await plugin.request('lage.lesen', undefined, { timeoutMs: 10000 })
-      if (nr === folge && !read(schritt) && read(wahl) === '-' && JSON.stringify(neu) !== JSON.stringify(a))
+      if (nr !== folge || read(schritt) || read(wahl) !== '-' || read(hooks)?.result === null || read(kontrolle)?.wert === null || read(kontakte)?.wert === null) return
+      if (JSON.stringify(neu) !== JSON.stringify(a)) {
+        wiederaufnahme = false
         await laden()
+      } else if (wiederaufnahme && sichtbar && (a.status === 'ok' || a.status === 'unterlagen')) {
+        wiederaufnahme = false
+        if (read(tab) === 'contact') void kontaktstand(a.fokus)
+        await pruefeProzess(a.fokus)
+      }
     } catch { /* The age indicator still expires independently. */ }
   }, 30000)
   return () => { folge++; clearTimeout(frist); clearInterval(refresh) }
@@ -660,14 +819,23 @@ export default function Panel() {
   if (a.status === 'unterlagen') return (
     <Stack gap="md">
       <Heading>{t.titel}</Heading>
-      <Box background="card" border radius="md" padding="md" gap="sm">
-        <Text weight="semibold">{t.unterlagen}</Text>
-        <Text>{t.unterlagenInfo}</Text>
-        {weiterwahl(a.fokus)}
-        <Button icon="refresh" onPress={() => laden()}>{t.laden}</Button>
-      </Box>
-      {stundenknopf(a.fokus)}
-      {versionsknopf(a.fokus)}
+      <Tabs label={t.titel} value={read(tab)} onChange={v => reiter(a.fokus, v)}>
+        <Tab value="overview" label={sprache() === 'de' ? 'Übersicht' : 'Overview'}>
+          {read(tab) === 'overview' && <Stack gap="md">
+            <Box background="card" border radius="md" padding="md" gap="sm">
+              <Text weight="semibold">{t.unterlagen}</Text>
+              <Text>{t.unterlagenInfo}</Text>
+              {weiterwahl(a.fokus)}
+              <Button icon="refresh" onPress={() => laden()}>{t.laden}</Button>
+            </Box>
+            {stundenknopf(a.fokus)}
+            {kontaktknopf(a.fokus)}
+            {versionsknopf(a.fokus)}
+          </Stack>}
+        </Tab>
+        {prozessReiter(a.fokus, false)}
+        {kontaktReiter(a.fokus)}
+      </Tabs>
     </Stack>
   )
   if (a.status !== 'ok') {
@@ -719,11 +887,11 @@ export default function Panel() {
           {d.erledigte !== null && <Badge>{d.erledigte.toLocaleString(format())} {t.erledigt}</Badge>}
         </Row>}
       </Stack>
-      {read(tab) !== 'architecture' && weiterwahl(a.fokus)}
-      {read(tab) !== 'architecture' && fachfragen(d, alt, !architecture.historical && !architecture.unclear)}
-      <Tabs label={t.titel} value={read(tab)} onChange={v => { set(tab, v); set(wahl, '-') }}>
+      <Tabs label={t.titel} value={read(tab)} onChange={v => reiter(a.fokus, v)}>
         <Tab value="overview" label={sprache() === 'de' ? 'Übersicht' : 'Overview'}>
           {read(tab) === 'overview' && <Stack gap="md">
+            {weiterwahl(a.fokus)}
+            {fachfragen(d, alt, !architecture.historical && !architecture.unclear)}
             {workOverview(sprache(), architecture, id => {
               showParts(id)
               set(wahl, '-')
@@ -731,6 +899,7 @@ export default function Panel() {
             })}
             {abgleich(d.abgleich, alt)}
             {stundenknopf(a.fokus)}
+            {kontaktknopf(a.fokus)}
             {versionsknopf(a.fokus)}
             {fragen === null ? <Text tone="warning">{t.entscheidungenFehlen}.</Text>
               : fragen.length ? <Callout tone="warning" icon="flag" title={t.entscheidungen + ' · ' + fragen.length.toLocaleString(format())}>
@@ -755,11 +924,17 @@ export default function Panel() {
           </Stack>}
         </Tab>
         <Tab value="roadmap" label="Roadmap">
-          {read(tab) === 'roadmap' && roadmapTab(sprache(), d.roadmap, alt, zeitpunkt)}
+          {read(tab) === 'roadmap' && <Stack gap="md">
+            {weiterwahl(a.fokus)}
+            {fachfragen(d, alt, !architecture.historical && !architecture.unclear)}
+            {roadmapTab(sprache(), d.roadmap, alt, zeitpunkt)}
+          </Stack>}
         </Tab>
         <Tab value="architecture" label={t.architektur}>
           {read(tab) === 'architecture' && architectureTab(sprache(), d, architecture, zeitpunkt)}
         </Tab>
+        {prozessReiter(a.fokus, true)}
+        {kontaktReiter(a.fokus)}
       </Tabs>
     </Stack>
   )

@@ -1,4 +1,4 @@
-export type Auftrag = { frei?: boolean; bezug?: string; auswahl?: boolean; titel: string; zustand: string; besetzung: string | null }
+export type Auftrag = { recheck?: boolean; frei?: boolean; bezug?: string; auswahl?: boolean; titel: string; zustand: string; besetzung: string | null }
 export type Budget = {
   name: string
   aktiv: number | null
@@ -87,7 +87,23 @@ declare module 'orca' {
   }
 }
 
+export const weckanlaesse = ['idle', 'mail', 'status', 'quota', 'updates'] as const
+export type Weckanlass = typeof weckanlaesse[number]
+export type Wecker = { selected: Weckanlass[]; alerts: Weckanlass[]; unknown: Weckanlass[]; time: number | null }
+
+export function weckerGueltig(value: unknown): value is Wecker {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 4) return false
+  const w = value as Wecker
+  const codes = (a: unknown) => Array.isArray(a) && a.length <= weckanlaesse.length &&
+    new Set(a).size === a.length && [...a].every(code => weckanlaesse.includes(code))
+  return codes(w.selected) && codes(w.alerts) && codes(w.unknown) &&
+    w.alerts.every(c => w.selected.includes(c) && !w.unknown.includes(c)) &&
+    w.unknown.every(c => w.selected.includes(c)) &&
+    (w.time === null || (Number.isSafeInteger(w.time) && w.time >= 0 && Number.isFinite(new Date(w.time).getTime())))
+}
+
 export type Stundenstand = {
+  watch?: Wecker
   mode: 'enable' | 'resume' | 'pause'
   project: string
   run: string
@@ -103,6 +119,7 @@ declare module 'orca' {
   interface PluginRequests {
     'runde.plan': { input: { fokus: string }; output: Runde }
     'runde.anwenden': { input: { fokus: string; karte: string }; output: Runde }
+    'runde.wecker': { input: { fokus: string; karte: string; code: Weckanlass }; output: Runde }
   }
 }
 

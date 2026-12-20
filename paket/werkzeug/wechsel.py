@@ -267,7 +267,18 @@ def main():
     if args.cli:
         check(Path(args.cli).is_absolute() and Path(args.cli).is_file())
         last._desktop_cli = args.cli
-    return change(args.fokus, args.freigabe)
+    before = read(Path.cwd() / "koordination/projekt.json")[1]
+    result = change(args.fokus, args.freigabe)
+    if result["status"] == "preview" and result["mode"] == "upgrade":
+        result["process"] = ("With an authorized snapshot, request one evidence check from the current lead "
+                             "if needed. This may use AI quota. No ongoing follow-ups are enabled."
+                             if before.get("sprache") == "en" else
+                             "Bei freigegebenem Lagebild und Lücken einmaliger Auftrag an die Leitung. "
+                             "KI-Verbrauch möglich. Keine dauerhafte Aktivierung.")
+    if result["status"] == "done" and result["target"] == last.VERSION and before["paket"] != last.VERSION:
+        import prozess
+        prozess.after("switch", args.fokus)
+    return result
 
 
 if __name__ == "__main__":

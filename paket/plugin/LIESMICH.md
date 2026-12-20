@@ -1,6 +1,10 @@
-# Orca Engineering Workflow · Projektlage · 0.16.0
+# Orca Engineering Workflow · Projektlage · 0.20.0
 
 Das Plugin folgt den [Grundsätzen für Softwareentwicklung](../GRUNDSAETZE.md). Mit dem [einmalig bereitgestellten Einstieg](../EINSTIEG.md) genügt später auch ohne Seitenleiste „Arbeite nach unserem üblichen Vorgehen für die Softwareentwicklung.“
+
+## Process Health
+
+Öffne **Process Health**. Du siehst, welche Berichte fehlen oder veraltet sind und wer als Nächstes handelt. Mit freigegebenem Lagebild erhält die Leitung beim bestätigten Upgrade bei Bedarf einen einmaligen Auftrag. Über **Folgeaufträge einschalten** kann sie weitere Aufträge erhalten. Das kann KI-Kontingent verbrauchen. Du kannst sie hier jederzeit wieder ausschalten. Die Stundenrunde bleibt separat steuerbar. [So funktioniert die Kontrolle](../BETRIEB.md#process-health)
 
 ## Architektur
 
@@ -16,7 +20,7 @@ Wähle im laufenden Projekt **Stündliche Prüfrunde** und prüfe Projekt und La
 
 Siehe auch die [Installation aus dem Katalog](../LIESMICH.md#mit-dem-plugin-beginnen). Die Seitenleiste heißt **Project Overview**. Bei deutscher Orca-Sprache zeigt sie **Projektlage** mit deutschen Bedienelementen. Für die lokale Installation gilt der folgende Weg.
 
-In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.16.0` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
+In Orca Desktop ab 1.4.312 unter **Settings → Plugins → Install plugin → Local folder** den Pfad zum entpackten Ordner `orca-vorgehen-0.20.0` einfügen. Die Datei `orca-plugin.json` liegt direkt darin. Bei einer älteren Installation den Austausch und die zusätzlichen Rechte zuerst prüfen. Das Plugin enthält die Anleitung und die Werkzeuge. Für die automatisierte Einrichtung und das Lagebild werden Python ab 3.8 und die lokale Orca-CLI gebraucht.
 
 ## Laufendes Projekt
 

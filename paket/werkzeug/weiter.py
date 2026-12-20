@@ -18,7 +18,7 @@ from runde import now, save
 def binding(focus):
     project, info = w.read(Path.cwd() / "koordination/projekt.json")
     version = info["paket"]
-    check(version in (last.VERSION, "0.15.0", "0.14.0", "0.13.0"), "version")
+    check(version in (last.VERSION, "0.17.0", "0.16.0", "0.15.0", "0.14.0", "0.13.0"), "version")
     directory, local = last._bindung(version, True)
     private, config = w.read(directory / "ort.json")
     check(config == local and not einstieg.vorhanden(directory / "wechsel-offen.json"))
@@ -51,13 +51,13 @@ def message(lang, ref):
         return ("Weiterarbeiten", "vorgehen stand · " + ref + ". Als zuständige Leitung im selben Lauf "
                 "prüfe die Bindung und den Stand nach Abschnitt 7 und 8 des zugeordneten Skills. "
                 "Melde dem Nutzer im bestehenden Gespräch laufende Aufträge, offene Entscheidungen, "
-                "Stand der Prüfrunde und nächste Schritte mit Zuständigkeiten. Aktualisiere Roadmap und "
-                "Qualitätsstand anhand der Belege nur in der freigegebenen Ansicht. Fehlendes offenlassen. "
+                "Stand der Prüfrunde und nächste Schritte mit Zuständigkeiten. Prüfe ab 0.17.0 den Prozessstand. Aktualisiere Fragen, Roadmap, ab 0.16.0 Architektur und "
+                "Qualitätsstand anhand der Belege nur in der freigegebenen Ansicht. Lies Ergebnisse zurück. Fehlendes offenlassen. "
                 "Kein Start, Wechsel oder neue Freigabe. Dieselbe Kennung nur einmal bearbeiten, auch bei manueller Übergabe.")
     return ("Continue", "vorgehen stand · " + ref + ". As current lead in the same run verify the binding "
             "and check status under sections 7 and 8 of the bound skill. Report active tasks, open decisions, "
-            "hourly review and next steps with owners to the user in the existing conversation. Update the roadmap "
-            "and quality status from evidence only in the approved snapshot. Identify gaps. No launches, switches "
+            "hourly review and next steps with owners to the user in the existing conversation. From 0.17.0 check Process Health. Update questions, roadmap, architecture (from 0.16.0) "
+            "and quality status from evidence only in the approved snapshot. Read back results. Identify gaps. No launches, switches "
             "or new approvals. Handle this reference only once, including manual handover.")
 
 
@@ -65,7 +65,7 @@ def preference(focus, bound, change=None, token=None):
     """Call under the project lock when updating or authorizing mail."""
     receipt_path, scope, run, _ = bound
     info = w.read(Path.cwd() / "koordination/projekt.json")[1]
-    check(info["paket"] in (last.VERSION, "0.15.0"), "version")
+    check(info["paket"] in (last.VERSION, "0.17.0", "0.16.0", "0.15.0"), "version")
     path = receipt_path.with_name("selbst.json")
     last.dateipruefung(path)
     # The choice survives a confirmed handover and version changes. An outstanding

@@ -5,7 +5,7 @@ import { progress, readRoadmap, type Roadmap } from './roadmap'
 
 function fixture(): Roadmap {
   const test = { build: 'A', ok: true, ref: 'A-self' }
-  return { reported: Date.now(), plan: {
+  return { proofs: { A: ['test', 'review', 'validation', 'saved'] }, reported: Date.now(), plan: {
     revision: 1, now: 'Recheck filter', next: 'Lead tests next',
     goals: [
       { id: 'Z1', title: 'Books', parts: [{ mvp: 1, result: 'List' }] },
@@ -58,12 +58,18 @@ test('Compute goal coverage and the next MVP from sealed, checked builds', () =>
   assert.equal(p.current.n, 1)
   assert.equal(p.next.n, 2)
   a.builds[0].accepted = 'Owner decision 1'
+  assert.equal(progress(readRoadmap(r)!).met, 0)
+  r.proofs!.A.push('accepted')
   r.plan.goals[2].parts.unshift({ mvp: 1, result: 'Open loans' })
   r.plan.goals.push({ id: 'Z4', title: 'Print', parts: [] })
   b.builds = draft
   assert.deepEqual(progress(readRoadmap(r)!).goals.map(g => g.state), ['met', 'met', 'partial', 'open'])
   Object.assign(b.builds[1], { review: { build: 'C', ok: true, ref: 'C-review' }, validation: { build: 'C', ok: true, ref: 'C-validation' }, saved: 'archive C' })
+  assert.equal(progress(readRoadmap(r)!).met, 2)
+  r.proofs!.C = ['test', 'review', 'validation', 'saved']
   assert.equal(progress(readRoadmap(r)!).met, 3)
+  delete r.proofs
+  assert.equal(progress(readRoadmap(r)!).met, 0)
 })
 
 test('Reject mixed evidence, omit extra information', () => {

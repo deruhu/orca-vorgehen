@@ -82,7 +82,7 @@ export const de = {
   kopierenStand: 'Zum Kopieren in die bestehende Sitzung',
   unterlagen: 'Projektunterlagen gefunden',
   unterlagenInfo: 'Noch kein lokales Lagebild. Die Leitung kann es bei vorhandener Freigabe erstellen.',
-  standBitte: 'vorgehen stand · Prüfe im selben Lauf Aufgaben, Entscheidungen, Prüfrunde und nächste Schritte. Aktualisiere Roadmap und Prüfstand nur als zuständige Leitung im freigegebenen Lagebild. Kein Start oder Wechsel. Dieselbe Anfrage nur einmal bearbeiten.',
+  standBitte: 'vorgehen stand · Prüfe im selben Lauf Aufgaben, Entscheidungen, Prüfrunde und nächste Schritte. Prüfe den Prozessstand. Aktualisiere Roadmap, Architektur und Prüfstand nur als zuständige Leitung im freigegebenen Lagebild. Kein Start oder Wechsel. Dieselbe Anfrage nur einmal bearbeiten.',
   beleg: 'Zustellung prüfen',
   alternativ: 'Eigene Absicht oder neue Sitzung',
   selbst: {
@@ -289,7 +289,7 @@ export const en: typeof de = {
   kopierenStand: 'Copy into the existing session',
   unterlagen: 'Project files found',
   unterlagenInfo: 'No local snapshot yet. Your lead can create one if approved.',
-  standBitte: 'vorgehen stand · Check assignments, decisions, hourly review and next steps in this run. Only the current lead may update the roadmap and quality status in the approved snapshot. No launches or switches. Process this request only once.',
+  standBitte: 'vorgehen stand · Check assignments, decisions, hourly review and next steps in this run. Check Process Health. Only the current lead may update the roadmap, architecture and quality status in the approved snapshot. No launches or switches. Process this request only once.',
   beleg: 'Check delivery',
   alternativ: 'Your intent or a new session',
   selbst: {

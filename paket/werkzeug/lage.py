@@ -158,6 +158,7 @@ def bericht_lesen(ort, lokal):
                     and 0 < d["reported"] < 8640000000000000)
         roadmap.validate(d["plan"])
         last.pruefe(d["plan"]["revision"] > 0)
+        d["proofs"] = roadmap.proofs(d["plan"], lokal)
     return d
 
 
@@ -434,7 +435,7 @@ def anzeige(d):
         r = d["roadmap"]
         stamp = datetime.datetime.fromtimestamp(r["reported"] / 1000, datetime.timezone.utc)
         kontext["hinweis"] += '<p>Roadmap · ' + stamp.isoformat(timespec="minutes") + '</p>'
-        kontext["hinweis"] += roadmap.html(r["plan"], t)
+        kontext["hinweis"] += roadmap.html(r["plan"], t, r.get("proofs", {}))
     kontext.update(
         lang=t("de", "en"),
         uebersicht=t("Projektübersicht", "Project Overview"),
@@ -457,7 +458,7 @@ def anzeige(d):
 
 
 @contextmanager
-def wechselsperre(directory, *, warten=False):
+def wechselsperre(directory, *, warten=False, frist=5):
     """Snapshot and switch writers share an OS lock released even on process death."""
     last.dateipruefung(directory / "ort.json")
     if os.name == "nt":
@@ -470,7 +471,7 @@ def wechselsperre(directory, *, warten=False):
         # The directory stays stable when ort.json is replaced atomically.
         fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
-        ende = time.monotonic() + 5
+        ende = time.monotonic() + frist
         while True:
             try:
                 if os.name == "nt":
@@ -529,7 +530,71 @@ def ersetzen(dateien):
             rueckweg.pop_all()
 
 
-def schreiben(ordner, daten, meldung_fuer=None, feld="fachfragen"):
+class SourceError(ValueError):
+    pass
+
+
+def source_revision():
+    try:
+        return abgleich.grundlage()
+    except abgleich.FEHLER as error:
+        raise SourceError() from error
+
+
+def auswirkung(ordner, lokal, model, mark=None):
+    if not model:
+        return set()
+    nodes = model["model"]["nodes"]
+    all_nodes = {n["id"] for n in nodes}
+    try:
+        import prozess
+        if mark is None:
+            mark = privat_lesen(ordner, lokal, "architektur-basis.json")
+        if not mark or mark["digest"] != prozess.digest(model):
+            return all_nodes
+        previous = mark.get("scope")
+        current = abgleich.bereiche(nodes)
+        if previous is None:
+            return set() if mark["basis"] == source_revision() and not current["parts"] else all_nodes
+        if previous["common"] != current["common"] or previous["parts"].keys() != current["parts"].keys():
+            return all_nodes
+        changed = {n for k, (value, targets) in current["parts"].items()
+                   if previous["parts"][k][0] != value for n in targets}
+        return architektur.downstream(nodes, changed.union(mark.get("pending", [])))
+    except FEHLER:
+        return all_nodes
+
+
+def architekturstand(ordner, lokal, old, new, revision, aligned):
+    """A fresh diagram cannot certify new requirements or release changed tasks."""
+    import prozess
+    nodes = new["model"]["nodes"]
+    stamp = dict(basis=revision, digest=prozess.digest(new), scope=abgleich.bereiche(nodes))
+    if old and not aligned:
+        held = auswirkung(ordner, lokal, old)
+        if held:
+            past = privat_lesen(ordner, lokal, "architektur-basis.json")
+            last.pruefe(past and past["digest"] == prozess.digest(old))
+            before = {n["id"]: n for n in old["model"]["nodes"]}
+            held.update(n["id"] for n in nodes if before.get(n["id"]) != n)
+            stamp.update(basis=past["basis"], scope=past.get("scope"), pending=sorted(held))
+    return stamp
+
+
+def teilgrundlage(ordner, lokal, teil):
+    model = modellstand(ordner, lokal)
+    last.pruefe(model and any(teil in n["tasks"] for n in model["model"]["nodes"]))
+    jobs, _, _ = auftragsliste(lokal["lauf"])
+    plan = planstand(ordner, lokal)
+    fragen = fachfragen(ordner, lokal)
+    now = int(time.time() * 1000)
+    last.pruefe(architektur.impact(model, fragen, plan, now)[0])
+    architektur.restrict(jobs, model, fragen, plan, now, auswirkung(ordner, lokal, model))
+    last.pruefe(any(a["frei"] and a["bezug"] == teil for a in jobs or []))
+    return privat_lesen(ordner, lokal, "architektur-basis.json")["basis"]
+
+
+def schreiben(ordner, daten, meldung_fuer=None, feld="fachfragen", revision=None, stamp=None):
     ziel = ordner.parent / "ansichten"
     last.pruefe(ziel.resolve() == ziel and Path.cwd().resolve() not in ziel.parents
                 and ziel != Path.cwd().resolve() and ziel != ordner)
@@ -541,10 +606,19 @@ def schreiben(ordner, daten, meldung_fuer=None, feld="fachfragen"):
     last.pruefe(len(text) <= ANSICHT)
     dateien = {}
     if meldung_fuer is not None:
-        privat = dict(bindung(meldung_fuer), **daten[feld])
+        report = {k: v for k, v in daten[feld].items() if k != "proofs"}
+        privat = dict(bindung(meldung_fuer), **report)
         inhalt = json.dumps(privat, ensure_ascii=False).encode("utf-8")
         last.pruefe(len(inhalt) <= EINGABE)
         dateien[ordner / (feld + ".json")] = inhalt
+        if feld in ("roadmap", "architektur"):
+            # Bind the report to the exact sources. Older packages can ignore the sidecar.
+            import prozess
+            if revision != source_revision():
+                raise SourceError()
+            if feld == "roadmap":
+                stamp = dict(basis=revision, digest=prozess.digest(report))
+            dateien[ordner / (feld + "-basis.json")] = json.dumps(dict(bindung(meldung_fuer), **stamp)).encode()
     dateien[seite] = anzeige(daten).encode("utf-8")
     dateien[js] = text
     ziel.mkdir(mode=0o700, exist_ok=True)
@@ -553,7 +627,9 @@ def schreiben(ordner, daten, meldung_fuer=None, feld="fachfragen"):
 
 
 def aktualisieren(args, ordner, lokal, meldung):
-    with wechselsperre(ordner, warten=True) as eigene_sperre:
+    with wechselsperre(ordner, warten=True, frist=30) as eigene_sperre:
+        report = getattr(args, "architektur", False) or getattr(args, "roadmap", False)
+        revision = source_revision() if report else None
         d = sammeln(args, ordner, lokal)
         bestand = d["fachfragen"]
         alt = d["roadmap"]
@@ -565,7 +641,14 @@ def aktualisieren(args, ordner, lokal, meldung):
         elif getattr(args, "roadmap", False):
             feld = "roadmap"
             plan = roadmap.update(alt["plan"] if alt else None, meldung)
-            d["roadmap"] = dict(plan=plan, reported=d["zeit"])
+            checked = roadmap.proofs(plan, lokal)
+            previous = {b["id"] for m in (alt or {"plan":{"mvps":[]}})["plan"]["mvps"] for b in m["builds"]}
+            ready = True
+            for m in plan["mvps"]:
+                # Preserve earlier reports on upgrade. New increments require actual evidence.
+                last.pruefe(ready or all(b["id"] in previous for b in m["builds"]))
+                ready = ready and roadmap.complete(m, checked)
+            d["roadmap"] = dict(plan=plan, reported=d["zeit"], proofs=checked)
         elif meldung is not None:
             d["fachfragen"] = fortschreiben(bestand, meldung)
         last.pruefe(last.zuordnung(ohne_absender=meldung is None, mit_sprache=True) == (ordner, lokal))
@@ -574,12 +657,16 @@ def aktualisieren(args, ordner, lokal, meldung):
         last.pruefe(modellstand(ordner, lokal) == grundlage)
         jobs = d["auftraege"]
         chosen = any(a["auswahl"] for a in jobs or [])
-        architektur.restrict(jobs, d["architektur"], d["fachfragen"], d["roadmap"], d["zeit"])
+        stamp = None
+        if feld == "architektur":
+            stamp = architekturstand(ordner, lokal, grundlage, d[feld], revision, d["abgleich"] == "passt")
+        changes = auswirkung(ordner, lokal, d["architektur"], stamp)
+        architektur.restrict(jobs, d["architektur"], d["fachfragen"], d["roadmap"], d["zeit"], changes)
         if chosen and not any(a["auswahl"] for a in jobs):
             d["empfehlung"] = "Entscheidung und Abhängigkeiten vor der Zuteilung prüfen."
             d["empfehlung_en"] = "Check decisions and dependencies before assigning."
         eigene_sperre()
-        return schreiben(ordner, d, lokal if meldung is not None else None, feld)
+        return schreiben(ordner, d, lokal if meldung is not None else None, feld, revision, stamp)
 
 
 def main():
@@ -610,8 +697,10 @@ def main():
             last.pruefe(not any((args.architektur, args.architektur_lesen, args.sysml, args.roadmap, args.roadmap_lesen, args.fragen, args.aufgabe, args.geeignet, args.weiter, args.bau, args.pflicht)))
             with wechselsperre(ordner, warten=True) as pruefen:
                 jobs, _, frei = auftragsliste(lokal["lauf"])
-                architektur.restrict(jobs, modellstand(ordner, lokal), fachfragen(ordner, lokal),
-                                     planstand(ordner, lokal), int(time.time() * 1000))
+                model = modellstand(ordner, lokal)
+                architektur.restrict(jobs, model, fachfragen(ordner, lokal),
+                                     planstand(ordner, lokal), int(time.time() * 1000),
+                                     auswirkung(ordner, lokal, model))
                 last.pruefe(any(a["bezug"] == args.aufloesen and a["frei"] for a in jobs or []))
                 kennung = frei[args.aufloesen]
                 pruefen()
@@ -627,11 +716,21 @@ def main():
         meldung = objekt(sys.stdin.buffer) if args.fragen or args.roadmap or args.architektur else None
         seite = aktualisieren(args, ordner, lokal, meldung)
         print("Lagebild aktualisiert:", seite)
+        # A plain refresh may come from an older scheduled snapshot job. Only
+        # report events may request work here. Panel and review check separately.
+        if meldung is not None and (ordner / "prozess.json").exists():
+            import prozess
+            result = prozess.after("change")
+            print("Process Health", result.get("issues", result["status"]))
         return 0
     except architektur.ViewError as error:
         if error.args:
             print(str(error))
         print("SysML-Sicht unvollständig oder abweichend. Teile, Kennungen und Abhängigkeiten prüfen.")
+        return 2
+    except SourceError:
+        print("Bericht unverändert. Absicht, Umfang oder Fachquellen unlesbar oder geändert. "
+              "Quellen prüfen und Bericht erneut abgleichen.")
         return 2
     except RoadmapError:
         print("Kein bestätigter neuer Stand. Private roadmap.json und Laufbindung prüfen.")

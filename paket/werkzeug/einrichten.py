@@ -637,6 +637,11 @@ def einrichten(d, freigabe=None):
         print("Geplanter Inhalt", kodiert(dateien))
         print("Private Zuordnung, Interview und Belege in", ordner, kodiert(basis))
         print("Ein neuer Lauf. Kein Agentenstart. Keine Aktivierung von Diensten.")
+        if basis["lagebild"]:
+            print("Process Health · one check by the current lead in the new run. This may use AI quota. "
+                  "No ongoing follow-ups are enabled." if d.get("sprache") == "en" else
+                  "Process Health · einmaliger Abgleich durch die aktuelle Leitung im neuen Lauf, "
+                  "möglicher KI-Verbrauch. Keine dauerhafte Aktivierung.")
         if sperre:
             print(halt)
         else:
@@ -676,6 +681,16 @@ def einrichten(d, freigabe=None):
     last.pruefe(last.zuordnung() == (ordner, lokal))
     print("Lauf und Unterlagen bestätigt. Erster Bauauftrag lokal vorbereitet.")
     print("Als Nächstes Rollen, SysEng und unabhängigen Abgleich klären. Kein Auftrag gestartet.")
+    if lokal["lagebild"]:
+        import prozess
+        result = prozess.after("setup")
+        if d.get("sprache", "de") == "en":
+            print("Lead assignment · reconcile questions, roadmap and architecture now under section 8. "
+                  "Read back the reports and check Process Health.")
+        else:
+            print("Auftrag an die Leitung · Fragen, Roadmap und Architektur jetzt nach Abschnitt 8 "
+                  "abgleichen, zurücklesen und Prozessstand prüfen.")
+        print("Process Health", result.get("issues", result["status"]))
 
 
 def main():
