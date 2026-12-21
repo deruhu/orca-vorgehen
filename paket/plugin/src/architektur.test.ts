@@ -1,6 +1,6 @@
 import { assert, mockHost, mount, test } from 'orca/testing'
 import * as panel from './panel'
-import { architectureState, readArchitecture } from './architektur'
+import { architectureState, componentMap, readArchitecture } from './architektur'
 import { beispiel, fokus, library, results } from './panel.check.ts'
 import type { Lage } from './protokoll'
 
@@ -63,19 +63,22 @@ for (const locale of ['de', 'en']) {
     const v = await mount(panel, { host, locale })
     try {
       const tree = () => JSON.stringify(v.tree())
-      for (const word of ['Librarian', '14 days', 'Set period', de ? 'Unabhängig und bereit' : 'Independent and ready',
+      for (const word of [de ? 'Unabhängig und bereit' : 'Independent and ready',
         de ? 'Läuft unabhängig' : 'Running independently']) assert.ok(tree().includes(word), word)
+      assert.ok(!tree().includes('Librarian'))
+      await v.press({ testId: 'question-Q1' })
+      for (const word of ['Librarian', '14 days', 'Set period']) assert.ok(tree().includes(word), word)
       await v.press({ text: (de ? 'Betroffene Teile' : 'Affected parts') + ' · Q1' })
       assert.ok(tree().includes('Display due date'))
       await v.press({ text: 'Date' })
-      await v.press({ text: 'Term → Date' })
+      await v.press({ text: 'Date → Term' })
       assert.ok(tree().includes('Use loan period'))
       await v.select({ label: 'Details' }, 'Filter')
       for (const [button, word] of [[de ? 'Logik' : 'Logic', 'Exclude returns'],
         [de ? 'Technik' : 'Technology', 'Local query'], [de ? 'Funktion' : 'Function', 'Show open loans']]) {
         await v.press({ text: button })
         assert.equal(v.valueOf({ label: 'Details' }), 'Filter')
-        for (const expected of [word, 'Actual return date', 'Only outstanding books', 'B-test', 'Filter → Check',
+        for (const expected of [word, 'Actual return date', 'Only outstanding books', 'B-test', 'Check → Filter',
           de ? 'Unabhängige Prüfung' : 'Independent review', de ? 'Ausstehend' : 'Pending']) {
           assert.ok(tree().includes(expected), expected)
         }
@@ -133,7 +136,7 @@ test('Architecture · all 60 parts remain accessible in a dense graph', async ()
   try {
     await v.select({ label: 'Project Overview' }, 'architecture')
     await v.select({ label: 'Details' }, 'N59')
-    assert.ok(JSON.stringify(v.tree()).includes('N0 → N59'))
+    assert.ok(JSON.stringify(v.tree()).includes('N59 → N0'))
     assert.deepEqual(v.errors, [])
     assert.deepEqual(v.warnings, [])
   } finally { await v.unmount() }
@@ -155,3 +158,58 @@ test('Architecture · self-check leaves a shared goal open until review, validat
   lage.architektur!.model.roadmapRevision++
   assert.deepEqual(shared().map(p => p.state), ['unknown', 'unknown'])
 })
+
+const components = [
+  { id: 'Loans', name: 'Loan service', members: ['Filter', 'Check', 'Date'] },
+  { id: 'Catalog', name: 'Book catalog', members: ['Term'] }
+]
+test('Boundaries aggregate actual dependencies, not internal edges or duplicate goals', () => {
+  const s = architectureState(library, false)
+  const { blocks } = componentMap(components, s)
+  assert.deepEqual(blocks.map(b => [...b.needs]), [['Catalog'], []])
+  assert.equal(blocks[0].goals.size, 1)
+  assert.equal(blocks[0].parts.length, 3)
+  for (const change of [{ id: 'Date' }, { name: '' }, { members: [] }, { members: ['Missing'] },
+    { members: ['Term'] }, { id: 'Catalog' }, { members: ['Check', 'Check'] }]) {
+    const model = { ...library.architektur.model, components: [{ ...components[0], ...change }, components[1]] }
+    let rejected = false
+    try { readArchitecture({ model, reported: 123 }) } catch { rejected = true }
+    assert.ok(rejected, JSON.stringify(change))
+  }
+})
+
+for (const locale of ['de', 'en']) {
+  test('Component overview → service → filter → technology → parent → overview · ' + locale, async () => {
+    const de = locale === 'de'
+    const lage: Lage = structuredClone(library)
+    lage.architektur!.model.components = components
+    readArchitecture(lage.architektur)
+    const host = mockHost({ results, requests: { 'lage.lesen': { status: 'ok', fokus, lage } } })
+    const v = await mount(panel, { host, locale })
+    try {
+      await v.select({ label: de ? 'Projektlage' : 'Project Overview' }, 'architecture')
+      assert.ok(v.find({ type: 'Text', text: 'Loan service' }))
+      assert.ok(v.find({ type: 'Text', text: '→' }))
+      assert.ok(v.find({ type: 'ListItem' }))
+      await v.press({ testId: 'edge-Loans-Catalog' })
+      assert.equal(v.valueOf({ label: 'Details' }), 'Catalog')
+      await v.press({ text: de ? '← Alle Teile' : '← All parts' })
+      await v.press({ testId: 'open-Loans' })
+      assert.ok(v.find({ type: 'Text', text: 'Exclude returns' }))
+      await v.press({ text: 'Filter' })
+      await v.press({ text: de ? 'Technik' : 'Technology' })
+      assert.equal(v.valueOf({ label: 'Details' }), 'Filter')
+      assert.ok(JSON.stringify(v.tree()).includes('Actual return date'))
+      await v.press({ text: 'Loan service' })
+      await v.press({ text: de ? '← Alle Teile' : '← All parts' })
+      assert.equal(v.valueOf({ label: 'Details' }), '-')
+      await v.press({ testId: 'open-Loans' })
+      for (const tab of ['overview', 'architecture'])
+        await v.select({ label: de ? 'Projektlage' : 'Project Overview' }, tab)
+      assert.equal(v.valueOf({ label: 'Details' }), '-')
+      assert.ok(v.find({ type: 'Text', text: 'Loan service' }))
+      assert.deepEqual(v.errors, [])
+      assert.deepEqual(v.warnings, [])
+    } finally { await v.unmount() }
+  })
+}

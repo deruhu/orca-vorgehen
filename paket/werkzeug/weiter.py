@@ -52,12 +52,12 @@ def message(lang, ref):
                 "prüfe die Bindung und den Stand nach Abschnitt 7 und 8 des zugeordneten Skills. "
                 "Melde dem Nutzer im bestehenden Gespräch laufende Aufträge, offene Entscheidungen, "
                 "Stand der Prüfrunde und nächste Schritte mit Zuständigkeiten. Prüfe ab 0.17.0 den Prozessstand. Aktualisiere Fragen, Roadmap, ab 0.16.0 Architektur und "
-                "Qualitätsstand anhand der Belege nur in der freigegebenen Ansicht. Lies Ergebnisse zurück. Fehlendes offenlassen. "
+                "Qualitätsstand anhand der Belege nur in der freigegebenen Ansicht. Ab 0.21.0 die Komponenten und ihre Zuordnung prüfen. Lies Ergebnisse zurück. Fehlendes offenlassen. "
                 "Kein Start, Wechsel oder neue Freigabe. Dieselbe Kennung nur einmal bearbeiten, auch bei manueller Übergabe.")
     return ("Continue", "vorgehen stand · " + ref + ". As current lead in the same run verify the binding "
             "and check status under sections 7 and 8 of the bound skill. Report active tasks, open decisions, "
             "hourly review and next steps with owners to the user in the existing conversation. From 0.17.0 check Process Health. Update questions, roadmap, architecture (from 0.16.0) "
-            "and quality status from evidence only in the approved snapshot. Read back results. Identify gaps. No launches, switches "
+            "and quality status from evidence only in the approved snapshot. From 0.21.0 check component boundaries and mappings. Read back results. Identify gaps. No launches, switches "
             "or new approvals. Handle this reference only once, including manual handover.")
 
 
@@ -158,10 +158,60 @@ def wait_for(path, ref, phases, seconds):
     raise w.Stop("unknown")
 
 
-def prepare(focus, notification=None):
+def answer_path(path, ref):
+    check(re.fullmatch(r"[a-f0-9]{24}", ref))
+    return path.with_name("antwort-" + ref + ".json")
+
+
+def verify_answer(path, focus, data, scope):
+    check(isinstance(data, dict) and data.keys() == {"id", "frage", "text", "bezug"})
+    text = data["text"]
+    check(isinstance(text, str) and text.replace("\ufeff", "").strip() and len(text) <= 10000
+          and not re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\udfff\u202a-\u202e\u2066-\u2069]", text))
+    directory = path.parent
+    local = w.read(directory / "ort.json")[1]
+    check(local["lagebild"] is True)
+    check(w.read(Path.cwd() / "koordination/projekt.json")[1]["paket"] == last.VERSION, "version")
+    snapshot = directory.parent / "ansichten" / (focus + ".json")
+    last.dateipruefung(snapshot)
+    d = w.read(snapshot)[1]
+    check(d["arbeitsbereich"] == focus and d["projekt"] == local["kurzname"]
+          and 0 <= now() - d["zeit"] <= 900000
+          and data["bezug"] == d.get("antwortbezug") == lage.antwortbezug(local, d), "changed")
+    questions = lage.fachfragen(directory, local)
+    check(questions and d["fachfragen"] == questions
+          and dict(id=data["id"], frage=data["frage"]) in questions["offen"], "changed")
+    check(d.get("architektur") == lage.modellstand(directory, local)
+          and d.get("roadmap") == lage.planstand(directory, local), "changed")
+    return SHA(w.encode([scope, data["id"], data["frage"], text]))[:24]
+
+
+def answer_message(lang, ref, data):
+    if lang == "de":
+        title = "Antwort auf Fachfrage"
+        note = ("Als aktuelle Leitung den Wortlaut und die noch offene Frage prüfen. Antwort nur für "
+                "diese Frage einmal auswerten. Keine automatische Freigabe. Klärung und Folgen im "
+                "Gespräch bestätigen, nur geklärte Frage abschließen und Lagebild aktualisieren.")
+    else:
+        title = "Project decision reply"
+        note = ("As current lead verify the exact question is still open. Process this answer once for "
+                "that question only. No automatic approval. Confirm the outcome and impact in chat, "
+                "close only the resolved question and refresh the snapshot.")
+    return title + " " + data["id"], (ref + " · " + note + "\n" +
+        json.dumps({"question": data["frage"], "answer": data["text"]}, ensure_ascii=False)).encode()
+
+
+def prepare(focus, notification=None, answer=None):
     path, scope, run, lang = binding(focus)
     last.dateipruefung(path)
     with lage.wechselsperre(path.parent) as locked:
+        if answer is not None:
+            check(notification is None)
+            ref = verify_answer(path, focus, answer, scope)
+            path = answer_path(path, ref)
+            last.dateipruefung(path)
+            if path.exists():
+                return receipt(w.read(path)[1], run)
         raw, prior = w.read(path) if path.exists() else (None, {})
         choice = notice(focus, (path, scope, run, lang), notification)
         if prior and prior.get("notification") == notification:
@@ -175,61 +225,80 @@ def prepare(focus, notification=None):
                 # A sleeping lead may still have the original request after restart.
                 if recent or evidence["status"] == "queued":
                     return evidence
-        ref = secrets.token_hex(12)
+        if answer is None:
+            ref = secrets.token_hex(12)
         args = [sys.executable, "-I", "-B", "-X", "utf8", str(Path(__file__).resolve()),
-                "--cli", last._desktop_cli, "--fokus", focus, "--relay", ref]
+                "--cli", last._desktop_cli, "--fokus", focus, "--relay", ref] + (["--antwort"] if answer is not None else [])
         command = "exec " + shlex.join(args)
         check(not re.search(r"[\x00-\x1f\x7f]", command))
         locked()
-        save(path, raw, dict(time=now(), scope=scope, ref=ref, status="waiting", notification=notification))
+        state = dict(time=now(), scope=scope, ref=ref, status="waiting", notification=notification)
+        if answer is not None:
+            state["answer"] = answer
+        save(path, raw, state)
+    title = (answer_message(lang, ref, answer) if answer is not None else instruction(lang, ref, choice))[0]
     # The plugin has no sender identity. Its own temporary terminal cannot
     # submit anything until the worker has checked the foreground again.
     last.orca("terminal", "create", "--worktree", "path:" + str(Path.cwd()),
-              "--title", instruction(lang, ref, choice)[0], "--command", command)
+              "--title", title, "--command", command)
     try:
-        _, state = wait_for(path, ref, ("waiting",), 14)
+        _, state = wait_for(path, ref, ("waiting",), 25 if answer is not None else 14)
     except w.Stop:
         return dict(status="failed", ref=ref)
     check(state["status"] == "ready" and state["scope"] == scope)
     return dict(status="ready", ref=ref)
 
 
-def authorize(focus, ref):
+def authorize(focus, ref, answer=False):
     path, scope, run, lang = binding(focus)
+    if answer:
+        path = answer_path(path, ref)
     with lage.wechselsperre(path.parent) as locked:
         raw, state = w.read(path)
         check(state["scope"] == scope and state["ref"] == ref and state["status"] == "ready")
-        check(0 <= now() - state["time"] < 30000, "failed")
-        notice(focus, (path, scope, run, lang), state.get("notification"))
+        check(0 <= now() - state["time"] < (55000 if answer else 30000), "failed")
+        if answer:
+            check(verify_answer(path, focus, state["answer"], scope) == ref, "changed")
+        else:
+            notice(focus, (path, scope, run, lang), state.get("notification"))
         locked()
         save(path, raw, dict(state, status="approved"))
     try:
-        _, result = wait_for(path, ref, ("approved", "sending"), 15)
+        _, result = wait_for(path, ref, ("approved", "sending"), 30 if answer else 15)
         return receipt(result, run)
     except Exception:
         return dict(status="unknown", ref=ref)
 
 
-def relay(focus, ref):
+def relay(focus, ref, answer=False):
     check(os.environ.get("ORCA_TERMINAL_HANDLE"))
     path, scope, run, lang = binding(focus)
+    if answer:
+        path = answer_path(path, ref)
     with lage.wechselsperre(path.parent, warten=True) as locked:
         raw, state = w.read(path)
         check(state["scope"] == scope and state["ref"] == ref and state["status"] == "waiting")
         locked()
         save(path, raw, dict(state, status="ready"))
-    wait_for(path, ref, ("ready",), 30)
+    wait_for(path, ref, ("ready",), 50 if answer else 30)
     with lage.wechselsperre(path.parent, warten=True) as locked:
         raw, state = w.read(path)
         check(state["scope"] == scope and state["ref"] == ref and state["status"] == "approved")
-        check(binding(focus) == (path, scope, run, lang))
-        check(0 <= now() - state["time"] < 35000)
+        check(binding(focus) == (path.with_name("weiter.json") if answer else path, scope, run, lang))
+        check(0 <= now() - state["time"] < (80000 if answer else 35000))
         locked()
-        choice = notice(focus, (path, scope, run, lang), state.get("notification"))
+        if answer:
+            data = state.pop("answer")
+            check(verify_answer(path, focus, data, scope) == ref, "changed")
+            title, body = answer_message(lang, ref, data)
+        else:
+            choice = notice(focus, (path, scope, run, lang), state.get("notification"))
+            title, body = instruction(lang, ref, choice)
         raw = save(path, raw, dict(state, status="sending"))
-        title, body = instruction(lang, ref, choice)
-        response = last.orca("orchestration", "send", "--run", run, "--to", "run:" + run,
-                             "--type", "handoff", "--subject", title, "--body", body)
+        args = ("orchestration", "send", "--run", run, "--to", "run:" + run,
+                "--type", "handoff", "--subject", title)
+        response = (last.orca(*args, "--body-file", "-", eingabe=body) if answer
+                    else last.orca(*args, "--body", body))
         ident = response.get("messageId")
         status = "queued" if isinstance(ident, str) and ident else "unknown"
         save(path, raw, dict(state, status=status, id=ident if status == "queued" else None))
@@ -245,10 +314,13 @@ def main():
     group.add_argument("--ein")
     group.add_argument("--aus")
     group.add_argument("--meldung")
+    parser.add_argument("--antwort", action="store_true")
     parser.add_argument("--cli")
     parser.add_argument("--fokus")
     args = parser.parse_args()
     setting = args.ein is not None or args.aus is not None
+    if args.antwort:
+        check(not (args.modus or setting or args.meldung or args.beleg))
     if args.cli is not None:
         check(Path(args.cli).is_absolute() and Path(args.cli).is_file())
         last._desktop_cli = args.cli
@@ -269,9 +341,13 @@ def main():
     if args.relay is not None or args.freigabe is not None:
         check(re.fullmatch("[a-f0-9]{24}", args.relay or args.freigabe or ""))
     if args.relay:
-        relay(args.fokus, args.relay)
+        relay(args.fokus, args.relay, args.antwort)
         return
-    print(json.dumps(authorize(args.fokus, args.freigabe) if args.freigabe else prepare(args.fokus, args.meldung)))
+    if args.freigabe:
+        result = authorize(args.fokus, args.freigabe, args.antwort)
+    else:
+        result = prepare(args.fokus, args.meldung, lage.objekt(sys.stdin.buffer) if args.antwort else None)
+    print(json.dumps(result))
 
 
 if __name__ == "__main__":

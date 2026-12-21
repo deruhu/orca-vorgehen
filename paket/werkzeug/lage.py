@@ -135,6 +135,13 @@ def privat_lesen(ort, lokal, name):
     return daten
 
 
+def antwortbezug(lokal, d):
+    # Expose only an opaque reference to the owner, run and exact displayed state.
+    basis = [bindung(lokal), lokal["generation"], d["zeit"], d["fachfragen"],
+             d.get("architektur"), d.get("roadmap"), d.get("auftraege")]
+    return hashlib.sha256(json.dumps(basis, sort_keys=True).encode()).hexdigest()
+
+
 def fachfragen(ort, lokal):
     d = privat_lesen(ort, lokal, "fachfragen.json")
     return None if d is None else fragensatz(d)
@@ -167,6 +174,13 @@ def modellstand(ort, lokal):
     if d is not None:
         last.pruefe(d.keys() == {"model", "reported"} and type(d["reported"]) is int
                     and 0 < d["reported"] < 8640000000000000)
+        # Keep the original file readable on rollback. Reattach the hierarchy
+        # only to the exact same report, never by a matching revision alone.
+        import prozess
+        mark = privat_lesen(ort, lokal, "architektur-basis.json")
+        if mark and "components" in mark and mark.get("flat") == prozess.digest(d):
+            d["model"]["components"] = mark["components"]
+            last.pruefe(mark["digest"] == prozess.digest(d))
         architektur.validate(d["model"])
         last.pruefe(d["model"]["revision"] > 0)
     return d
@@ -607,6 +621,11 @@ def schreiben(ordner, daten, meldung_fuer=None, feld="fachfragen", revision=None
     dateien = {}
     if meldung_fuer is not None:
         report = {k: v for k, v in daten[feld].items() if k != "proofs"}
+        if feld == "architektur" and "components" in report["model"]:
+            import prozess
+            report["model"] = dict(report["model"])
+            components = report["model"].pop("components")
+            stamp = dict(stamp, components=components, flat=prozess.digest(report))
         privat = dict(bindung(meldung_fuer), **report)
         inhalt = json.dumps(privat, ensure_ascii=False).encode("utf-8")
         last.pruefe(len(inhalt) <= EINGABE)
@@ -665,6 +684,8 @@ def aktualisieren(args, ordner, lokal, meldung):
         if chosen and not any(a["auswahl"] for a in jobs):
             d["empfehlung"] = "Entscheidung und Abhängigkeiten vor der Zuteilung prüfen."
             d["empfehlung_en"] = "Check decisions and dependencies before assigning."
+        if d["fachfragen"] and d["fachfragen"]["offen"]:
+            d["antwortbezug"] = antwortbezug(lokal, d)
         eigene_sperre()
         return schreiben(ordner, d, lokal if meldung is not None else None, feld, revision, stamp)
 

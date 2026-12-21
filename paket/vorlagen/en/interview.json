@@ -14,7 +14,7 @@
   "aufbau": "A local counter and a list of redeemed tickets shared across all entrances.",
   "auftrag": {
     "ausgang": "First local draft of the ticket list",
-    "arbeitsplatz": "Separate test workspace based on the confirmed baseline",
+    "arbeitsplatz": "Existing workspace at the confirmed baseline",
     "nachbarfunktion": "Invalid tickets are still rejected and the count stays the same.",
     "sicherung": "Local Git commit on the approved implementation branch",
     "bericht": "tests/ergebnis-einlass.md"

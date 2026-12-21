@@ -1,4 +1,5 @@
-import { atom, read, set, Badge, Box, Button, Collapsible, Grid, Heading, Row, Select, Stack, Text } from 'orca'
+import { atom, read, set, Badge, Box, Button, Collapsible, Heading, List, ListItem, Row, Select, Stack, Text } from 'orca'
+import { componentMap } from './architektur'
 import { verified } from './roadmap'
 import type { ArchitectureState, Decision, Node } from './architektur'
 import type { Auftrag, Lage, Sprache } from './protokoll'
@@ -14,7 +15,9 @@ const german = {
   affected: 'Betroffene Teile', waiting: 'Wartet auf', independent: 'Von offenen Fragen unabhängig',
   ready: 'Unabhängig und bereit', running: 'Läuft unabhängig', other: 'Weitere unabhängige Aufträge',
   direct: 'Direkt', indirect: 'Indirekt', decisions: 'Entscheidungen', previous: 'Frühere Zuordnung',
-  dependencies: 'Voraussetzung → abhängiger Teil', needs: 'Benötigt', affects: 'Änderung betrifft',
+  parts: 'Teile', goalsMet: 'Ziele erfüllt', components: 'Komponenten', inside: 'Teilkomponenten', uses: 'Nutzt', users: 'Genutzt von',
+  flat: 'Einzelteile · Die Leitung hat noch keine Gruppen gemeldet.', more: 'Weiter', back: 'Zurück',
+  dependencies: 'Pfeil zur benötigten Komponente', needs: 'Benötigt', affects: 'Änderung betrifft',
   requirement: 'Anforderung', interface: 'Schnittstelle', tasks: 'Aufträge', goals: 'Ziele und Belege',
   count: 'zugeordnete Ziele erfüllt', met: 'Erfüllt', partial: 'Teilweise', open: 'Offen', gap: 'Noch offen',
   build: 'Fassung', test: 'Selbstprüfung', review: 'Unabhängige Prüfung', validation: 'Validierung der Leitung',
@@ -34,7 +37,9 @@ const english: typeof german = {
   affected: 'Affected parts', waiting: 'Waiting for', independent: 'Independent of open questions',
   ready: 'Independent and ready', running: 'Running independently', other: 'Other independent assignments',
   direct: 'Direct', indirect: 'Indirect', decisions: 'Decisions', previous: 'Previous mapping',
-  dependencies: 'Prerequisite → dependent part', needs: 'Requires', affects: 'A change affects',
+  parts: 'Parts', goalsMet: 'Goals met', components: 'Components', inside: 'Subcomponents', uses: 'Uses', users: 'Used by',
+  flat: 'Individual parts · No grouping reported by the lead yet.', more: 'Next', back: 'Back',
+  dependencies: 'Arrow points to the required component', needs: 'Requires', affects: 'A change affects',
   requirement: 'Requirement', interface: 'Interface', tasks: 'Assignments', goals: 'Goals and evidence',
   count: 'mapped goals met', met: 'Met', partial: 'Partial', open: 'Open', gap: 'Still needed',
   build: 'Build', test: 'Self-check', review: 'Independent review', validation: 'Lead validation',
@@ -47,12 +52,15 @@ const english: typeof german = {
 type Labels = typeof german
 type Part = ArchitectureState['parts'][number]
 const views = ['function', 'logic', 'technology'] as const
-const view = atom<typeof views[number]>('function')
+const view = atom<typeof views[number]>('logic')
 const selected = atom('')
+const page = atom(0)
 const filter = atom('')
 
 export function showParts(question = '') {
   set(selected, '')
+  set(page, 0)
+  set(view, 'logic')
   set(filter, question)
 }
 
@@ -75,7 +83,7 @@ function decision(d: Decision, t: Labels, s: ArchitectureState) {
   </Stack>
 }
 
-export function workOverview(lang: Sprache, s: ArchitectureState, open: (id: string) => void) {
+export function workOverview(lang: Sprache, s: ArchitectureState) {
   const t = lang === 'de' ? german : english
   if (!s.parts.length || !s.questions.length && !s.unclear && !s.work.some(w => w.task.recheck)) return null
   if (s.historical) return <Text tone="warning">{t.historical}</Text>
@@ -90,17 +98,6 @@ export function workOverview(lang: Sprache, s: ArchitectureState, open: (id: str
   }
   return <Stack gap="sm">
     {s.unclear && <Text tone="warning">{t.unclear}</Text>}
-    {s.questions.map(({ id, decision: d }) => {
-      if (!d) return <Text key={id} tone="warning">{id} · {t.unmapped}</Text>
-      const indirect = s.parts.filter(p => p.waiting.includes(d) && !d.blocks.includes(p.node.id))
-      return <Box key={id} border radius="md" padding="sm" gap="xs">
-        <Text weight="semibold">{id} · {s.questions.some(q => q.decision === d && q.changed) ? t.previous : d.question}</Text>
-        {decision(d, t, s)}
-        <Text size="sm">{t.direct} → {d.blocks.join(', ')}</Text>
-        {!!indirect.length && <Text size="sm">{t.indirect} → {indirect.map(p => p.node.id).join(', ')}</Text>}
-        <Button size="sm" variant="outline" onPress={() => open(id)}>{t.affected + ' · ' + id}</Button>
-      </Box>
-    })}
     {[...groups].map(([title, rows]) => <Stack key={title} gap="xs">
       <Text weight="semibold">{title} · {rows.length}</Text>
       {rows.map((row, i) => <Text key={String(i)} size="sm">{row}</Text>)}
@@ -154,32 +151,79 @@ export function architectureTab(lang: Sprache, lage: Lage, s: ArchitectureState,
   const visible = s.parts.filter(p => !question || p.waiting.includes(question))
   const missing = [...s.mapped].filter(k => !s.covered.some(g => g.id === k))
   const count = s.covered.filter(g => g.state === 'met').length
-  const levels = [...new Set(visible.map(p => p.depth))]
+  const { blocks, owner } = componentMap(model.components ?? [], s)
+  const group = blocks.find(c => c.id === (part ? owner.get(part.node.id) : selection))
+  const overview = () => { set(selected, ''); set(filter, '') }
+  const title = (c: typeof blocks[number]) => owner.has(c.members[0]) ? c.name : c.parts[0].node[mode]
+  const short = (text: string) => [...text].length > 32 ? [...text].slice(0, 30).join('') + '…' : text
+  const byId = new Map(blocks.map(c => [c.id, c]))
+  const items = question ? blocks.filter(c => c.waiting.has(question.id)) : blocks
+  const size = 6
+  const start = Math.min(read(page), Math.floor(Math.max(0, items.length - 1) / size) * size)
+  function ports(targets: typeof blocks, limit = 60) {
+    return <Row gap="xs" wrap align="center">
+      {targets.slice(0, limit).map(c => <Button key={c.id} size="sm" variant="outline"
+        tooltip={title(c)} onPress={() => set(selected, c.id)}>{short(title(c))}</Button>)}
+      {targets.length > limit && <Text muted size="sm">+{targets.length - limit}</Text>}
+    </Row>
+  }
+  function leaf(p: Part) {
+    return <Box key={p.node.id} background="card" border radius="md" padding="sm" gap="xs">
+      <Row align="center" gap="sm">
+        <Box grow shrink minWidth={0}><Text weight="semibold">{p.node[mode]}</Text></Box>
+        <Button size="sm" tone="accent" variant="outline" tooltip={p.node[mode]}
+          onPress={() => set(selected, p.node.id)}>{p.node.id}</Button>
+      </Row>
+      {!s.historical && p.state !== 'unknown' && <Text size="sm">{t[p.state]} · {p.met}/{p.linked.length}</Text>}
+      {!s.historical && !!p.waiting.length && <Text size="sm" tone="warning">{t.waiting} · {p.waiting.map(d => d.id).join(', ')}</Text>}
+      {!!p.node.needs.length && <Text muted size="sm">{t.uses} · {p.node.needs.map(id =>
+        model.nodes.find(n => n.id === id)![mode]).join(', ')}</Text>}
+      {question && assignments(p)}
+    </Box>
+  }
+  function block(c: typeof blocks[number]) {
+    const targets = [...c.needs].map(k => byId.get(k)!)
+    return <Box key={c.id} direction="row" align="center" gap="none">
+      <Box width="48%" shrink minWidth={0} border="accent" background="card" radius="md">
+        <List><ListItem key={'open-' + c.id} onPress={() => set(selected, c.id)}>
+          <Stack gap="xs">
+            <Box direction="row" align="center" gap="xs">
+              <Box grow shrink minWidth={0}><Text weight="semibold">{title(c)}</Text></Box>
+              <Text tone="accent">›</Text>
+            </Box>
+            <Text muted size="sm">{c.id}{owner.has(c.members[0]) && ' · ' + t.parts + ' ' + c.parts.length}</Text>
+            {c.credit && <Text size="sm" tone={c.met === c.goals.size ? 'success' : 'neutral'}>
+              {t.goalsMet} · {c.met}/{c.goals.size}</Text>}
+            {!s.historical && !!c.waiting.size && <Text tone="warning" size="sm">{t.waiting} · {[...c.waiting].join(', ')}</Text>}
+          </Stack>
+        </ListItem></List>
+      </Box>
+      {!!targets.length && <Box grow shrink minWidth={0} gap="xs">
+        {targets.slice(0, 3).map(other => <Box key={other.id} direction="row" align="center" gap="none">
+          <Box width={14} height={2} background="accent" shrink={false} />
+          <Text tone="accent">→</Text>
+          <Box grow shrink minWidth={0} background="muted" radius="md">
+            <List><ListItem key={'edge-' + c.id + '-' + other.id} onPress={() => set(selected, other.id)}>
+              <Text weight="medium" size="sm">{title(other)}</Text>
+            </ListItem></List>
+          </Box>
+        </Box>)}
+        {targets.length > 3 && <Button size="sm" variant="ghost"
+          onPress={() => set(selected, c.id)}>+{targets.length - 3}</Button>}
+      </Box>}
+    </Box>
+  }
   function links(title: string, nodes: Node[], before = false) {
     if (!nodes.length) return null
     return <Stack gap="xs">
       <Text muted size="sm">{title}</Text>
       {nodes.map(n => <Row key={n.id} gap="xs" align="center" wrap>
         <Button size="sm" variant="outline" onPress={() => set(selected, n.id)}>
-          {before ? n.id + ' → ' + part!.node.id : part!.node.id + ' → ' + n.id}
+          {before ? part!.node.id + ' → ' + n.id : n.id + ' → ' + part!.node.id}
         </Button>
         <Text size="sm">{n[mode]}</Text>
       </Row>)}
     </Stack>
-  }
-  function arrows(p: Part) {
-    const next = p.affects.filter(n => n.needs.includes(p.node.id))
-    if (!next.length) return null
-    return <Row wrap gap="xs" align="center">
-      <Text tone="accent">↓</Text>
-      {next.slice(0, 3).map(n =>
-        <Button key={n.id} size="sm" variant="ghost" onPress={() => set(selected, n.id)}>
-          {p.node.id + ' → ' + n.id}
-        </Button>)}
-      {next.length > 3 && <Button size="sm" variant="outline" onPress={() => set(selected, p.node.id)}>
-        {'+' + (next.length - 3)}
-      </Button>}
-    </Row>
   }
   function status(p: Part) {
     const b = p.build
@@ -209,10 +253,9 @@ export function architectureTab(lang: Sprache, lage: Lage, s: ArchitectureState,
     </Stack>
   }
   return <Stack gap="sm">
-    <Text muted size="sm">{t.date} {model.revision} · {date(reported)}</Text>
-    {lage.roadmap && <Text muted size="sm">Roadmap {lage.roadmap.plan.revision} · {date(lage.roadmap.reported)}</Text>}
-    {s.outdated && <Text tone="warning">{t.outdated} · {model.roadmapRevision} → {lage.roadmap?.plan.revision ?? 0}</Text>}
-    {s.historical && <Text tone="warning">{t.historical}</Text>}
+    <Heading level={2}>{t.components} · {blocks.length}</Heading>
+    <Text muted size="sm">{t.date} {model.revision} · {date(reported)}{lage.roadmap && '   /   Roadmap ' + lage.roadmap.plan.revision + ' · ' + date(lage.roadmap.reported)}</Text>
+    {s.historical && <Text tone="warning">{s.outdated ? t.outdated + ' · ' + model.roadmapRevision + ' → ' + (lage.roadmap?.plan.revision ?? 0) + '. ' : ''}{t.historical}</Text>}
     {s.unclear && <Text tone="warning">{t.unclear}</Text>}
     {!!missing.length && <Text tone="warning">{t.check} · {missing.join(', ')}</Text>}
     {!s.historical && !!s.mapped.size && <Text weight="semibold">{count} / {s.mapped.size} {t.count}</Text>}
@@ -220,17 +263,23 @@ export function architectureTab(lang: Sprache, lage: Lage, s: ArchitectureState,
       {views.map(k => <Button key={k} size="sm" tone={mode === k ? 'accent' : 'neutral'}
         variant={mode === k ? 'solid' : 'outline'} onPress={() => set(view, k)}>{t[k]}</Button>)}
     </Row>
-    <Select label={t.details} value={part?.node.id ?? '-'} onChange={v => { showParts(); set(selected, v) }}
-      options={[{ value: '-', label: t.all }, ...s.parts.map(({ node }) => ({ value: node.id, label: node.id + ' · ' + node[mode] }))]} />
-    {(part || question) && <Button size="sm" variant="ghost" onPress={() => showParts()}>← {t.all}</Button>}
+    <Select label={t.details} value={part?.node.id ?? group?.id ?? '-'} onChange={v => { overview(); set(selected, v) }}
+      options={[{ value: '-', label: t.all }, ...(model.components ?? []).map(c => ({ value: c.id, label: c.name })),
+        ...s.parts.map(({ node }) => ({ value: node.id, label: node.id + ' · ' + node[mode] }))]} />
+    {(part || group || question) && <Row wrap gap="xs">
+      <Button size="sm" variant="ghost" onPress={overview}>← {t.all}</Button>
+      {part && group && <Button size="sm" variant="outline" tooltip={group.name} onPress={() => set(selected, group.id)}>{short(group.name)}</Button>}
+      {(part || group) && question && <Button size="sm" variant="ghost" onPress={() => set(selected, '')}>{question.id}</Button>}
+    </Row>}
     {part ? <Stack gap="sm">
-      {links(t.needs, model.nodes.filter(n => part.node.needs.includes(n.id)), true)}
+
       <Box background="card" border="accent" radius="md" padding="sm" gap="sm">
         <Heading level={2}>{part.node.id} · {part.node[mode]}</Heading>
         {status(part)}
         <Text>{t.requirement} · {part.node.requirement}</Text>
         <Text>{t.interface} · {part.node.interface}</Text>
       </Box>
+      {links(t.needs, model.nodes.filter(n => part.node.needs.includes(n.id)), true)}
       {links(t.affects, part.affects.filter(n => n.needs.includes(part.node.id)))}
       {links(t.affects + ' · ' + t.indirect, part.affects.filter(n => !n.needs.includes(part.node.id)))}
       <Heading level={3}>{t.tasks}</Heading>
@@ -243,30 +292,36 @@ export function architectureTab(lang: Sprache, lage: Lage, s: ArchitectureState,
         {decision(d, t, s)}
       </Box>)}
       {evidence(part, lage, s, t)}
+    </Stack> : group ? <Stack gap="xs">
+      {blocks.some(c => c.needs.has(group.id)) && <Box align="center" gap="xs">
+        {ports(blocks.filter(c => c.needs.has(group.id)))}
+        <Text tone="accent">{t.users} ↓</Text>
+      </Box>}
+      <Box background="card" border="accent" padding="sm" radius="md" gap="sm">
+        <Heading level={2}>{group.name}</Heading>
+        <Text muted size="sm">{t.inside} · {group.parts.length}</Text>
+        <Stack gap="sm">{group.parts.map(leaf)}</Stack>
+      </Box>
+      {!!group.needs.size && <Box align="center" gap="xs">
+        <Text tone="accent">↓ {t.uses}</Text>
+        {ports([...group.needs].map(k => byId.get(k)!))}
+      </Box>}
     </Stack> : <Stack gap="sm">
       {question && <Stack gap="xs">
         <Heading level={3}>{t.affected} · {question.id}</Heading>
         {!s.questions.some(q => q.decision === question && q.changed) && <Text>{question.question}</Text>}
         {decision(question, t, s)}
       </Stack>}
-      <Text muted size="sm">{t.dependencies}</Text>
-      {levels.map(depth => <Stack key={String(depth)} gap="xs">
-        <Grid minItemWidth="sm" gap="sm">
-          {visible.filter(p => p.depth === depth).map(p => <Box key={p.node.id} border={p.waiting.length ? 'warning' : true}
-            background="card" minWidth={0} radius="md" padding="sm" gap="xs">
-            {!!p.node.needs.length && <Text size="sm" tone="accent">
-              {p.node.needs.length > 3 ? t.needs + ' · ' + p.node.needs.length : p.node.needs.join(' + ')} ↓
-            </Text>}
-            <Row gap="xs" align="center" wrap>
-              <Button size="sm" tone="accent" variant="outline" onPress={() => set(selected, p.node.id)}>{p.node.id}</Button>
-              <Box grow shrink minWidth={0}><Text weight="semibold">{p.node[mode]}</Text></Box>
-            </Row>
-            {status(p)}
-            {question && assignments(p)}
-            {arrows(p)}
-          </Box>)}
-        </Grid>
-      </Stack>)}
+      {!owner.size && <Text size="sm" muted>{t.flat}</Text>}
+      {question ? <Stack gap="sm">{visible.map(leaf)}</Stack> : <Stack gap="sm">
+        <Text muted size="sm">{t.dependencies}</Text>
+        <Stack gap="sm">{items.slice(start, start + size).map(block)}</Stack>
+        {items.length > size && <Row align="center" justify="between" wrap>
+          <Button size="sm" variant="outline" disabled={!start} onPress={() => set(page, start - size)}>{t.back}</Button>
+          <Text>{start + 1}–{Math.min(start + size, items.length)} / {items.length}</Text>
+          <Button size="sm" variant="outline" disabled={start + size >= items.length} onPress={() => set(page, start + size)}>{t.more}</Button>
+        </Row>}
+      </Stack>}
     </Stack>}
   </Stack>
 }

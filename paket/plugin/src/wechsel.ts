@@ -6,7 +6,7 @@ import { promisify } from 'node:util'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { desktop } from './chat'
 import { lokalerOrt, paketprobe } from './start'
-import type { Wechsel, Weckanlass } from './protokoll'
+import type { Fachantwort, Wechsel, Weckanlass } from './protokoll'
 
 export type Ort = { id: string; pfad: string }
 type Plan = Omit<Extract<Wechsel, { status: 'preview' }>, 'karte'> & { token: string }
@@ -14,11 +14,12 @@ type Antwort = Plan | Exclude<Wechsel, { status: 'preview' }>
 const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 
 export async function helfer(ort: Ort, name: 'compact' | 'wechsel' | 'runde' | 'weiter' | 'prozess' | 'kontakt', token?: string, lesen = false,
-  option?: '--claude' | '--codex' | '--modus' | '--ein' | '--aus' | '--meldung' | `--wecker-${Weckanlass}`) {
+  option?: '--claude' | '--codex' | '--modus' | '--ein' | '--aus' | '--meldung' | `--wecker-${Weckanlass}`, antwort?: Fachantwort) {
   const app = await desktop().catch(() => null)
   if (!app) return { status: 'runtime' }
   const helper = fileURLToPath(new URL('../../werkzeug/' + name + '.py', import.meta.url))
   const args = ['-I', '-B', '-X', 'utf8', helper, '--cli', app.cli, '--fokus', hash(ort.id)]
+  if (antwort) args.push('--antwort')
   if (option) args.push(option, ...(token ? [token] : []))
   else if (token) args.push(lesen ? '--beleg' : '--freigabe', token)
   // Never run an interpreter, helper or shell selected by the workspace.
@@ -26,7 +27,12 @@ export async function helfer(ort: Ort, name: 'compact' | 'wechsel' | 'runde' | '
     if (!(await stat(py).catch(() => null))?.isFile()) continue
     const options = { cwd: ort.pfad, env: app.umgebung, shell: false, timeout: 50000, maxBuffer: 8192 } as const
     try {
-      const { stdout } = await promisify(execFile)(py, args, options)
+      const child = promisify(execFile)(py, args, options)
+      if (antwort && !token) {
+        // Never put a reply in a shell command, argument vector or environment.
+        child.child.stdin?.on('error', () => {}).end(JSON.stringify(antwort))
+      }
+      const { stdout } = await child
       return JSON.parse(stdout)
     } catch (e) {
       const err = e as { code?: number; stdout?: string }

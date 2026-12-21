@@ -565,9 +565,18 @@ The existing lead can also handle the owner's explicit request in the same conve
 
 The private file `selbst.json` sits next to `ort.json`. Absence means off. The lead checks the setting before every delegated action under [section 7](skills/entwicklung-mit-orca/SKILL.md#work-independently). Only act on a switch notice if its revision is current. The panel saves first, then uses a temporary sender terminal to notify the existing run. In a direct conversation continue immediately after enabling. No new schedule, agent or automatic acceptance. A rollback to a package without this feature suspends the setting until a supported package is bound again.
 
+## Workspace lifecycle
+
+Run the following from the verified project root in the lead session. Keep the saved build fixed while another session reviews it. Put test output outside the working copy. A new review or recheck normally needs only a session.
+
+1. Run `python3 -I -B -X utf8 "$PKG/werkzeug/arbeitsplatz.py"` and use the exact returned path for the worker. Check any other previously approved location for suitability before requesting technical isolation.
+2. If isolation is necessary and authorized, add `--isolate Filter` with a stable task key. A clean idle checkout on the same baseline returns `reuse`. For `create`, verify the baseline and scope before repeating the command with `--apply TOKEN` using the returned token. Creation starts at the committed revision and skips setup. Save changes first. Keep the same key across sessions.
+3. Save evidence elsewhere, integrate the result, confirm completion and close only the task's own sessions within the approved scope. Orca may open a shell on creation. Any open terminal or agent holds cleanup. Run the same helper with `--finish Filter`. Verify the exact copy and authority to remove it before repeating with `--apply TOKEN`. The branch stays. Only hosts with explicit branch retention are supported.
+4. On `hold`, keep the copy. Reconcile the private `arbeitskopie.json` receipt with Orca and Git before retrying. An interrupted creation, changed run or unclear ownership requires manual reconciliation. Never discard a reservation to bypass a hold. The helper manages at most one isolated copy at a time per project. It never cleans older workspaces.
+
 ## Architecture reports
 
-Open **Architecture** next to Roadmap. Select a part by its short ID, switch between Function, Logic and Technology and follow the dependencies. Each selection reads the same record. The overview links a decision to its direct and indirect dependants. A part can have several outstanding decisions. Only the lead can assess permission to proceed. Viewing the graph never grants it.
+Open **Architecture** next to Roadmap. Start with the logical component overview. Open a component, select a part and follow its dependencies. If the report has no components, select a part directly. Switching between Function, Logic and Technology keeps your selection. Each selection reads the same record. The overview links a decision to its direct and indirect dependants. A part can have several outstanding decisions. Only the lead can assess permission to proceed. Viewing the graph never grants it.
 
 ### Lead workflow
 
@@ -577,11 +586,18 @@ Open **Architecture** next to Roadmap. Select a part by its short ID, switch bet
 4. Match every current question by ID **and exact text**. Record why it matters, the recommendation, who decides, what follows and the directly affected parts. Refresh after each answer. A closed question no longer blocks anything. Verify any remaining prerequisites and gates before acting. Reassess the model if a question is new or has changed. Check uncertain mappings individually. A task missing from the graph has no proven independence.
 5. Keep the report small. Use 1–60 parts, up to 40 questions, unique lists of up to 60 entries and acyclic dependencies. Use short single lines up to 300 code points, up to 500 for the exact question. IDs follow the roadmap format. The existing 128 KiB snapshot limit still applies. Read the previous confirmed report if an update fails. Summarize components instead of truncating work or evidence.
 
+Group actual subsystems under optional `components` with unique IDs distinct from node IDs. Each group contains one or more existing node IDs and each node belongs to at most one group. Ungrouped nodes remain at the top level. Dependencies are derived from `needs` with the consumer pointing to its provider. Keep the group membership in the report when exchanging a flat SysML view. Reconcile older reports against the actual code and interfaces before adding groups.
+
 Example for the roadmap above after its first report, with the two questions below already open. Task lists are empty until real references are available.
 
 ```json
 {
   "revision": 0, "roadmapRevision": 1,
+  "components": [
+    {"id":"Catalog","name":"Book catalog","members":["A1"]},
+    {"id":"Loans","name":"Loan selection","members":["A2","A3"]},
+    {"id":"Alerts","name":"Reminders","members":["A4","A5"]}
+  ],
   "nodes": [
     {"id":"A1","function":"List books","logic":"Loans","technology":"Loan table","requirement":"List every loan","interface":"Loan ID","needs":[],"goals":["G1"],"tasks":[]},
     {"id":"A2","function":"Find open loans","logic":"FilterLoans","technology":"Local query","requirement":"Only show unreturned books","interface":"Return date may be empty","needs":["A1"],"goals":["G2"],"tasks":[]},
@@ -673,3 +689,7 @@ Without the panel ask the lead for a preview from the project root using the bou
 python3 -I -B -X utf8 "PACKAGE/werkzeug/compact.py" --codex
 python3 -I -B -X utf8 "PACKAGE/werkzeug/compact.py" --codex TOKEN
 ```
+
+## Reply to a project question
+
+With a current 0.21.0 snapshot, open one question in Overview. Sending uses a temporary relay terminal for the existing run. The private local receipt temporarily holds the answer until dispatch. If interrupted it may retain that draft. The run inbox receives the exact wording. Delivery never resolves a question or grants approval by itself. Check uncertain delivery with the lead. Reloading or changing workspaces clears panel drafts. The conversation remains available.

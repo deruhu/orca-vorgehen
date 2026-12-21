@@ -1,7 +1,7 @@
 # Focused recheck of [fix]
 
 Current version [date and integrated version] · Previous version [version checked] · Lead [contact]
-Verifier [assignee] · Separate workspace [location] · Report [reference and where to add the results]
+Verifier [assignee] · Existing workspace [path and verified build, technical exceptions under section 6] · Report [reference and where to add the results]
 
 ## Scope and boundaries
 

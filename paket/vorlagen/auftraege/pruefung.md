@@ -1,7 +1,7 @@
 # Unabhängige Prüfung von [Nutzerhandlung]
 
 Stand [Datum, gelieferte Fassung] · Vergleich [Ausgangsfassung] · Leitung [Kontakt]
-Prüfung [unbeteiligte Sitzung] · Eigener Arbeitsplatz [Ort] · Bericht [Ort]
+Prüfung [unbeteiligte Sitzung] · Bestehender Arbeitsbereich [Ort und geprüfte Fassung, technische Ausnahme nach Abschnitt 6] · Bericht [Ort]
 
 ## Prüfgrundlage
 

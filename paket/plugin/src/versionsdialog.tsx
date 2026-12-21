@@ -3,7 +3,7 @@ import type { Sprache, Wechsel } from './protokoll'
 
 const de = {
   currentVersion: 'Derzeit',
-  changes: 'Compact Hooks bleiben optional. Mit freigegebenem Lagebild prüft der lokale Bot beim Wechsel auf 0.20.0 automatisch die Belege. Bei Lücken beauftragt er einmalig die bestehende Leitung mit dem Abgleich. Das kann KI-Kontingent verbrauchen. Es entsteht kein Zeitplan. Dauerhafte Folgeaufträge kannst du separat in „Process Health“ einschalten.',
+  changes: 'Die Leitung nutzt den vorhandenen Arbeitsbereich für getrennte Sitzungen. Bestehende Kopien bleiben erhalten. Die Architektur öffnet mit den Komponenten. Mit freigegebenem Lagebild prüft der lokale Bot beim Wechsel auf 0.21.0 automatisch die Belege. Bei Lücken beauftragt er einmalig die bestehende Leitung mit dem Abgleich. Das kann KI-Kontingent verbrauchen. Es entsteht kein Zeitplan. Dauerhafte Folgeaufträge kannst du separat in „Process Health“ einschalten.',
   title: 'Projektversion prüfen', run: 'Lauf', upgrade: 'Jetzt wechseln', rollback: 'Zur vorigen Version',
   recover: 'Unterbrochenen Wechsel zurücknehmen', pin: 'Fassung lokal sichern', cancel: 'Abbrechen', back: 'Zur Übersicht',
   done: 'Projekt verwendet jetzt', next: 'Im selben Gespräch weiterarbeiten. Die Leitung prüft vor dem nächsten Auftrag die Zuordnung.',
@@ -26,7 +26,7 @@ const de = {
 }
 const en: typeof de = {
   currentVersion: 'Current version',
-  changes: 'Compact Hooks stay optional. If the project overview is authorized, the local bot automatically checks the evidence when switching to 0.20.0. If needed, it sends a one-time reconciliation request to the current lead. This may use AI quota. No schedule is created. Enable ongoing follow-up requests separately in Process Health.',
+  changes: 'Separate sessions share the existing workspace. Existing copies stay intact. Architecture opens on components. If the project overview is authorized, the local bot automatically checks the evidence when switching to 0.21.0. If needed, it sends a one-time reconciliation request to the current lead. This may use AI quota. No schedule is created. Enable ongoing follow-up requests separately in Process Health.',
   title: 'Check project version', run: 'Run', upgrade: 'Switch now', rollback: 'Restore previous version',
   recover: 'Undo interrupted switch', pin: 'Save local copy', cancel: 'Cancel', back: 'Back to overview',
   done: 'Project now uses', next: 'Continue in the same conversation. The lead checks the binding before the next assignment.',
@@ -63,7 +63,7 @@ export function versionsdialog(lang: Sprache, w: Wechsel, close: () => void, app
           <Box background="card" border radius="md" padding="md" gap="sm">
             <Text muted>{t.currentVersion} · {w.previous}</Text>
             <Heading level={2}>{w.previous === w.target ? w.target : w.previous + ' → ' + w.target}</Heading>
-            {w.mode === 'upgrade' && w.target === '0.20.0' && <Text>{t.changes}</Text>}
+            {w.mode === 'upgrade' && w.target === '0.21.0' && <Text>{t.changes}</Text>}
             <Text>{t.when}</Text>
             <Text size="sm">{t.scope}</Text>
             <Text size="sm">{w.mode === 'upgrade' ? t.save : t.store}</Text>

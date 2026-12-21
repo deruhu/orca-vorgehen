@@ -9,7 +9,7 @@ import { absichtsfehler, leitungen, type Pruefung, type Sprache, type Start, typ
 
 const basis = new URL('../../', import.meta.url)
 const skill = 'skills/entwicklung-mit-orca/SKILL.md'
-const kern = ['werkzeug/compact.py', 'werkzeug/wecker.py', 'werkzeug/kontakt.py', 'werkzeug/kontaktwege.py', 'werkzeug/prozess.py', 'werkzeug/weiter.py', 'werkzeug/architektur.py', 'werkzeug/roadmap.py', 'werkzeug/runde.py', 'werkzeug/wechsel.py', 'werkzeug/versionen.json', 'werkzeug/einstieg.py',
+const kern = ['werkzeug/arbeitsplatz.py', 'werkzeug/compact.py', 'werkzeug/wecker.py', 'werkzeug/kontakt.py', 'werkzeug/kontaktwege.py', 'werkzeug/prozess.py', 'werkzeug/weiter.py', 'werkzeug/architektur.py', 'werkzeug/roadmap.py', 'werkzeug/runde.py', 'werkzeug/wechsel.py', 'werkzeug/versionen.json', 'werkzeug/einstieg.py',
   'VERSION', skill, 'GRUNDSAETZE.md', 'werkzeug/einrichten.py', 'werkzeug/last.py', 'werkzeug/lage.py',
   'werkzeug/betrieb.py', 'werkzeug/fassungen.py', 'optional/selbstprobe.py', 'vorlagen/interview.json',
   'werkzeug/abgleich.py', 'vorlagen/auftraege/syseng.md', 'vorlagen/auftraege/abgleich.md',
@@ -32,7 +32,7 @@ export async function paketprobe() {
     const liste = (await datei('SHA256SUMS')).toString('utf8').split(/\r?\n/)
     for (const name of kern) {
       const bytes = await datei(name)
-      if (name === 'VERSION' && bytes.toString().trim() !== '0.20.0') return false
+      if (name === 'VERSION' && bytes.toString().trim() !== '0.21.0') return false
       if (!liste.includes(createHash('sha256').update(bytes).digest('hex') + '  ' + name)) return false
     }
     return !unlesbar.test(fileURLToPath(basis))
@@ -54,6 +54,7 @@ export function auftrag(weg: Weg, sprache: Sprache, absicht?: string, hash?: str
     'Verfasse Projektunterlagen in der Projektsprache. Bewahre den Originalwortlaut unverändert und kennzeichne Übersetzungen getrennt. ' +
     'Prüfe vor jedem Auftrag die aktuelle Bindung. Ab 0.11.0 melde Rückfragen und Antworten im genehmigten Lagebild nach Abschnitt 8. ' +
     'Ab 0.17.0 prüfe den Prozessstand nach Abschnitt 8. Melde bei genehmigter Ansicht Fragen, Roadmap und Architektur und lies alle wieder ein. Ab 0.13.0 führe die MVP-Folge und Roadmap nach Abschnitt 8. Beachte Abschnitt 5a. Prüfe den letzten Stand von SysEng und unabhängigem Abgleich. ' +
+    'Ab 0.21.0 für alle Rollen denselben Arbeitsbereich verwenden. Technische Ausnahme, Wiederverwendung und Aufräumen nach Abschnitt 6. Komponenten aus dem tatsächlichen Aufbau melden. ' +
     'Eine eigene SysEng-Sitzung leitet Anforderungen ab. Bei Änderungen prüft eine andere Rolle als die Verfasser beide Richtungen. ' +
     'Fehlendes offen zeigen. Unverändertes weiterverwenden. Vor betroffenem Bau den aktuellen Abgleich belegen. ' +
     'Je Fassung verifiziert eine unbeteiligte Sitzung das Produkt. Die Leitung validiert selbst an der ursprünglichen Absicht. '
@@ -92,6 +93,7 @@ function englishPrompt(path: string, route: Weg, rule: string, absicht?: string)
     'Write project documents in the project language. Keep the original wording verbatim and label translations separately. ' +
     'Recheck the binding before each assignment. From 0.11.0 report decisions and answers in approved snapshots under section 8. ' +
     'From 0.17.0 check Process Health in section 8. For an approved view publish questions, roadmap and architecture and read them back. From 0.13.0 maintain the MVP sequence and roadmap under section 8. Follow section 5a. Check the latest SysEng and independent alignment review records. ' +
+    'From 0.21.0 share the existing workspace across roles. Use section 6 for isolation, reuse and cleanup. Report real components. ' +
     'A separate SysEng session derives the requirements. After changes, a role other than the authors checks alignment in both directions. ' +
     'Show gaps explicitly. Reuse unchanged work. Document the current independent alignment review before any affected implementation. ' +
     'For each version, an uninvolved session verifies the product. The lead personally validates it against the original intent. '

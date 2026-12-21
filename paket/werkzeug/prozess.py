@@ -188,12 +188,12 @@ def describe(lang, order, issues):
                 "Vorher mit werkzeug/prozess.py --lesen Kennung und offene Punkte prüfen. Nur bei gleicher "
                 f"Kennung und weiterhin offenem Befund handeln. Auftrag · {actions}. "
                 "Im freigegebenen Lagebild Fragen, Roadmap und Architektur nach Abschnitt 8 belegen und "
-                "zurücklesen. Unabhängige Arbeit fortsetzen, soweit erlaubt. Keine neuen Befugnisse, "
+                "zurücklesen. Komponenten anhand des Codes prüfen. Für alle Rollen den Arbeitsbereich nach Abschnitt 6 wiederverwenden. Unabhängige Arbeit fortsetzen, soweit erlaubt. Keine neuen Befugnisse, "
                 "Starts, Abnahmen oder Zeitpläne. Nenne fehlende Belege und nächste Zuständigkeit.")
     return (f"Process Health {ref} · As current lead in this run handle once. Check werkzeug/prozess.py "
             "--lesen first. Act only on remaining gaps for this same reference. "
             f"Assignment · {actions}. Publish evidence for questions, roadmap and architecture in the "
-            "approved snapshot under section 8 and read back. Continue authorized independent work. "
+            "approved snapshot under section 8 and read back. Check components against code. Reuse the workspace across roles under section 6. Continue authorized independent work. "
             "No new permissions, launches, acceptance or schedules. Identify missing evidence and next owner.")
 
 

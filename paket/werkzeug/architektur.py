@@ -28,12 +28,22 @@ def downstream(nodes, roots):
 
 
 def validate(model):
-    fields(model, ["revision", "roadmapRevision", "nodes", "decisions"])
+    fields(model, ["revision", "roadmapRevision", "nodes", "decisions"], ["components"])
     for key in ("revision", "roadmapRevision"):
         pruefe(type(model[key]) is int and 0 <= model[key] < 2**53 - 1)
     nodes, decisions = rows(model["nodes"]), rows(model["decisions"])
     ids = keys([n["id"] for n in nodes])
     pruefe(ids and len(decisions) <= 40)
+    # A component groups existing parts. No second copy of edges or progress.
+    groups = rows(model.get("components", []))
+    pruefe(keys([c["id"] for c in groups]).isdisjoint(ids))
+    assigned = set()
+    for c in groups:
+        fields(c, ["id", "name", "members"])
+        line(c["name"])
+        members = keys(c["members"])
+        pruefe(members and members <= ids and assigned.isdisjoint(members))
+        assigned.update(members)
     seen = set()
     for n in nodes:
         fields(n, ("id", "needs", "tasks", "goals") + LABELS)
@@ -138,6 +148,10 @@ def update(old, report, d):
     pending = {q["id"]: q["frage"] for q in (d["fachfragen"] or {}).get("offen", [])}
     pruefe({q["id"]: q["question"] for q in model["decisions"]} == pending)
     result = dict(model, revision=model["revision"] + 1)
+    # The private flat record is reassembled with components last. Match
+    # that key order before computing the existing order-sensitive stamp.
+    if "components" in result:
+        result["components"] = result.pop("components")
     validate(result)
     return dict(model=result, reported=d["zeit"])
 
@@ -186,6 +200,24 @@ def html(d, t):
     out = ["<section><h2>" + t("Architektur", "Architecture") + " · " + str(model["revision"]) + "</h2>"]
     if not known:
         out.append('<p class="warn">' + unknown + '</p>')
+    groups = model.get("components", [])
+    owner = {k: c["id"] for c in groups for k in c["members"]}
+    names = {n["id"]: n["logic"] for n in nodes}
+    names.update({g["id"]: g["name"] for g in groups})
+    if groups:
+        out.append("<h3>" + t("Komponenten · Pfeil zur benötigten Komponente",
+                              "Components · arrow points to the required component") + "</h3>")
+        for key in dict.fromkeys(owner.get(n["id"], n["id"]) for n in nodes):
+            parts = [n for n in nodes if owner.get(n["id"], n["id"]) == key]
+            needs = dict.fromkeys(owner.get(k, k) for n in parts for k in n["needs"])
+            links = ", ".join('<a href="#part-' + k + '">' + escape(names[k]) + '</a>'
+                              for k in needs if k != key)
+            out.append('<p id="part-' + key + '"><strong>' + escape(names[key]) + '</strong>'
+                       + (' → ' + links if links else '') + '</p>')
+            for n in parts:
+                out.append('<details><summary>' + escape(n["logic"]) + '</summary>'
+                           + '<p>' + ' · '.join(escape(n[k]) for k in ("function", "technology", "interface"))
+                           + ' · <a href="#detail-' + n["id"] + '">' + t("Details", "Details") + '</a></p></details>')
     current = {q["id"]: q["frage"] for q in (d["fachfragen"] or {}).get("offen", [])}
     for q in model["decisions"]:
         if q["id"] in affected and q["question"] != current[q["id"]]:
@@ -200,7 +232,7 @@ def html(d, t):
                  t("Von den Fragen unabhängig", "Independent of these decisions") if known else unknown)
         if any((tasks.get(ref) or {}).get("recheck") for ref in n["tasks"]):
             state = t("Fachquelle erneut prüfen", "Recheck source")
-        out.append("<details><summary><strong>" + k + " · " + escape(n["function"]) + "</strong> · "
+        out.append('<details id="detail-' + k + '"><summary><strong>' + k + " · " + escape(n["function"]) + "</strong> · "
                    + state + "</summary><p>" + escape(n["logic"]) + " → " + escape(n["technology"])
                    + "<br>" + escape(n["requirement"]) + "<br>" + t("Schnittstelle", "Interface")
                    + " · " + escape(n["interface"]) + "<br>" + t("Benötigt", "Needs") + " · "

@@ -1,6 +1,6 @@
-# Orca Engineering Workflow · 0.20.0
+# Orca Engineering Workflow · 0.21.0
 
-[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.20.0)
+[English](README.md) · [Download](https://github.com/deruhu/orca-vorgehen/releases/tag/v0.21.0)
 
 [Compact Hooks](BETRIEB.md#compact-hooks) sichern den Stand vor der Kontextverdichtung. Unter **Process Health** für Claude Code und Codex getrennt einschalten.
 
@@ -18,7 +18,11 @@
 
 ## Architektur
 
-Öffne neben der Roadmap **Architektur** und wähle einen Baustein. Wechsle zwischen Funktion, Logik und Technik. Du siehst denselben Baustein mit seinen Anforderungen, Schnittstellen und Prüfbelegen. Folge den Pfeilen zu den Teilen, die eine Änderung betrifft. Wähle in der Übersicht eine offene Frage, um die direkt und indirekt wartenden Aufgaben zu sehen. Unabhängige Arbeit kann im vereinbarten Rahmen weiterlaufen.
+Die **Architektur** öffnet mit den logischen Komponenten. Ein Pfeil führt zur benötigten Komponente. Öffne eine Komponente und wähle dann einen Teil für Schnittstellen, Änderungsfolgen und Prüfbelege. Der Wechsel zwischen Funktion, Logik und Technik behält die Auswahl. „Alle Teile“ führt zurück. Bei älteren Modellen ohne Gruppen öffnest du Teile direkt. Mit **Weiterarbeiten** kann die Leitung die Zuordnung anhand des Projekts ergänzen.
+
+Die **Roadmap** zeigt zuerst die erreichten Ziele, die aktuelle und die nächste nutzbare Fassung. Öffne eine Etappe für ihre Prüfungen oder ein Ziel für die ausstehenden Ergebnisse. Offene Fragen und Schalter findest du in der Übersicht.
+
+Die Rollen arbeiten grundsätzlich in getrennten Sitzungen im selben Arbeitsbereich. Die Leitung prüft vor jeder technisch notwendigen Ausnahme die Wiederverwendung und bewahrt frühere Kopien und Branches.
 
 ## Stündliche Prüfrunde
 
@@ -38,7 +42,7 @@ Die [Grundsätze](GRUNDSAETZE.md) gelten auch beim Einstieg über das Plugin. Di
 
 Aktualisiere zuerst das Plugin. Öffne im Projekt **Project Overview → Projektversion prüfen**. Prüfe zwischen zwei Arbeitsschritten den angezeigten Lauf und die Fassungen und wähle einmal **Jetzt wechseln**. Arbeite im selben Gespräch weiter. Über denselben Knopf kommst du zur vorherigen Fassung zurück. Für den Wechsel braucht das Plugin lokales Python und Orca. Fehlt das alte Paket, kündigt die Vorschau den einmaligen Download von GitHub für den Rückweg an.
 
-Bei **Wartet auf deine Entscheidung** antwortest du der Leitung im laufenden Gespräch. Die Übersicht zeigt die gemeldeten Fragen und den geplanten Folgeschritt. Den unabhängigen Abgleich übernimmt eine andere Rolle. Die offene Seitenleiste liest im Ruhezustand alle 30 Sekunden die lokale Ansicht. Sie durchsucht keine Chats.
+Öffne unter **Offene Fragen** eine Frage. Du siehst die Empfehlung und die bekannten Folgen für die Arbeit. Gib deine Antwort ein und wähle **Antwort an die Leitung senden**. Bis die Leitung sie geklärt hat, bleibt die Frage offen. Zurückgehen sendet nichts. Bei älteren Berichten oder unklarer Zustellung nutze das laufende Leitungsgespräch. Eine Orca-Sperre hat ihren eigenen Entscheidungsweg. Den unabhängigen Abgleich übernimmt eine andere Rolle. Die offene Seitenleiste liest im Ruhezustand alle 30 Sekunden die lokale Ansicht. Sie durchsucht keine Chats.
 
 ## Mit dem Plugin beginnen
 

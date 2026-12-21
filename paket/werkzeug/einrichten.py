@@ -226,7 +226,8 @@ Weitere Lieferungen bleiben bis zur Auswertung der ersten Probe offen.
 
 {probe}
 
-{trennung} Die Prüfung vergleicht auch die Nachbarfunktion mit dem Ausgangsstand.
+{trennung} Getrennte Sitzungen verwenden den vorhandenen Arbeitsbereich. Technisch nötige Ausnahmen, Wiederverwendung und Aufräumen nach Abschnitt 6 des Skills.
+Die Prüfung vergleicht auch die Nachbarfunktion mit dem Ausgangsstand.
 {a['nachbarfunktion']}
 Falsches Verhalten, drohender Datenschaden und fehlender Pflichtumfang sperren die Lieferung.
 Bei neuer oder geänderter Absicht oder Anforderung prüft eine andere Rolle als die
@@ -457,7 +458,8 @@ The following paths are relative to this task file.
 
 {zugriff}
 
-{trennung} The lead confirms role assignments and the workspace before assigning the task.
+{trennung} Separate sessions use the existing workspace. Follow skill section 6 for necessary isolation, reuse and cleanup.
+The lead confirms role assignments and the workspace before assigning the task.
 
 ## Verification and delivery
 

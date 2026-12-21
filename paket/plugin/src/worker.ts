@@ -89,6 +89,7 @@ function auszug(d: Record<string, unknown>): Lage {
   const zeit = anzahl(d.zeit)
   pruefe(Number.isFinite(new Date(zeit).getTime()))
   const lage: Lage = {
+    ...(typeof d.antwortbezug === 'string' && /^[a-f0-9]{64}$/.test(d.antwortbezug) ? { antwortbezug: d.antwortbezug } : {}),
     ...(d.architektur === undefined ? {} : { architektur: readArchitecture(d.architektur) }),
     ...(d.roadmap === undefined ? {} : { roadmap: readRoadmap(d.roadmap) }),
     ...(d.abgleich === undefined ? {} : {

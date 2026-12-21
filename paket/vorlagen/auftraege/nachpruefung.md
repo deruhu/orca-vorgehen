@@ -1,7 +1,7 @@
 # Knappe Nachprüfung von [Korrektur]
 
 Stand [Datum, zusammengeführte Fassung] · Vorher [geprüfte Fassung] · Leitung [Kontakt]
-Prüfung [Besetzung] · Eigener Arbeitsplatz [Ort] · Bericht [Fundstelle und Ergänzungsort]
+Prüfung [Besetzung] · Bestehender Arbeitsbereich [Ort und geprüfte Fassung, technische Ausnahme nach Abschnitt 6] · Bericht [Fundstelle und Ergänzungsort]
 
 ## Umfang und Grenzen
 

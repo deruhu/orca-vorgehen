@@ -112,7 +112,7 @@ for (const locale of ['de', 'en']) {
       'lage.lesen': files,
       'prozess.stand': () => { checks++; return { status: 'version' } },
       'runde.plan': { status: 'version' },
-      'wechsel.plan': { status: 'preview', mode: 'upgrade', previous: '0.16.0', target: '0.20.0',
+      'wechsel.plan': { status: 'preview', mode: 'upgrade', previous: '0.16.0', target: '0.21.0',
         download: false, run: 'abc', project: 'books', karte: 'test' }
     } })
     const v = await mount(panel, { host, locale })
@@ -123,7 +123,7 @@ for (const locale of ['de', 'en']) {
         else await v.select(tabs, 'process')
         await v.press({ text: de ? 'Projektversion prüfen' : 'Check project version' })
         const text = JSON.stringify(v.tree())
-        for (const word of ['0.20.0', 'Process Health', de ? 'einmalig' : 'one-time', de ? 'KI-Kontingent' : 'AI quota'])
+        for (const word of ['0.21.0', 'Process Health', de ? 'einmalig' : 'one-time', de ? 'KI-Kontingent' : 'AI quota'])
           assert.ok(text.includes(word), word)
         await v.press({ text: de ? 'Abbrechen' : 'Cancel' })
       }

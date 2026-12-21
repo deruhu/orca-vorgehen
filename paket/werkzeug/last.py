@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-VERSION = "0.20.0"
+VERSION = "0.21.0"
 QUELLEN = ("einstieg", "absicht", "umfang", "architektur", "pruefung", "uebergabe", "bau")
 
 
@@ -28,7 +28,7 @@ def zahl(wert):
 _desktop_cli = None
 
 
-def orca(*args, ohne_absender=False):
+def orca(*args, ohne_absender=False, eingabe=None):
     """Keine Rohantworten, auch bei Fehlern nicht."""
     try:
         cli = _desktop_cli or shutil.which("orca")
@@ -38,7 +38,7 @@ def orca(*args, ohne_absender=False):
         if os.name == "nt" and Path(cli).suffix.lower() != ".exe":
             return {}
         aufruf = subprocess.run([cli, *args, "--json"], timeout=40,
-                                stdin=subprocess.DEVNULL, capture_output=True)
+                                stdin=subprocess.DEVNULL if eingabe is None else None, input=eingabe, capture_output=True)
         daten = json.loads(aufruf.stdout)
         if (ohne_absender and daten.get("error", {}).get("code") == "no_active_sender_terminal"
                 and args == ("orchestration", "run-current", "--full")):

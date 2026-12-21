@@ -1,7 +1,7 @@
 # Independent product verification for [user action]
 
 Delivery [date and delivered version] · Baseline [original version] · Lead [contact]
-Verifier [uninvolved session] · Separate workspace [location] · Report [location]
+Verifier [uninvolved session] · Existing workspace [path and verified build, technical exceptions under section 6] · Report [location]
 
 ## Basis for verification
 

@@ -1,3 +1,4 @@
+import { clearReplies, editingReply, questionDetail, questionList } from './antworten'
 import { compactSection, type CompactState } from './compactbereich'
 import { compactResult, type CompactPreview, type Provider } from './compactdaten'
 import { contactTab } from './kontakttab'
@@ -95,6 +96,7 @@ async function kontaktstand(fokus: string, kanal?: Channel) {
 }
 
 function reiter(fokus: string, ziel: string) {
+  if (ziel === 'architecture' && read(tab) !== ziel) showParts()
   if (ziel !== 'process') set(hooks, null)
   set(wahl, '-')
   set(tab, ziel)
@@ -539,6 +541,7 @@ function willkommen() {
 
 // Sofort leeren. Auch bei A → B → A zählt nur die jüngste Anfrage.
 function leeren() {
+  clearReplies()
   folge++
   clearTimeout(frist)
   set(stand, null)
@@ -614,10 +617,10 @@ export function setup(ctx: PanelContext) {
     if (sichtbarJetzt && (!sichtbar || jetzt - zuletzt > 60000)) wiederaufnahme = true
     sichtbar = sichtbarJetzt
     zuletzt = jetzt
-    if (read(hooks)?.result === null || read(kontakte)?.wert === null || read(kontrolle)?.wert === null || read(selbstwahl)?.wert.status === 'pending' || !a || read(schritt) || read(wahl) !== '-' || !['ok', 'unterlagen'].includes(a.status)) return
+    if (read(hooks)?.result === null || read(kontakte)?.wert === null || read(kontrolle)?.wert === null || read(selbstwahl)?.wert.status === 'pending' || !a || read(schritt) || editingReply() || read(wahl) !== '-' || !['ok', 'unterlagen'].includes(a.status)) return
     try {
       const neu = await plugin.request('lage.lesen', undefined, { timeoutMs: 10000 })
-      if (nr !== folge || read(schritt) || read(wahl) !== '-' || read(hooks)?.result === null || read(kontrolle)?.wert === null || read(kontakte)?.wert === null) return
+      if (nr !== folge || read(schritt) || editingReply() || read(wahl) !== '-' || read(hooks)?.result === null || read(kontrolle)?.wert === null || read(kontakte)?.wert === null) return
       if (JSON.stringify(neu) !== JSON.stringify(a)) {
         wiederaufnahme = false
         await laden()
@@ -737,7 +740,7 @@ function fachfragen(d: Lage, alt: boolean, zugeordnet: boolean) {
   return (
     <Callout tone="warning" title={alt ? t.letzteFragen : d.architektur ? t.fragen : t.wartet} icon="flag">
       <Text weight="semibold">{n + ' ' + (n === 1 ? t.eineFrage : t.vieleFragen)}</Text>
-      {f.offen.map(q => <Text key={q.id}>{q.id + ' · ' + q.frage}</Text>)}
+      {questionList(f.offen, sprache())}
       <Text weight="semibold">{alt ? t.erneuern : zugeordnet ? t.antwort : t.du}</Text>
       <Text size="sm">{t.danach} · {f.danach || t.offen}</Text>
     </Callout>
@@ -856,6 +859,12 @@ export default function Panel() {
     : d.entscheidungen === null ? t.entscheidungenFehlen : ''
   const alt = read(zukunft) || alter < 0 || read(abgelaufen) || alter > dauer
   const architecture = architectureState(d, alt)
+  const detail = questionDetail(d, architecture, alt, sprache(), a.fokus, id => {
+    showParts(id)
+    set(wahl, '-')
+    set(tab, 'architecture')
+  })
+  if (detail) return detail
   const alle = d.auftraege ?? []
   const auswahl = kandidaten(alle)
   if (architecture.questions.length || d.architektur && !d.fachfragen) {
@@ -892,11 +901,7 @@ export default function Panel() {
           {read(tab) === 'overview' && <Stack gap="md">
             {weiterwahl(a.fokus)}
             {fachfragen(d, alt, !architecture.historical && !architecture.unclear)}
-            {workOverview(sprache(), architecture, id => {
-              showParts(id)
-              set(wahl, '-')
-              set(tab, 'architecture')
-            })}
+            {workOverview(sprache(), architecture)}
             {abgleich(d.abgleich, alt)}
             {stundenknopf(a.fokus)}
             {kontaktknopf(a.fokus)}
@@ -924,11 +929,7 @@ export default function Panel() {
           </Stack>}
         </Tab>
         <Tab value="roadmap" label="Roadmap">
-          {read(tab) === 'roadmap' && <Stack gap="md">
-            {weiterwahl(a.fokus)}
-            {fachfragen(d, alt, !architecture.historical && !architecture.unclear)}
-            {roadmapTab(sprache(), d.roadmap, alt, zeitpunkt)}
-          </Stack>}
+          {read(tab) === 'roadmap' && roadmapTab(sprache(), d.roadmap, alt, zeitpunkt)}
         </Tab>
         <Tab value="architecture" label={t.architektur}>
           {read(tab) === 'architecture' && architectureTab(sprache(), d, architecture, zeitpunkt)}

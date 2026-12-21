@@ -13,7 +13,9 @@ export type Budget = {
 export const fachstand = ['syseng', 'offen', 'klaeren', 'passt', 'unbekannt'] as const
 export type Fachstand = typeof fachstand[number]
 export type Sprache = 'de' | 'en'
+export type Fachantwort = { id: string; frage: string; text: string; bezug: string }
 export type Lage = {
+  antwortbezug?: string
   architektur?: import('./architektur').Architecture | null
   roadmap?: import('./roadmap').Roadmap | null
   fachfragen?: { offen: { id: string; frage: string }[]; danach: string } | null
@@ -130,7 +132,7 @@ export type Weiter = {
 declare module 'orca' {
   interface PluginRequests {
     'weiter.beleg': { input: { fokus: string; ref: string }; output: Weiter }
-    'weiter.stand': { input: { fokus: string; meldung?: string }; output: Weiter }
+    'weiter.stand': { input: { fokus: string; meldung?: string; antwort?: Fachantwort }; output: Weiter }
   }
 }
 

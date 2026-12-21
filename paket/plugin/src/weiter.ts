@@ -1,12 +1,12 @@
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { Selbst, Weiter } from './protokoll'
+import { absichtsfehler, type Fachantwort, type Selbst, type Weiter } from './protokoll'
 import { lokalerOrt, paketprobe } from './start'
 import { helfer, type Ort } from './wechsel'
 
 type Antwort = Weiter | { status: 'ready'; ref: string }
-function lokal(ort: Ort, ref?: string, lesen = false, meldung?: string): Promise<Antwort> {
+function lokal(ort: Ort, ref?: string, lesen = false, meldung?: string, antwort?: Fachantwort): Promise<Antwort> {
   if (meldung) return helfer(ort, 'weiter', meldung, false, '--meldung')
-  return helfer(ort, 'weiter', ref, lesen)
+  return helfer(ort, 'weiter', ref, lesen, undefined, antwort)
 }
 
 export function weiter(orca: OrcaWorkerApi, probe = lokal) {
@@ -22,7 +22,11 @@ export function weiter(orca: OrcaWorkerApi, probe = lokal) {
       return { status: r.status, ref }
     } catch { return { status: 'unknown' } }
   })
-  orca.panels.handle('weiter.stand', async ({ fokus, meldung }, { signal }): Promise<Weiter> => {
+  orca.panels.handle('weiter.stand', async ({ fokus, meldung, antwort }, { signal }): Promise<Weiter> => {
+    if (antwort !== undefined && (!antwort || meldung !== undefined ||
+        !gueltig(antwort.bezug) || typeof antwort.id !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(antwort.id) ||
+        typeof antwort.frage !== 'string' || !antwort.frage.trim() || [...antwort.frage].length > 500 ||
+        typeof antwort.text !== 'string' || !antwort.text.trim() || absichtsfehler(antwort.text))) return { status: 'binding' }
     if (meldung !== undefined && !gueltig(meldung)) return { status: 'binding' }
     if (!fokus || typeof fokus !== 'string') return { status: 'binding' }
     // A saved choice needs its own notification even during a status request.
@@ -40,13 +44,13 @@ export function weiter(orca: OrcaWorkerApi, probe = lokal) {
       if (!await paketprobe()) return { status: 'package' }
       const ort = await lokalerOrt(orca)
       if (!ort || ort.id !== fokus || signal.aborted) return { status: 'binding' }
-      let r = await probe(ort, undefined, false, meldung)
+      let r = await probe(ort, undefined, false, meldung, antwort)
       if (r.status === 'ready') {
         if (!/^[a-f0-9]{24}$/.test(r.ref)) throw Error()
         const jetzt = await lokalerOrt(orca)
         if (jetzt?.id !== fokus || jetzt.pfad !== ort.pfad || signal.aborted) return { status: 'binding' }
         ref = r.ref
-        r = await probe(ort, ref)
+        r = await probe(ort, ref, false, undefined, antwort)
       }
       const ende = await lokalerOrt(orca)
       if (ende?.id !== fokus || ende.pfad !== ort.pfad || signal.aborted) return { status: 'unknown' }

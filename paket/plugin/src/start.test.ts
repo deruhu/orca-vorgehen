@@ -636,3 +636,20 @@ test('Gespeicherte Wahl folgt einer laufenden Standanfrage ohne parallelen Versa
     assert.deepEqual(order, ['status', 'send', meldung, 'send'])
   } finally { await worker.deactivate() }
 })
+
+test('Fachantwort bleibt an beiden Versandstufen gleich und ist keine Schalterwahl', async () => {
+  const ref = 'd'.repeat(24)
+  const antwort = { id: 'Q1', frage: 'Frist?', text: '21 Tage 📚', bezug: 'a'.repeat(64) }
+  const calls: unknown[] = []
+  const worker = await mountWorker({ default: (api: OrcaWorkerApi) => weiter(api, async (_, token, _lesen, wahl, reply) => {
+    calls.push({ token, wahl, reply })
+    return token ? { status: 'queued', ref } : { status: 'ready', ref }
+  }) }, { host: umgebung() })
+  try {
+    for (const input of [{ antwort, meldung: antwort.bezug }, { antwort: { ...antwort, text: ' ' } },
+      { antwort: { ...antwort, bezug: '' } }])
+      assert.equal((await worker.request('weiter.stand', { fokus, ...input })).status, 'binding')
+    assert.equal((await worker.request('weiter.stand', { fokus, antwort })).status, 'queued')
+    assert.deepEqual(calls, [undefined, ref].map(token => ({ token, wahl: undefined, reply: antwort })))
+  } finally { await worker.deactivate() }
+})

@@ -13,7 +13,7 @@
   "aufbau": "Ein lokaler Zähler und eine gemeinsame Liste eingelöster Karten für alle Eingänge.",
   "auftrag": {
     "ausgang": "Erster lokaler Entwurf der Kartenliste",
-    "arbeitsplatz": "Eigener Testarbeitsbereich auf dem bestätigten Ausgangsstand",
+    "arbeitsplatz": "Bestehender Arbeitsbereich auf dem bestätigten Ausgangsstand",
     "nachbarfunktion": "Ungültige Karten bleiben abgewiesen, der Zähler bleibt unverändert.",
     "sicherung": "Lokaler Git-Commit auf dem freigegebenen Bauzweig",
     "bericht": "tests/ergebnis-einlass.md"

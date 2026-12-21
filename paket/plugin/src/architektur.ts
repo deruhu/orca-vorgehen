@@ -9,9 +9,10 @@ export type Decision = {
   id: string; question: string; reason: string; recommendation: string
   owner: string; next: string; blocks: string[]
 }
+export type Component = { id: string; name: string; members: string[] }
 export type Architecture = {
   reported: number
-  model: { revision: number; roadmapRevision: number; nodes: Node[]; decisions: Decision[] }
+  model: { revision: number; roadmapRevision: number; nodes: Node[]; decisions: Decision[]; components?: Component[] }
 }
 
 function ensure(ok: unknown): asserts ok {
@@ -54,7 +55,8 @@ export function readArchitecture(input: unknown): Architecture | null {
   const a = input as Architecture
   exact(a, ['reported', 'model'])
   ensure(Number.isSafeInteger(a.reported) && a.reported > 0 && a.reported < 8640000000000000)
-  exact(a.model, ['revision', 'roadmapRevision', 'nodes', 'decisions'])
+  exact(a.model, ['revision', 'roadmapRevision', 'nodes', 'decisions',
+    ...(a.model.components === undefined ? [] : ['components'])])
   const { revision, roadmapRevision, nodes, decisions } = a.model
   ensure(Number.isSafeInteger(revision) && revision > 0 && revision < Number.MAX_SAFE_INTEGER)
   ensure(Number.isSafeInteger(roadmapRevision) && roadmapRevision >= 0 && roadmapRevision < Number.MAX_SAFE_INTEGER)
@@ -74,6 +76,20 @@ export function readArchitecture(input: unknown): Architecture | null {
     }
   }
   const { depths } = layers(nodes)
+  const { components = [] } = a.model
+  ensure(Array.isArray(components))
+  unique(components.map(c => c.id))
+  const assigned = new Set<string>()
+  for (const c of components) {
+    exact(c, ['id', 'name', 'members'])
+    line(c.name)
+    unique(c.members)
+    ensure(!depths.has(c.id) && c.members.length)
+    for (const k of c.members) {
+      ensure(depths.has(k) && !assigned.has(k))
+      assigned.add(k)
+    }
+  }
   for (const d of decisions) {
     exact(d, ['id', 'question', 'reason', 'recommendation', 'owner', 'next', 'blocks'])
     line(d.question, true)
@@ -131,3 +147,24 @@ export function architectureState(lage: Lage, stale: boolean) {
 }
 
 export type ArchitectureState = ReturnType<typeof architectureState>
+
+// Project direct dependencies onto the boundary of each component. A pair
+// of groups may depend on one another even when the detail graph is a DAG.
+export function componentMap(groups: Component[], s: ArchitectureState) {
+  const owner = new Map(groups.flatMap(g => g.members.map(k => [k, g.id] as const)))
+  const root = (k: string) => owner.get(k) ?? k
+  const nodes = [...groups, ...s.parts.filter(p => !owner.has(p.node.id)).map(({ node }) =>
+    ({ id: node.id, name: node.logic, members: [node.id] }))]
+  const blocks = nodes.map(c => {
+    const parts = s.parts.filter(p => root(p.node.id) === c.id)
+    const needs = new Set(parts.flatMap(p => p.node.needs.map(root)))
+    needs.delete(c.id)
+    const goals = new Set(parts.flatMap(p => p.node.goals))
+    const matched = s.covered.filter(g => goals.has(g.id))
+    const met = matched.filter(g => g.state === 'met').length
+    const credit = !s.historical && matched.length === goals.size && goals.size > 0
+    const waiting = new Set(parts.flatMap(p => p.waiting.map(d => d.id)))
+    return { ...c, parts, needs, goals, met, credit, waiting }
+  })
+  return { owner, blocks }
+}

@@ -10,7 +10,11 @@ Open **Process Health** to see which reports are missing or out of date and who 
 
 ## Architecture
 
-Open **Architecture** next to Roadmap and select a part. Switch between Function, Logic and Technology to inspect the same part. Follow a dependency to see where a change matters. The details link goals to evidence for the relevant build. Open a question in Overview to see the affected work. Independent tasks can continue within the agreed permissions.
+**Architecture** opens with logical components. Each arrow points to a required component. Select a component and then a part for interfaces, change impact and evidence. Switching between Function, Logic and Technology keeps the selection. Use **All parts** to return. Older reports without groups open directly on parts. Use **Continue** to have the lead reconcile the structure with the project.
+
+**Roadmap** starts with goals met and the current and next usable releases. Expand a milestone for its checks or a goal for outstanding results. Questions and controls remain in Overview.
+
+Separate sessions normally share one workspace. Before isolating a role for technical reasons, the lead checks for reuse and preserves pre-existing copies and branches.
 
 Use **Continue** to have the lead refresh the agreed model in the approved local snapshot, then reload. The optional [SysML v2 exchange](../OPERATIONS.md#local-sysml-v2-exchange) covers flat parts and dependencies. No extra software is required for the tab.
 
@@ -40,7 +44,7 @@ When no snapshot exists, the worker checks the file type of `koordination/projek
 
 After updating the plugin, open **Project Overview → Check project version**. Between assignments, review the preview and choose **Switch now** once. Keep working with the same lead in the same chat. You can restore the previous version from this menu. Local Python and Orca are required. If the previous package is missing, the preview discloses a one-time download from GitHub for rollback.
 
-**Waiting for your decision** lists questions reported by the lead and the planned follow-up. Reply in the existing conversation. The independent review belongs to a separate reviewer. The open panel checks the approved local snapshot every 30 seconds while idle. It cannot infer past questions from chat history.
+Open a question under **Open questions** to see the recommendation and known impact. Type a reply and select **Send reply to lead**. The question stays open until the lead resolves it. Going back sends nothing. For older reports or uncertain delivery use the existing conversation. Orca gates retain their own decision path. The independent review belongs to a separate reviewer. The open panel checks the approved local snapshot every 30 seconds while idle. It cannot infer past questions from chat history.
 
 ## Hourly review
 

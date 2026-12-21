@@ -206,3 +206,17 @@ Ohne Panel die Leitung um die Vorschau bitten. Im Projektstamm das zugeordnete P
 python3 -I -B -X utf8 "PAKET/werkzeug/compact.py" --codex
 python3 -I -B -X utf8 "PAKET/werkzeug/compact.py" --codex PRUEFWERT
 ```
+
+## Arbeitsbereiche und Komponenten
+
+Die Leitung verwendet für jede Rolle eine eigene Sitzung im bestätigten Arbeitsbereich. Während der unabhängigen Prüfung bleibt der gesicherte Stand unverändert. Prüfergebnisse liegen außerhalb der Kopie.
+
+Im Projektordner zeigt `python3 -I -B -X utf8 "$PKG/werkzeug/arbeitsplatz.py"` den Arbeitsbereich. Nur bei technisch nötiger und erlaubter Trennung zuerst einen passenden freien Ort prüfen. Mit `--isolate Filter` für den Auftrag Filter eine passende eigene Kopie wiederverwenden oder die Neuanlage am gesicherten Stand prüfen. Nur bei genehmigter Neuanlage und passendem Ausgangsstand mit `--apply TOKEN` aus der Vorschau wiederholen.
+
+Nach Sicherung, Übernahme und Ende der Sitzungen mit `--finish Filter` prüfen. Erst nach Abgleich von Pfad und vereinbartem Umfang mit `--apply TOKEN` aus dieser Vorschau wiederholen. Der Branch bleibt erhalten. Auch eine von Orca geöffnete Shell schützt die Kopie. Bei unklarer Zuordnung, laufender Sitzung, nicht übernommenen Änderungen oder fehlender Unterstützung für den Branch-Erhalt bleibt sie bestehen. Bei Unterbrechung die private Zuordnung in `arbeitskopie.json` mit Orca und Git abgleichen. Je Projekt verwaltet der Helfer höchstens eine eigene Kopie gleichzeitig. Frühere Kopien bleiben unberührt.
+
+Die Leitung ordnet die Teile im [Architekturbericht](OPERATIONS.md#architecture-reports) anhand der Schnittstellen echten Komponenten zu. Jede Kennung unter `members` gehört zu höchstens einer Komponente. Abhängigkeiten ergeben sich aus `needs`. Die Pfeile führen zur benötigten Komponente. Beim Austausch einer flachen SysML-Sicht bleibt die Gruppierung im Bericht.
+
+## Antwort auf eine Fachfrage
+
+Bei einem aktuellen Lagebild ab 0.21.0 in der Übersicht eine Frage öffnen. Die Leitung erhält die bewusst gesendete Antwort im bestehenden Lauf über ein kurzlebiges Sendeterminal. Der Antworttext wird lokal im privaten Beleg zwischengespeichert und vor dem Versand daraus entfernt. Bei Unterbrechung kann er dort verbleiben. Das Laufpostfach erhält den Wortlaut. Keine automatische Freigabe. Bei unklarer Zustellung zuerst mit der Leitung klären. Entwürfe im Panel gehen beim Neuladen oder Projektwechsel verloren. Das Leitungsgespräch bleibt verfügbar.
